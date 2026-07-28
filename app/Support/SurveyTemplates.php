@@ -72,7 +72,6 @@ class SurveyTemplates
                 'tag' => 'Equipo',
                 'accent' => '#4453a8',
                 'icon' => 'HR',
-                'response_mode' => 'registered',
                 'questions' => [
                     self::textQuestion('Nombre de la persona evaluada', 'Nombre completo'),
                     self::select('Area o departamento', ['Ventas', 'Operacion', 'Producto', 'Administracion', 'Soporte']),
@@ -137,7 +136,6 @@ class SurveyTemplates
                 'tag' => 'Reclutamiento',
                 'accent' => '#2f6feb',
                 'icon' => 'JA',
-                'response_mode' => 'registered',
                 'questions' => [
                     self::textQuestion('Nombre completo', 'Nombre y apellidos'),
                     self::textQuestion('Correo electronico', 'tu@correo.com'),

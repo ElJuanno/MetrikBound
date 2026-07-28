@@ -31,6 +31,7 @@ class TemplateCreationTest extends TestCase
             $this->assertSame($template['description'], $survey->description);
             $this->assertTrue($survey->is_public);
             $this->assertSame('draft', $survey->status);
+            $this->assertSame('anonymous', $survey->response_mode, "Template {$templateId} no deberia pedir registro.");
             $this->assertNotEmpty($survey->share_token);
 
             $blocks = $survey->builder_state['blocks'] ?? [];
