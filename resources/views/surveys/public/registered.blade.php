@@ -178,6 +178,18 @@
             background: #e2e8f0;
         }
 
+        .s-block {
+            position: absolute;
+            left: var(--x); top: var(--y);
+            width: var(--w); height: var(--h, auto);
+            padding: 16px; background: transparent; border: none; overflow: visible;
+        }
+
+        @media (max-width: 860px) {
+            .survey-sheet { width: 100%; min-height: 0; padding: 22px 18px; }
+            .s-block { position: static; width: 100%; height: auto; padding: 0; margin: 0 0 22px; }
+        }
+
         /* Preview inputs deshabilitados */
         .preview-input {
             width: 100%;
@@ -302,16 +314,11 @@
                 $boxStyle = \App\Support\BlockStyles::boxString($props);
             @endphp
 
-            <div style="
-                position:absolute;
-                left:{{ $x }}px;
-                top:{{ $y }}px;
-                width:{{ $w }}px;
-                @if(!in_array($kind, ['q_radio','q_check','q_select'])) height:{{ $h }}px; @endif
-                background:transparent;
-                border:none;
-                padding:16px;
-                overflow:visible;
+            <div class="s-block" style="
+                --x:{{ $x }}px;
+                --y:{{ $y }}px;
+                --w:{{ $w }}px;
+                @if(!in_array($kind, ['q_radio','q_check','q_select']))--h:{{ $h }}px;@endif
                 font-family:{{ $fontFamily }};
                 {{ $boxStyle }}
             ">

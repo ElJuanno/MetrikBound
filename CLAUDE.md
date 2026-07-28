@@ -109,7 +109,9 @@ The Blade view `resources/views/builder/edit.blade.php` holds the builder chrome
 The same block kind must be implemented separately in:
 
 1. `resources/js/builder/render.js` — editor canvas
-2. `resources/views/surveys/public/show.blade.php` — public respondent view (a long `@if($kind === ...)` chain, absolutely positioned, sorted by y/x while keeping `originalIndex` for input names)
+2. `resources/views/surveys/public/show.blade.php` — public respondent view (a long `@if($kind === ...)` chain, sorted by y/x while keeping `originalIndex` for input names)
+
+   Each block's position ships as CSS variables on `.s-block` (`--x/--y/--w/--h`), never as inline `position:absolute`. Below 860px a media query flips `.s-block` to static flow, which is why the variables matter — an inline style could not be overridden. Decorative `shape_*` blocks carry `.s-decor` and are hidden there.
 3. `resources/views/results/show.blade.php` + `ResultsController::show()` — aggregation and charts
 
 Plus the defaults in `config.js` and an entry in `catalog.js`. `NUEVOS_TIPOS_PREGUNTAS.md` documents this checklist as it was applied for `q_yesno` / `q_stars` / `q_numeric`.

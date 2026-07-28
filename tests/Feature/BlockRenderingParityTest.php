@@ -150,6 +150,21 @@ class BlockRenderingParityTest extends TestCase
             ->assertSee('linear-gradient(135deg, #ffffff, #eef4ff)', false);
     }
 
+    public function test_blocks_carry_their_position_as_css_variables(): void
+    {
+        $survey = $this->surveyWithEveryKind(User::factory()->create());
+
+        // La posicion va en variables y no en style inline: si vuelve a ser
+        // inline, el modo movil no puede sobrescribirla y la encuesta obliga a
+        // scroll horizontal en telefono.
+        $this->get(route('surveys.public.show', $survey->share_token))
+            ->assertOk()
+            ->assertSee('class="s-block', false)
+            ->assertSee('--x:', false)
+            ->assertSee('--w:', false)
+            ->assertDontSee('position:absolute;', false);
+    }
+
     public function test_every_palette_entry_points_at_a_declared_block(): void
     {
         $catalog = file_get_contents(resource_path('js/builder/catalog.js'));

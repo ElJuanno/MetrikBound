@@ -280,6 +280,22 @@
 
         .q-req { color: #b42318; margin-left: 2px; }
 
+        /* Posicion de cada bloque por variables, para que el modo movil pueda
+           sobrescribirla: un style inline no lo permitiria. */
+        .s-block {
+            position: absolute;
+            left: var(--x);
+            top: var(--y);
+            width: var(--w);
+            height: var(--h, auto);
+            padding: 16px;
+            background: transparent;
+            border: none;
+            overflow: visible;
+        }
+
+        .s-block.s-flush { padding: 0; }
+
         /* Error de validacion bajo la pregunta */
         .q-error {
             margin: 8px 0 0;
@@ -333,9 +349,36 @@
 
         .rank-grip { color: #cfd4d9; font-size: 15px; letter-spacing: 1px; }
 
+        /* En pantallas chicas el lienzo libre no sirve: una hoja de 794 px
+           obliga a scroll horizontal. Los bloques pasan a flujo vertical en
+           orden de lectura, que es el mismo con el que ya llegan ordenados
+           (por y, luego x). */
         @media (max-width: 860px) {
-            .survey-sheet, .alert { width: 100%; }
-            .survey-wrap { padding: 24px 12px 60px; }
+            .survey-wrap { padding: 20px 14px 60px; }
+
+            .survey-sheet {
+                width: 100%;
+                min-height: 0;
+                padding: 22px 18px 28px;
+                border-radius: 10px;
+            }
+
+            .s-block {
+                position: static;
+                width: 100%;
+                height: auto;
+                padding: 0;
+                margin: 0 0 22px;
+            }
+
+            .s-block.s-decor { display: none; }
+
+            .alert { width: 100%; }
+
+            .sheet-watermark, .watermark { display: none; }
+
+            /* La matriz no entra: se lee por filas */
+            .s-block table { display: block; overflow-x: auto; }
         }
     </style>
 </head>
@@ -429,20 +472,17 @@
                     $rotation = $props['rotation'] ?? 0;
                 @endphp
 
-                <div style="
-                    position:absolute;
-                    left: {{ $x }}px;
-                    top: {{ $y }}px;
-                    width: {{ $w }}px;
-                    @if($needsHeight)
-                    height: {{ $h }}px;
-                    @endif
-                    background:transparent;
-                    border:none;
-                    @if(!$noPadding)
-                    padding:16px;
-                    @endif
-                    overflow:visible;
+                @php
+                    // Las formas son decoracion posicionada: en flujo vertical
+                    // se convertirian en recuadros sueltos, asi que se ocultan.
+                    $decorativo = str_starts_with($kind, 'shape_');
+                @endphp
+                <div class="s-block{{ $noPadding ? ' s-flush' : '' }}{{ $decorativo ? ' s-decor' : '' }}"
+                     style="
+                    --x: {{ $x }}px;
+                    --y: {{ $y }}px;
+                    --w: {{ $w }}px;
+                    @if($needsHeight)--h: {{ $h }}px;@endif
                     font-family: {{ $fontFamily }};
                     {{ $boxStyle }}
                 ">
