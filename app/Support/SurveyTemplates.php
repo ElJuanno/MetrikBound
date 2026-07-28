@@ -24,7 +24,7 @@ class SurveyTemplates
                 'title' => 'Satisfaccion del cliente',
                 'description' => 'Mide experiencia, recomendacion y oportunidades de mejora despues de una compra o servicio.',
                 'tag' => 'Clientes',
-                'accent' => '#0f766e',
+                'accent' => '#1f6f5c',
                 'icon' => 'CS',
                 'questions' => [
                     self::radio('Como calificarias la calidad del producto o servicio?', ['Excelente', 'Muy buena', 'Buena', 'Regular', 'Mala']),
@@ -39,7 +39,7 @@ class SurveyTemplates
                 'title' => 'Registro de evento',
                 'description' => 'Recopila datos de asistentes, preferencias y requerimientos para organizar un evento.',
                 'tag' => 'Eventos',
-                'accent' => '#0284c7',
+                'accent' => '#2563a8',
                 'icon' => 'EV',
                 'questions' => [
                     self::textQuestion('Nombre completo', 'Escribe tu nombre completo'),
@@ -55,7 +55,7 @@ class SurveyTemplates
                 'title' => 'Feedback de producto',
                 'description' => 'Obtiene comentarios accionables sobre funciones, facilidad de uso y valor percibido.',
                 'tag' => 'Producto',
-                'accent' => '#7c3aed',
+                'accent' => '#5b4bb5',
                 'icon' => 'PF',
                 'questions' => [
                     self::numeric('Del 1 al 10, que tan util te resulta el producto?', 1, 10),
@@ -70,7 +70,7 @@ class SurveyTemplates
                 'title' => 'Evaluacion de empleados',
                 'description' => 'Evalua desempeno, comunicacion, colaboracion y oportunidades de desarrollo.',
                 'tag' => 'Equipo',
-                'accent' => '#4f46e5',
+                'accent' => '#4453a8',
                 'icon' => 'HR',
                 'response_mode' => 'registered',
                 'questions' => [
@@ -87,7 +87,7 @@ class SurveyTemplates
                 'title' => 'Encuesta de mercado',
                 'description' => 'Explora preferencias, habitos de compra y sensibilidad de precio de una audiencia.',
                 'tag' => 'Marketing',
-                'accent' => '#d97706',
+                'accent' => '#9a6a24',
                 'icon' => 'MR',
                 'show_footer' => false,
                 'questions' => [
@@ -103,7 +103,7 @@ class SurveyTemplates
                 'title' => 'Contacto y soporte',
                 'description' => 'Recibe solicitudes de ayuda con datos suficientes para priorizar y responder mejor.',
                 'tag' => 'Soporte',
-                'accent' => '#dc2626',
+                'accent' => '#a83f3a',
                 'icon' => 'SP',
                 'questions' => [
                     self::textQuestion('Nombre', 'Tu nombre'),
@@ -118,7 +118,7 @@ class SurveyTemplates
                 'title' => 'Evaluacion de curso',
                 'description' => 'Mide claridad, contenido, ritmo y utilidad de una clase, curso o capacitacion.',
                 'tag' => 'Educacion',
-                'accent' => '#0891b2',
+                'accent' => '#256e86',
                 'icon' => 'ED',
                 'show_footer' => false,
                 'questions' => [
@@ -135,7 +135,7 @@ class SurveyTemplates
                 'title' => 'Solicitud de empleo',
                 'description' => 'Captura informacion basica de candidatos para iniciar un proceso de seleccion.',
                 'tag' => 'Reclutamiento',
-                'accent' => '#2563eb',
+                'accent' => '#2f6feb',
                 'icon' => 'JA',
                 'response_mode' => 'registered',
                 'questions' => [
@@ -152,7 +152,7 @@ class SurveyTemplates
                 'title' => 'Reserva de cita',
                 'description' => 'Permite solicitar citas con fecha, horario preferido y motivo de la visita.',
                 'tag' => 'Servicios',
-                'accent' => '#9333ea',
+                'accent' => '#6b4a9e',
                 'icon' => 'BK',
                 'questions' => [
                     self::textQuestion('Nombre completo', 'Tu nombre'),
@@ -168,7 +168,7 @@ class SurveyTemplates
                 'title' => 'Encuesta post-compra',
                 'description' => 'Evalua la experiencia despues de una compra: entrega, producto y servicio.',
                 'tag' => 'E-commerce',
-                'accent' => '#16a34a',
+                'accent' => '#2e7a4f',
                 'icon' => 'PC',
                 'questions' => [
                     self::stars('Como calificas tu experiencia de compra?'),
@@ -212,65 +212,137 @@ class SurveyTemplates
     /**
      * Convierte una plantilla en la lista de bloques de builder_state.
      */
+    /**
+     * Convierte una plantilla en la lista de bloques de builder_state.
+     *
+     * La composicion importa tanto como las preguntas: encabezado, bajada,
+     * instrucciones, preguntas separadas por secciones y cierre. El pie va
+     * DESPUES del contenido, no en una y fija: antes se encimaba en cuanto la
+     * plantilla tenia muchas preguntas.
+     */
     public static function blocks(array $template): array
     {
-        $accent = $template['accent'] ?? '#0f766e';
+        $accent = $template['accent'] ?? '#2f6feb';
+        $ancho = 654;
+        $margen = 70;
 
-        $blocks = [
-            self::block('header_band', 0, 0, 794, 118, [
-                'html' => strtoupper($template['title']),
-                'fontSize' => 22,
-                'color' => '#ffffff',
-                'bg' => $accent,
-                'font' => 'poppins',
-                'align' => 'center',
-                'borderColor' => $accent,
-                'borderWidth' => 0,
-                'rotation' => 0,
-            ], 1),
-            self::block('text', 642, 34, 92, 58, [
-                'html' => $template['icon'] ?? 'MB',
-                'fontSize' => 28,
-                'color' => '#ffffff',
-                'font' => 'poppins',
-                'align' => 'center',
-            ], 2),
-            self::block('text', 70, 138, 654, 54, [
-                'html' => $template['description'],
-                'fontSize' => 14,
-                'color' => '#475569',
-                'font' => 'system',
-                'align' => 'center',
-            ], 3),
-            self::block('divider', 70, 198, 654, null, [
-                'dividerVariant' => 'gradient',
-                'dividerColor' => $accent,
-                'dividerThickness' => 2,
-            ], 4),
-        ];
+        $blocks = [];
+        $z = 1;
 
-        $y = 228;
-        $z = 5;
-
-        foreach ($template['questions'] as $question) {
-            $blocks[] = self::block(
-                $question['kind'],
-                70,
-                $y,
-                654,
-                null,
-                self::questionProps($question),
-                $z
-            );
-
-            $y += self::questionSpacing($question['kind'], count($question['options'] ?? []));
+        $push = function (string $kind, int $x, int $y, int $w, ?int $h, array $props) use (&$blocks, &$z) {
+            $blocks[] = self::block($kind, $x, $y, $w, $h, $props, $z);
             $z++;
+        };
+
+        // Franja superior con el titulo
+        $push('header_band', 0, 0, 794, 104, [
+            'html' => $template['title'],
+            'fontSize' => 21,
+            'color' => '#ffffff',
+            'bg' => $accent,
+            'font' => 'poppins',
+            'align' => 'left',
+            'borderColor' => $accent,
+            'borderWidth' => 0,
+            'rotation' => 0,
+            'padding' => 28,
+        ]);
+
+        // Etiqueta de categoria, alineada a la derecha de la franja
+        if (! empty($template['tag'])) {
+            $push('badge', 574, 36, 150, null, [
+                'html' => strtoupper($template['tag']),
+                'fontSize' => 10,
+                'color' => $accent,
+                'bg' => '#ffffff',
+                'align' => 'center',
+                'font' => 'poppins',
+                'badgeVariant' => 'pill',
+                'borderColor' => '#ffffff',
+                'letterSpacing' => 1,
+            ]);
         }
 
+        $y = 138;
+
+        // Bajada
+        $push('text', $margen, $y, $ancho, null, [
+            'html' => $template['description'],
+            'fontSize' => 14,
+            'color' => '#5b636d',
+            'font' => 'system',
+            'align' => 'left',
+            'lineHeight' => 1.6,
+        ]);
+        $y += 62;
+
+        // Instrucciones
+        $push('callout', $margen, $y, $ancho, null, [
+            'html' => 'Tus respuestas son confidenciales y toma unos pocos minutos completarla.',
+            'fontSize' => 13,
+            'color' => '#464d56',
+            'bg' => '#f7f8f9',
+            'font' => 'system',
+            'align' => 'left',
+            'calloutIcon' => 'i',
+            'calloutTitle' => 'Antes de empezar',
+            'borderColor' => $accent,
+            'radius' => 8,
+            'padding' => 14,
+        ]);
+        $y += 96;
+
+        $push('divider', $margen, $y, $ancho, null, [
+            'dividerVariant' => 'simple',
+            'dividerColor' => '#e3e6e9',
+            'dividerThickness' => 1,
+        ]);
+        $y += 34;
+
+        // Preguntas, numeradas
+        foreach ($template['questions'] as $i => $question) {
+            $push('number_heading', $margen, $y, $ancho, null, [
+                'html' => $question['label'],
+                'fontSize' => 15,
+                'color' => '#14171a',
+                'font' => 'system',
+                'align' => 'left',
+                'sectionNumber' => str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT),
+                'numberColor' => $accent,
+            ]);
+            $y += 44;
+
+            $props = self::questionProps($question);
+            // El enunciado ya va en el encabezado numerado
+            $props['html'] = '';
+
+            $push($question['kind'], $margen, $y, $ancho, null, $props);
+            $y += self::questionSpacing($question['kind'], count($question['options'] ?? []));
+        }
+
+        // Cierre
+        $y += 10;
+        $push('divider', $margen, $y, $ancho, null, [
+            'dividerVariant' => 'simple',
+            'dividerColor' => '#e3e6e9',
+            'dividerThickness' => 1,
+        ]);
+        $y += 30;
+
+        $push('text', $margen, $y, $ancho, null, [
+            'html' => 'Gracias por tu tiempo.',
+            'fontSize' => 15,
+            'color' => '#14171a',
+            'font' => 'system',
+            'align' => 'center',
+            'bold' => true,
+        ]);
+        $y += 46;
+
         if ($template['show_footer'] ?? true) {
-            $blocks[] = self::block('footer_band', 0, 1052, 794, 72, [
+            $push('footer_band', 0, $y + 20, 794, 64, [
                 'html' => null,
-                'fontSize' => 14,
+                'fontSize' => 13,
                 'color' => '#ffffff',
                 'bg' => $accent,
                 'font' => 'system',
@@ -278,7 +350,7 @@ class SurveyTemplates
                 'borderColor' => $accent,
                 'borderWidth' => 0,
                 'rotation' => 0,
-            ], $z);
+            ]);
         }
 
         return $blocks;
@@ -302,14 +374,71 @@ class SurveyTemplates
         ];
     }
 
-    public static function defaultPage(string $background = '#ffffff'): array
+    /**
+     * Estado de hoja de una plantilla.
+     *
+     * Si se le pasan los bloques, calcula el alto necesario en vez de declarar
+     * una A4: las plantillas miden entre 1.1 y 1.6 A4, y decir "A4" cuando el
+     * contenido no entra es mentir sobre el documento.
+     */
+    public static function defaultPage(string $background = '#ffffff', ?array $blocks = null): array
     {
-        return [
+        $page = [
+            'preset' => 'a4',
+            'ori' => 'portrait',
+            'unit' => 'mm',
+            'w' => 210,
+            'h' => 297,
+            'margins' => ['top' => 18, 'right' => 18, 'bottom' => 18, 'left' => 18],
             'bg' => [
                 'type' => 'solid',
-                'color' => $background,
+                'c1' => $background,
+                'c2' => $background,
+                'dir' => '135deg',
+                'mosaic' => 'none',
             ],
         ];
+
+        if ($blocks === null || $blocks === []) {
+            return $page;
+        }
+
+        $finPx = 0;
+
+        foreach ($blocks as $block) {
+            $finPx = max($finPx, ($block['y'] ?? 0) + ($block['h'] ?? self::estimatedHeight($block)));
+        }
+
+        // 96 dpi, mas un respiro al pie
+        $altoMm = (int) ceil((($finPx + 60) * 25.4) / 96);
+
+        if ($altoMm > 297) {
+            $page['preset'] = 'custom';
+            $page['h'] = $altoMm;
+        }
+
+        return $page;
+    }
+
+    /** Alto aproximado de un bloque sin altura fija, para dimensionar la hoja. */
+    private static function estimatedHeight(array $block): int
+    {
+        $opciones = max(count($block['props']['options'] ?? []), 2);
+
+        return match ($block['kind'] ?? '') {
+            'divider' => 4,
+            'badge', 'number_heading' => 26,
+            'text' => 34,
+            'callout' => 78,
+            'q_radio', 'q_check' => $opciones * 52,
+            'q_ranking' => $opciones * 53,
+            'q_matrix' => 40 + ($opciones * 34),
+            'q_textarea' => 96,
+            'q_yesno' => 44,
+            'q_nps' => 56,
+            'q_stars' => 36,
+            default => 40,
+        };
     }
 
     private static function block(string $kind, int $x, int $y, int $w, ?int $h, array $props, int $z): array
@@ -358,14 +487,27 @@ class SurveyTemplates
         ];
     }
 
+    /**
+     * Alto estimado de cada tipo, para que los bloques no se encimen.
+     * Enunciado (24) + aire (12) + control + separacion (30).
+     */
     private static function questionSpacing(string $kind, int $optionCount): int
     {
-        return match ($kind) {
-            'q_radio', 'q_check' => 78 + (max($optionCount, 2) * 24),
-            'q_text' => 106,
-            'q_stars', 'q_numeric', 'q_scale', 'q_yesno', 'q_select', 'q_date' => 100,
-            default => 96,
+        $opciones = max($optionCount, 2);
+
+        $control = match ($kind) {
+            'q_radio', 'q_check' => $opciones * 52,
+            'q_ranking' => $opciones * 53,
+            'q_matrix' => 40 + ($opciones * 34),
+            'q_textarea' => 96,
+            'q_yesno' => 44,
+            'q_nps' => 56,
+            'q_stars' => 36,
+            'q_scale', 'q_numeric' => 40,
+            default => 40,
         };
+
+        return $control + 42;
     }
 
     private static function textQuestion(string $label, string $placeholder): array

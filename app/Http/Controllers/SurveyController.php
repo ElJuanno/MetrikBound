@@ -107,7 +107,10 @@ class SurveyController extends Controller
             'share_token' => Str::uuid()->toString(),
             'builder_state' => [
                 'v' => 2,
-                'page' => SurveyTemplates::defaultPage($template['background'] ?? '#ffffff'),
+                'page' => SurveyTemplates::defaultPage(
+                    $template['background'] ?? '#ffffff',
+                    SurveyTemplates::blocks($template)
+                ),
                 'blocks' => SurveyTemplates::blocks($template),
             ],
             'theme_json' => SurveyTemplates::defaultTheme($template['accent'] ?? '#0f766e'),
