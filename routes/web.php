@@ -22,8 +22,13 @@ Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('aut
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 
 // Encuestas publicas por token de comparticion
-Route::get('/s/{token}', [PublicSurveyController::class, 'show'])->name('surveys.public.show');
-Route::post('/s/{token}/submit', [PublicSurveyController::class, 'submit'])->name('surveys.public.submit');
+Route::get('/s/{token}', [PublicSurveyController::class, 'show'])
+    ->middleware('throttle:survey-view')
+    ->name('surveys.public.show');
+
+Route::post('/s/{token}/submit', [PublicSurveyController::class, 'submit'])
+    ->middleware('throttle:survey-submit')
+    ->name('surveys.public.submit');
 
 /*
 |--------------------------------------------------------------------------
