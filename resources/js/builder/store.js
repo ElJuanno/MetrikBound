@@ -159,3 +159,91 @@ export function exportStateSnapshot() {
     blocks: BuilderStore.state.blocks,
   });
 }
+
+/* ------------------------------------------------------------------ *
+ * Historial (deshacer / rehacer)
+ * ------------------------------------------------------------------ */
+
+const HISTORY_LIMIT = 60;
+
+// Dos cambios seguidos del mismo tipo dentro de esta ventana cuentan como uno
+// solo: escribir en un bloque no debe generar un paso por tecla.
+const COALESCE_MS = 600;
+
+const history = {
+  past: [],
+  future: [],
+  lastLabel: null,
+  lastAt: 0,
+};
+
+function applySnapshot(snapshot) {
+  BuilderStore.state.v = snapshot.v || 2;
+  BuilderStore.state.page = snapshot.page ? clone(snapshot.page) : clone(DEFAULT_PAGE_STATE);
+  BuilderStore.state.blocks = Array.isArray(snapshot.blocks) ? clone(snapshot.blocks) : [];
+  BuilderStore.state.selectedId = null;
+  syncZCounterFromBlocks();
+}
+
+/**
+ * Guarda el estado ACTUAL antes de modificarlo. Llamar justo antes de cada
+ * mutacion, no despues.
+ *
+ * @param {string} label  agrupa cambios continuos (escribir, arrastrar)
+ * @param {boolean} force ignora el agrupamiento
+ */
+export function pushHistory(label = 'edit', force = false) {
+  const now = Date.now();
+
+  if (!force && label === history.lastLabel && now - history.lastAt < COALESCE_MS) {
+    history.lastAt = now;
+    return;
+  }
+
+  history.past.push(exportStateSnapshot());
+
+  if (history.past.length > HISTORY_LIMIT) {
+    history.past.shift();
+  }
+
+  history.future.length = 0;
+  history.lastLabel = label;
+  history.lastAt = now;
+}
+
+export function undo() {
+  if (history.past.length === 0) return false;
+
+  history.future.push(exportStateSnapshot());
+  applySnapshot(history.past.pop());
+
+  history.lastLabel = null;
+
+  return true;
+}
+
+export function redo() {
+  if (history.future.length === 0) return false;
+
+  history.past.push(exportStateSnapshot());
+  applySnapshot(history.future.pop());
+
+  history.lastLabel = null;
+
+  return true;
+}
+
+export function canUndo() {
+  return history.past.length > 0;
+}
+
+export function canRedo() {
+  return history.future.length > 0;
+}
+
+export function resetHistory() {
+  history.past.length = 0;
+  history.future.length = 0;
+  history.lastLabel = null;
+  history.lastAt = 0;
+}

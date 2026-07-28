@@ -9,9 +9,13 @@ import {
   getSelectedBlock,
   getSelectedId,
   nextZ,
+  pushHistory,
+  redo,
   removeBlock,
   replaceState,
+  resetHistory,
   setSelectedId,
+  undo,
   updateBlock,
 } from './store';
 import {
@@ -102,6 +106,71 @@ function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
 
+/* ------------------------------------------------------------------ *
+ * Zoom del lienzo
+ * ------------------------------------------------------------------ */
+
+const ZOOM_STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
+
+let zoom = 1;
+
+export function getZoom() {
+  return zoom;
+}
+
+/**
+ * Al escalar la hoja con transform, getBoundingClientRect devuelve medidas ya
+ * escaladas. Todo el calculo de arrastre trabaja en coordenadas de la hoja,
+ * asi que hay que dividir los deltas del raton por este factor.
+ */
+function toPaperUnits(pixels) {
+  return pixels / zoom;
+}
+
+function applyZoom(next) {
+  zoom = clamp(next, ZOOM_STEPS[0], ZOOM_STEPS[ZOOM_STEPS.length - 1]);
+
+  if (dom.paper) {
+    dom.paper.style.transform = `scale(${zoom})`;
+    dom.paper.style.transformOrigin = 'top center';
+  }
+
+  const percent = Math.round(zoom * 100);
+
+  const input = document.getElementById('builderZoom');
+  if (input) input.value = String(percent);
+
+  const label = document.getElementById('builderZoomVal');
+  if (label) label.textContent = `${percent}%`;
+}
+
+function zoomBy(direction) {
+  const current = ZOOM_STEPS.findIndex((s) => Math.abs(s - zoom) < 0.001);
+  const index = current === -1 ? ZOOM_STEPS.indexOf(1) : current;
+
+  applyZoom(ZOOM_STEPS[clamp(index + direction, 0, ZOOM_STEPS.length - 1)]);
+}
+
+function bindZoom() {
+  // Control ya presente en layouts/builder.blade.php
+  document
+    .getElementById('builderZoom')
+    ?.addEventListener('input', (e) => applyZoom(Number(e.target.value || 100) / 100));
+
+  // Ctrl + rueda, como en cualquier editor gráfico
+  dom.canvasWrap?.addEventListener(
+    'wheel',
+    (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      zoomBy(e.deltaY < 0 ? 1 : -1);
+    },
+    { passive: false }
+  );
+
+  applyZoom(1);
+}
+
 function getPaperRect() {
   if (!dom.paper) return null;
   return dom.paper.getBoundingClientRect();
@@ -126,16 +195,20 @@ function getPaperDropPosition(clientX, clientY, blockEl = null) {
   const blockWidth = blockEl?.offsetWidth || 260;
   const blockHeight = blockEl?.offsetHeight || 110;
 
+  // rect viene escalado por el zoom; el modelo guarda coordenadas sin escalar
+  const paperWidth = toPaperUnits(rect.width);
+  const paperHeight = toPaperUnits(rect.height);
+
   const x = clamp(
-    clientX - rect.left - blockWidth / 2,
+    toPaperUnits(clientX - rect.left) - blockWidth / 2,
     20,
-    Math.max(20, rect.width - blockWidth - 20)
+    Math.max(20, paperWidth - blockWidth - 20)
   );
 
   const y = clamp(
-    clientY - rect.top - 20,
+    toPaperUnits(clientY - rect.top) - 20,
     20,
-    Math.max(20, rect.height - blockHeight - 20)
+    Math.max(20, paperHeight - blockHeight - 20)
   );
 
   return { x, y };
@@ -398,6 +471,8 @@ async function deleteSelectedBlock() {
   const block = getBlockById(selectedId);
   if (!block) return;
 
+  pushHistory('delete', true);
+
   try {
     await deleteBlockInDatabase(block);
     removeBlock(selectedId);
@@ -410,18 +485,24 @@ async function deleteSelectedBlock() {
   }
 }
 
-async function duplicateBlock(localBlockId) {
-  const original = getBlockById(localBlockId);
-  if (!original) return;
+/**
+ * Crea un bloque nuevo a partir de otro. Lo usan duplicar y pegar.
+ * `source` puede ser un bloque del store o una copia del portapapeles.
+ */
+async function cloneBlockFrom(source, offsetX = 24, offsetY = 24) {
+  if (!source) return null;
 
-  const clone = createBlockModel(original.kind, (original.x || 80) + 24, (original.y || 120) + 24);
+  const clone = createBlockModel(source.kind, (source.x || 80) + offsetX, (source.y || 120) + offsetY);
 
   updateBlock(clone.id, {
-    w: original.w,
-    h: original.h,
+    // createBlockModel toma la variante por defecto del kind, no la del origen
+    variant: source.variant ?? null,
+    w: source.w,
+    h: source.h,
+    locked: false,
     props: {
-      ...original.props,
-      options: Array.isArray(original.props?.options) ? [...original.props.options] : original.props?.options,
+      ...source.props,
+      options: Array.isArray(source.props?.options) ? [...source.props.options] : source.props?.options,
     },
   });
 
@@ -431,6 +512,17 @@ async function duplicateBlock(localBlockId) {
   selectBlockById(clone.id);
 
   await createBlockInDatabase(clone.id);
+
+  return clone;
+}
+
+async function duplicateBlock(localBlockId) {
+  const original = getBlockById(localBlockId);
+  if (!original) return;
+
+  pushHistory('duplicate', true);
+
+  await cloneBlockFrom(original);
 }
 
 /* ------------------------------------------------------------------ *
@@ -441,6 +533,7 @@ function bringToFront(localBlockId) {
   const block = getBlockById(localBlockId);
   if (!block) return;
 
+  pushHistory('z-order', true);
   updateBlock(localBlockId, { z: nextZ() });
   renderCanvas();
   autosaveDebounced();
@@ -452,6 +545,7 @@ function sendToBack(localBlockId) {
 
   const minZ = getBlocks().reduce((min, b) => Math.min(min, Number(b.z || 0)), Number.MAX_SAFE_INTEGER);
 
+  pushHistory('z-order', true);
   updateBlock(localBlockId, { z: minZ - 1 });
   renderCanvas();
   autosaveDebounced();
@@ -461,6 +555,7 @@ function toggleLock(localBlockId) {
   const block = getBlockById(localBlockId);
   if (!block) return;
 
+  pushHistory('lock', true);
   updateBlock(localBlockId, { locked: !block.locked });
   renderCanvas();
   autosaveDebounced();
@@ -606,6 +701,8 @@ function bindPaperDrop() {
       return;
     }
 
+    pushHistory('add', true);
+
     addBlockToStore(temp);
     renderCanvas();
 
@@ -667,6 +764,15 @@ function bindBlockInteractions() {
   let startFitBaseW = 0;
   let startFitBaseH = 0;
   let altPressed = false;
+  // Un click simple no debe generar un paso de historial: solo se guarda
+  // cuando el gesto llega a mover algo.
+  let gestureDirty = false;
+
+  function markGesture(label) {
+    if (gestureDirty) return;
+    gestureDirty = true;
+    pushHistory(label, true);
+  }
 
   function setInteractionLock(locked) {
     document.body.style.userSelect = locked ? 'none' : '';
@@ -705,24 +811,29 @@ function bindBlockInteractions() {
       const blockEl = dom.paper.querySelector(`.block[data-id="${activeId}"]`);
       if (!block || !blockEl) return;
 
-      const dx = currentX - startX;
-      const dy = currentY - startY;
+      // Deltas en unidades de la hoja, no de pantalla
+      const dx = toPaperUnits(currentX - startX);
+      const dy = toPaperUnits(currentY - startY);
+
+      if (dx !== 0 || dy !== 0) markGesture(mode);
 
       if (mode === 'move') {
         const paperRect = dom.paper.getBoundingClientRect();
+        const paperW = toPaperUnits(paperRect.width);
+        const paperH = toPaperUnits(paperRect.height);
         const blockW = blockEl.offsetWidth || block.w || 260;
         const blockH = blockEl.offsetHeight || block.h || 100;
 
-        const rawX = clamp(startLeft + dx, 0, Math.max(0, paperRect.width - blockW));
-        const rawY = clamp(startTop + dy, 0, Math.max(0, paperRect.height - blockH));
+        const rawX = clamp(startLeft + dx, 0, Math.max(0, paperW - blockW));
+        const rawY = clamp(startTop + dy, 0, Math.max(0, paperH - blockH));
 
         // Alt desactiva el imán, como en Canva
         const snapped = altPressed
           ? { x: rawX, y: rawY, guides: [] }
-          : applySnap(activeId, rawX, rawY, blockW, blockH, paperRect.width, paperRect.height);
+          : applySnap(activeId, rawX, rawY, blockW, blockH, paperW, paperH);
 
-        const newX = clamp(snapped.x, 0, Math.max(0, paperRect.width - blockW));
-        const newY = clamp(snapped.y, 0, Math.max(0, paperRect.height - blockH));
+        const newX = clamp(snapped.x, 0, Math.max(0, paperW - blockW));
+        const newY = clamp(snapped.y, 0, Math.max(0, paperH - blockH));
 
         // Aplicar directamente sin transform
         blockEl.style.left = `${newX}px`;
@@ -755,6 +866,8 @@ function bindBlockInteractions() {
   }
 
   function onUp() {
+    gestureDirty = false;
+
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -840,6 +953,8 @@ function bindBlockInteractions() {
         const currentBlock = getBlockById(id);
         if (!currentBlock) return;
 
+        markGesture('rotate');
+
         const angle = Math.atan2(moveEvent.clientY - centerY, moveEvent.clientX - centerX) * (180 / Math.PI);
         let newRotation = currentRotation + (angle - startAngle);
         
@@ -912,6 +1027,16 @@ function bindBlockInteractions() {
     }
   });
 
+  // Fase de captura: corre antes del handler de abajo, con el estado todavía
+  // sin modificar, que es justo lo que hay que guardar en el historial.
+  dom.paper.addEventListener(
+    'input',
+    (e) => {
+      if (e.target.closest('.editable')) pushHistory('text');
+    },
+    true
+  );
+
   dom.paper.addEventListener('input', (e) => {
     const editable = e.target.closest('.editable');
     if (!editable) return;
@@ -937,6 +1062,62 @@ function bindBlockInteractions() {
   });
 }
 
+/* ------------------------------------------------------------------ *
+ * Deshacer / rehacer, portapapeles y atajos
+ * ------------------------------------------------------------------ */
+
+// Portapapeles interno: no se toca el del sistema.
+let clipboardBlock = null;
+
+function restoreAfterHistory(changed) {
+  if (!changed) return;
+
+  renderCanvas();
+  clearSelectionUI();
+  autosaveDebounced();
+}
+
+/**
+ * Deshacer solo reescribe builder_state, que es la fuente de verdad. Las
+ * filas de survey_blocks quedan como estaban; ya divergen por diseño y la
+ * vista publica no las lee.
+ */
+function doUndo() {
+  restoreAfterHistory(undo());
+}
+
+function doRedo() {
+  restoreAfterHistory(redo());
+}
+
+function nudgeSelected(dx, dy) {
+  const block = getSelectedBlock();
+  if (!block || block.locked) return;
+
+  pushHistory('nudge');
+
+  updateBlock(block.id, {
+    x: Math.max(0, Math.round((block.x || 0) + dx)),
+    y: Math.max(0, Math.round((block.y || 0) + dy)),
+  });
+
+  renderCanvas();
+  persistBlockDebounced(block.id, 400);
+  autosaveDebounced();
+}
+
+async function pasteBlock() {
+  if (!clipboardBlock) return;
+
+  pushHistory('paste', true);
+
+  // Cada pegado se desplaza un poco más para que no se apilen invisibles
+  clipboardBlock.pasteCount = (clipboardBlock.pasteCount || 0) + 1;
+  const offset = 24 * clipboardBlock.pasteCount;
+
+  await cloneBlockFrom(clipboardBlock, offset, offset);
+}
+
 function bindKeyboard() {
   document.addEventListener('keydown', async (e) => {
     const inEditable =
@@ -944,8 +1125,76 @@ function bindKeyboard() {
       (document.activeElement.isContentEditable ||
         ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName));
 
+    const withMeta = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+
+    // Mientras se escribe, Ctrl+Z lo maneja el navegador sobre el texto
+    if (withMeta && !inEditable) {
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        doUndo();
+        return;
+      }
+
+      if (key === 'y' || (key === 'z' && e.shiftKey)) {
+        e.preventDefault();
+        doRedo();
+        return;
+      }
+
+      if (key === 'v') {
+        e.preventDefault();
+        await pasteBlock();
+        return;
+      }
+    }
+
     const selectedId = getSelectedId();
     if (!selectedId || inEditable) return;
+
+    if (withMeta && key === 'c') {
+      e.preventDefault();
+      const block = getBlockById(selectedId);
+      clipboardBlock = block ? JSON.parse(JSON.stringify(block)) : null;
+      return;
+    }
+
+    if (withMeta && key === 'd') {
+      e.preventDefault();
+      await duplicateBlock(selectedId);
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      clearSelectionUI();
+      return;
+    }
+
+    const step = e.shiftKey ? 10 : 1;
+
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      nudgeSelected(-step, 0);
+      return;
+    }
+
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      nudgeSelected(step, 0);
+      return;
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      nudgeSelected(0, -step);
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      nudgeSelected(0, step);
+      return;
+    }
 
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
@@ -1029,6 +1278,19 @@ function bindContextMenu() {
   });
 }
 
+/**
+ * Historial para el panel de propiedades sin tocar render.js: se escucha en
+ * fase de captura, así que el snapshot se toma antes de que los handlers del
+ * inspector modifiquen el bloque.
+ */
+function bindInspectorHistory() {
+  const panel = document.getElementById('props');
+  if (!panel) return;
+
+  panel.addEventListener('input', () => pushHistory('inspector'), true);
+  panel.addEventListener('change', () => pushHistory('inspector'), true);
+}
+
 function bindTabs() {
   const railBtns = document.querySelectorAll('.railBtn');
   const leftTitle = document.getElementById('leftTitle');
@@ -1090,6 +1352,7 @@ function init() {
 
   fillFontsAndSizes();
   bindInspector();
+  bindInspectorHistory();
   bindTools();
   bindTemplates();
   bindPaperDrop();
@@ -1097,8 +1360,10 @@ function init() {
   bindKeyboard();
   bindContextMenu();
   bindTabs();
+  bindZoom();
 
   renderCanvas();
+  resetHistory();
   setCloud('saved');
 
   // Exponer funciones globalmente para el código de estilos

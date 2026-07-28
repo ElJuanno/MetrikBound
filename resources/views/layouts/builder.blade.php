@@ -382,7 +382,7 @@
       <div class="topCenter">
         <div class="zoomWrap">
           <label for="builderZoom">Zoom</label>
-          <input id="builderZoom" type="range" min="60" max="140" value="100">
+          <input id="builderZoom" type="range" min="25" max="200" step="5" value="100">
           <div class="zoomVal" id="builderZoomVal">100%</div>
         </div>
 
@@ -467,22 +467,9 @@
         });
       }
 
-      const zoomInput = document.getElementById('builderZoom');
-      const zoomVal = document.getElementById('builderZoomVal');
-      const paper = document.getElementById('paper');
-
-      function applyZoom() {
-        if (!zoomInput || !zoomVal || !paper) return;
-        const z = Number(zoomInput.value || 100);
-        zoomVal.textContent = `${z}%`;
-        paper.style.transform = `scale(${z / 100})`;
-        paper.style.transformOrigin = 'top center';
-      }
-
-      if (zoomInput) {
-        zoomInput.addEventListener('input', applyZoom);
-        setTimeout(applyZoom, 50);
-      }
+      // El zoom lo maneja resources/js/builder/main.js: ahi tambien se
+      // convierten las coordenadas del raton, que es lo que antes faltaba
+      // (arrastrar con zoom != 100% movia el bloque a distinta velocidad).
 
       const shareToggle = document.getElementById('shareToggle');
       const shareMenu = document.getElementById('shareMenu');
