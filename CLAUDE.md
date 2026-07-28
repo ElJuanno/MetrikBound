@@ -26,13 +26,19 @@ Build assets for production (required before the builder works without the Vite 
 npm run build
 ```
 
-Database (MySQL, DB `metrikbound` per `.env`):
+Database — MySQL 8 runs in Docker (`docker-compose.yml`); PHP, artisan and vite stay on the host:
+
+```bash
+docker compose up -d
+```
+
+That creates two databases: `metrikbound` (dev, used by `.env`) and `metrikbound_testing` (used by `.env.testing`). Adminer is on `http://localhost:8081`. `docker compose down -v` deletes the data.
 
 ```bash
 php artisan migrate
 ```
 
-Tests — note `phpunit.xml` has the sqlite/`:memory:` lines **commented out**, so `RefreshDatabase` tests run against the configured MySQL connection and will wipe it. Uncomment those two `<env>` lines (or use a separate `.env.testing`) before running the suite locally:
+Tests — `phpunit.xml` still has the sqlite/`:memory:` lines commented out, so `RefreshDatabase` runs against MySQL. It is safe because `phpunit.xml` sets `APP_ENV=testing`, which makes Laravel load `.env.testing` and point at the separate `metrikbound_testing` database. Don't remove that file or the suite will start wiping the dev database again.
 
 ```bash
 vendor/bin/phpunit
