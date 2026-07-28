@@ -3,10 +3,10 @@
 
 @section('content')
 @php
-    $responseCount = $responses->count();
+    // responseCount, latestResponse y hasRegistered llegan del controlador:
+    // $responses ahora es una pagina, no la coleccion entera.
     $questionCount = count($questions);
     $answeredQuestions = collect($stats)->where('total_responses', '>', 0)->count();
-    $latestResponse = $responses->first();
     $questionTypes = [
         'q_text' => 'Texto abierto',
         'q_radio' => 'Opcion unica',
@@ -204,10 +204,6 @@
             @endforeach
         </div>
 
-        @php
-            $hasRegistered = $responses->contains(fn($r) => $r->user_id !== null || !empty($r->meta_json['user_email']));
-        @endphp
-
         @if($hasRegistered)
             <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-lg font-black text-slate-950">Respondentes registrados</h2>
@@ -239,6 +235,12 @@
                         </tbody>
                     </table>
                 </div>
+
+                @if($responses->hasPages())
+                    <div class="mt-5">
+                        {{ $responses->links() }}
+                    </div>
+                @endif
             </section>
         @endif
     @endif

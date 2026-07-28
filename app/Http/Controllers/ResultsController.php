@@ -4,11 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\Response;
 use App\Models\Survey;
+use Illuminate\Support\Facades\DB;
 
 class ResultsController extends Controller
 {
     /** Maximo de puntos que se dibujan en el histograma de una escala. */
     private const MAX_SCALE_POINTS = 100;
+
+    /** Filas por pagina en la tabla de respondentes. */
+    private const RESPONSES_PER_PAGE = 50;
+
+    /** Respuestas por lote al recorrer answers. */
+    private const ANSWER_CHUNK = 2000;
+
+    /** Respuestas abiertas que se muestran; el resto se cuenta pero no se guarda. */
+    private const OPEN_SAMPLE = 200;
 
     public function index()
     {
@@ -25,10 +35,26 @@ class ResultsController extends Controller
         // Verificar que el usuario sea dueno de la encuesta
         abort_unless($survey->user_id === auth()->id(), 403);
 
+        // Antes se traian TODAS las respuestas con TODAS sus answers a memoria.
+        // Con miles de respuestas eso se cae, y la vista solo necesita unos
+        // pocos escalares mas una pagina de la tabla.
+        $responseCount = Response::where('survey_id', $survey->id)->count();
+
+        $latestResponse = Response::where('survey_id', $survey->id)
+            ->orderByDesc('completed_at')
+            ->first();
+
+        $hasRegistered = Response::where('survey_id', $survey->id)
+            ->where(function ($q) {
+                $q->whereNotNull('user_id')->orWhere('meta_json', 'like', '%user_email%');
+            })
+            ->exists();
+
         $responses = Response::where('survey_id', $survey->id)
-            ->with(['answers', 'user'])
-            ->orderBy('completed_at', 'desc')
-            ->get();
+            ->with('user')
+            ->orderByDesc('completed_at')
+            ->paginate(self::RESPONSES_PER_PAGE)
+            ->withQueryString();
 
         $builderState = is_array($survey->builder_state)
             ? $survey->builder_state
@@ -52,8 +78,8 @@ class ResultsController extends Controller
             }
         }
 
-        // Agrupar las respuestas por indice de bloque una sola vez
-        $answersByBlock = $this->groupAnswersByBlock($responses, $questionBlockIndexes, $indexByBlockId);
+        // Agrupar por lotes, sin materializar todas las respuestas
+        $answersByBlock = $this->groupAnswersByBlock($survey->id, $questionBlockIndexes, $indexByBlockId);
 
         $questions = collect($blocks)
             ->filter(fn ($block) => str_starts_with($block['kind'] ?? '', 'q_'))
@@ -66,32 +92,28 @@ class ResultsController extends Controller
             $kind = $block['kind'] ?? '';
             $props = $block['props'] ?? [];
 
-            $questionAnswers = $answersByBlock[$blockIndex] ?? [];
+            $resumen = $answersByBlock[$blockIndex] ?? ['n' => 0, 'counts' => [], 'sum' => 0, 'sample' => []];
 
             $stat = [
                 'index' => $blockIndex,
                 'kind' => $kind,
                 'question' => $props['html'] ?? $props['label'] ?? 'Pregunta',
-                'total_responses' => count($questionAnswers),
+                'total_responses' => $resumen['n'],
                 'data' => [],
             ];
 
             if (in_array($kind, ['q_radio', 'q_select', 'q_yesno'], true)) {
                 $options = $kind === 'q_yesno' ? ['Sí', 'No'] : ($props['options'] ?? []);
-                $counts = [];
 
-                foreach ($questionAnswers as $answer) {
-                    $counts[$answer['value']] = ($counts[$answer['value']] ?? 0) + 1;
-                }
-
-                $stat['data'] = $this->buildDistribution($options, $counts, $stat['total_responses']);
+                $stat['data'] = $this->buildDistribution($options, $resumen['counts'], $stat['total_responses']);
             } elseif ($kind === 'q_check') {
                 $options = $props['options'] ?? [];
                 $counts = [];
 
-                foreach ($questionAnswers as $answer) {
-                    foreach ($this->decodeMultiValue($answer['value']) as $value) {
-                        $counts[$value] = ($counts[$value] ?? 0) + 1;
+                // Se decodifica una vez por valor distinto y se multiplica
+                foreach ($resumen['counts'] as $raw => $veces) {
+                    foreach ($this->decodeMultiValue($raw) as $value) {
+                        $counts[$value] = ($counts[$value] ?? 0) + $veces;
                     }
                 }
 
@@ -103,8 +125,8 @@ class ResultsController extends Controller
                 $rows = $props['rows'] ?? [];
                 $counts = [];
 
-                foreach ($questionAnswers as $answer) {
-                    $decoded = json_decode($answer['value'], true);
+                foreach ($resumen['counts'] as $raw => $veces) {
+                    $decoded = json_decode($raw, true);
 
                     if (! is_array($decoded)) {
                         continue;
@@ -112,7 +134,7 @@ class ResultsController extends Controller
 
                     foreach ($decoded as $rowIndex => $col) {
                         $label = ($rows[$rowIndex] ?? "Fila {$rowIndex}").': '.$col;
-                        $counts[$label] = ($counts[$label] ?? 0) + 1;
+                        $counts[$label] = ($counts[$label] ?? 0) + $veces;
                     }
                 }
 
@@ -131,8 +153,8 @@ class ResultsController extends Controller
                 $total = count($options);
                 $points = [];
 
-                foreach ($questionAnswers as $answer) {
-                    $decoded = json_decode($answer['value'], true);
+                foreach ($resumen['counts'] as $raw => $veces) {
+                    $decoded = json_decode($raw, true);
 
                     if (! is_array($decoded)) {
                         continue;
@@ -140,7 +162,7 @@ class ResultsController extends Controller
 
                     foreach ($decoded as $optIndex => $position) {
                         $label = $options[$optIndex] ?? "Opción {$optIndex}";
-                        $points[$label] = ($points[$label] ?? 0) + max(0, $total - (int) $position + 1);
+                        $points[$label] = ($points[$label] ?? 0) + $veces * max(0, $total - (int) $position + 1);
                     }
                 }
 
@@ -155,13 +177,12 @@ class ResultsController extends Controller
                 [$min, $max] = $this->scaleRange($kind, $props);
 
                 $counts = [];
-                $sum = 0;
 
-                foreach ($questionAnswers as $answer) {
-                    $value = (int) $answer['value'];
-                    $counts[$value] = ($counts[$value] ?? 0) + 1;
-                    $sum += $value;
+                foreach ($resumen['counts'] as $raw => $veces) {
+                    $counts[(int) $raw] = ($counts[(int) $raw] ?? 0) + $veces;
                 }
+
+                $sum = $resumen['sum'];
 
                 // Tope defensivo: props corruptas no deben generar un histograma gigante
                 $scale = range($min, min(max($min, $max), $min + self::MAX_SCALE_POINTS));
@@ -176,14 +197,19 @@ class ResultsController extends Controller
                     ? round($sum / $stat['total_responses'], 2)
                     : 0;
             } else {
-                // Preguntas abiertas (texto, fecha)
-                $stat['data'] = $questionAnswers;
+                // Preguntas abiertas: se muestran las primeras OPEN_SAMPLE.
+                // El total sigue siendo el real, no el de la muestra.
+                $stat['data'] = $resumen['sample'];
+                $stat['truncated'] = $resumen['n'] > count($resumen['sample']);
             }
 
             $stats[] = $stat;
         }
 
-        return view('results.show', compact('survey', 'responses', 'stats', 'questions'));
+        return view('results.show', compact(
+            'survey', 'responses', 'stats', 'questions',
+            'responseCount', 'latestResponse', 'hasRegistered'
+        ));
     }
 
     /**
@@ -195,37 +221,75 @@ class ResultsController extends Controller
      *   3. ordinal   - respuestas viejas sin ninguna de las dos columnas; solo
      *      aproximado, porque una pregunta salteada no genera fila.
      */
-    private function groupAnswersByBlock($responses, array $questionBlockIndexes, array $indexByBlockId): array
+    /**
+     * Resume las respuestas por bloque SIN guardar una fila por answer.
+     *
+     * Por bloque devuelve:
+     *   n       total de respuestas no vacias
+     *   counts  valor => veces (acotado por valores distintos)
+     *   sum     suma numerica, para promedios
+     *   sample  primeras filas crudas, solo para preguntas abiertas
+     *
+     * Antes se acumulaba una fila por answer: con 18.000 answers eso son
+     * 18.000 arrays vivos. Ahora la memoria depende de valores distintos, no
+     * del volumen de respuestas.
+     */
+    private function groupAnswersByBlock(int $surveyId, array $questionBlockIndexes, array $indexByBlockId): array
     {
         $grouped = [];
 
-        foreach ($responses as $response) {
-            $ordinal = 0;
+        // El respaldo ordinal necesita saber cuantas answers vimos de cada
+        // respuesta. Se lleva fuera del lote porque chunkById ordena por id y
+        // las answers de una misma respuesta se insertan juntas.
+        $ordinalPorRespuesta = [];
 
-            foreach ($response->answers as $answer) {
-                $blockIndex = null;
+        // Se filtra por el join en vez de con whereIn(subconsulta): con
+        // whereIn, cada lote volvia a resolver la subconsulta entera.
+        // DB::table en vez de Eloquent: hidratar 18.000 modelos costaba mas
+        // que la consulta misma. Aca solo se leen columnas.
+        DB::table('answers')
+            ->join('responses', 'responses.id', '=', 'answers.response_id')
+            ->where('responses.survey_id', $surveyId)
+            ->select('answers.id', 'answers.response_id', 'answers.block_id',
+                'answers.block_index', 'answers.value', 'responses.completed_at')
+            ->orderBy('answers.id')
+            ->chunkById(self::ANSWER_CHUNK, function ($answers) use (&$grouped, &$ordinalPorRespuesta, $questionBlockIndexes, $indexByBlockId) {
+                foreach ($answers as $answer) {
+                    $ordinal = $ordinalPorRespuesta[$answer->response_id] ?? 0;
+                    $ordinalPorRespuesta[$answer->response_id] = $ordinal + 1;
 
-                if ($answer->block_id !== null && isset($indexByBlockId[$answer->block_id])) {
-                    $blockIndex = $indexByBlockId[$answer->block_id];
-                } elseif ($answer->block_index !== null) {
-                    $blockIndex = $answer->block_index;
-                } else {
-                    $blockIndex = $questionBlockIndexes[$ordinal] ?? null;
+                    if ($answer->block_id !== null && isset($indexByBlockId[$answer->block_id])) {
+                        $blockIndex = $indexByBlockId[$answer->block_id];
+                    } elseif ($answer->block_index !== null) {
+                        $blockIndex = $answer->block_index;
+                    } else {
+                        $blockIndex = $questionBlockIndexes[$ordinal] ?? null;
+                    }
+
+                    if ($blockIndex === null || $answer->value === null || $answer->value === '') {
+                        continue;
+                    }
+
+                    if (! isset($grouped[$blockIndex])) {
+                        $grouped[$blockIndex] = ['n' => 0, 'counts' => [], 'sum' => 0, 'sample' => []];
+                    }
+
+                    $g = &$grouped[$blockIndex];
+                    $g['n']++;
+                    $g['counts'][$answer->value] = ($g['counts'][$answer->value] ?? 0) + 1;
+                    $g['sum'] += (int) $answer->value;
+
+                    if (count($g['sample']) < self::OPEN_SAMPLE) {
+                        $g['sample'][] = [
+                            'value' => $answer->value,
+                            'response_id' => $answer->response_id,
+                            'date' => $answer->completed_at,
+                        ];
+                    }
+
+                    unset($g);
                 }
-
-                $ordinal++;
-
-                if ($blockIndex === null || $answer->value === null || $answer->value === '') {
-                    continue;
-                }
-
-                $grouped[$blockIndex][] = [
-                    'value' => $answer->value,
-                    'response_id' => $response->id,
-                    'date' => $response->completed_at,
-                ];
-            }
-        }
+            }, 'answers.id', 'id');
 
         return $grouped;
     }
