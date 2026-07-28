@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Response;
 use App\Models\Survey;
+use App\Support\ResponseCsvExporter;
 use Illuminate\Support\Facades\DB;
 
 class ResultsController extends Controller
@@ -28,6 +29,16 @@ class ResultsController extends Controller
             ->get();
 
         return view('results.index', compact('surveys'));
+    }
+
+    /**
+     * Descarga de respuestas en CSV. Hasta ahora los datos no salian de la app.
+     */
+    public function export(Survey $survey)
+    {
+        abort_unless($survey->user_id === auth()->id(), 403);
+
+        return ResponseCsvExporter::stream($survey);
     }
 
     public function show(Survey $survey)

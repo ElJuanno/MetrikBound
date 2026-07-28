@@ -40,6 +40,9 @@
                     Ver encuesta
                 </a>
             @endif
+            @if($responseCount > 0)
+                <a href="{{ route('results.export', $survey) }}" class="btn-secondary">Descargar CSV</a>
+            @endif
             <a href="{{ route('builder.edit', $survey) }}" class="btn-primary">Editar encuesta</a>
         </div>
     </div>

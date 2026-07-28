@@ -67,6 +67,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Resultados
     Route::get('/results', [ResultsController::class, 'index'])->name('results.index');
     Route::get('/results/{survey}', [ResultsController::class, 'show'])->name('results.show');
+    Route::get('/results/{survey}/export', [ResultsController::class, 'export'])->name('results.export');
 });
 
 /*

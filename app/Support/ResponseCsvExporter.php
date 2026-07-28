@@ -1,0 +1,191 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Response;
+use App\Models\Survey;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Exporta las respuestas de una encuesta a CSV.
+ *
+ * Se transmite por streaming y se recorre por lotes: una exportacion no puede
+ * ser la operacion que tumbe el proceso, que es justo lo que pasaba antes en
+ * la pantalla de resultados.
+ *
+ * Las preguntas de matriz y de ranking se abren en una columna por fila u
+ * opcion en vez de volcar un JSON: en una planilla, una celda con
+ * {"0":"Bueno"} no sirve para nada.
+ */
+class ResponseCsvExporter
+{
+    private const LOTE = 500;
+
+    public static function stream(Survey $survey): StreamedResponse
+    {
+        $blocks = self::blocks($survey);
+        $columnas = self::columnas($blocks);
+
+        $nombre = self::nombreArchivo($survey);
+
+        return response()->streamDownload(function () use ($survey, $columnas) {
+            $salida = fopen('php://output', 'w');
+
+            // BOM: sin esto Excel abre los acentos como mojibake
+            fwrite($salida, "\xEF\xBB\xBF");
+
+            fputcsv($salida, array_merge(
+                ['Respuesta', 'Fecha', 'Nombre', 'Correo'],
+                array_column($columnas, 'titulo')
+            ), ';');
+
+            Response::where('survey_id', $survey->id)
+                ->with('user')
+                ->orderBy('id')
+                ->chunkById(self::LOTE, function ($respuestas) use ($salida, $columnas) {
+                    $valores = self::valoresPorRespuesta($respuestas->pluck('id')->all());
+
+                    foreach ($respuestas as $respuesta) {
+                        $fila = [
+                            $respuesta->id,
+                            $respuesta->completed_at?->format('Y-m-d H:i') ?? '',
+                            $respuesta->user?->name ?? ($respuesta->meta_json['user_name'] ?? ''),
+                            $respuesta->user?->email ?? ($respuesta->meta_json['user_email'] ?? ''),
+                        ];
+
+                        $deEsta = $valores[$respuesta->id] ?? [];
+
+                        foreach ($columnas as $columna) {
+                            $fila[] = ($columna['valor'])($deEsta[$columna['block_id']] ?? null);
+                        }
+
+                        fputcsv($salida, $fila, ';');
+                    }
+                });
+
+            fclose($salida);
+        }, $nombre, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    private static function blocks(Survey $survey): array
+    {
+        $state = is_array($survey->builder_state)
+            ? $survey->builder_state
+            : json_decode($survey->builder_state ?? '{}', true);
+
+        return $state['blocks'] ?? [];
+    }
+
+    /**
+     * Una columna por pregunta, salvo matriz y ranking que se abren.
+     *
+     * @return array<int, array{titulo: string, block_id: string, valor: callable}>
+     */
+    private static function columnas(array $blocks): array
+    {
+        $columnas = [];
+
+        foreach ($blocks as $index => $block) {
+            $kind = $block['kind'] ?? '';
+
+            if (! str_starts_with($kind, 'q_')) {
+                continue;
+            }
+
+            $props = $block['props'] ?? [];
+            $blockId = $block['id'] ?? ('idx_'.$index);
+            $etiqueta = trim(strip_tags((string) ($props['html'] ?? $props['label'] ?? 'Pregunta')));
+            $etiqueta = $etiqueta !== '' ? $etiqueta : 'Pregunta '.($index + 1);
+
+            if ($kind === 'q_matrix') {
+                foreach (($props['rows'] ?? []) as $i => $fila) {
+                    $columnas[] = [
+                        'titulo' => $etiqueta.' — '.$fila,
+                        'block_id' => $blockId,
+                        'valor' => fn ($v) => self::deLista($v, $i),
+                    ];
+                }
+
+                continue;
+            }
+
+            if ($kind === 'q_ranking') {
+                foreach (($props['options'] ?? []) as $i => $opcion) {
+                    $columnas[] = [
+                        'titulo' => $etiqueta.' — '.$opcion,
+                        'block_id' => $blockId,
+                        'valor' => fn ($v) => self::deLista($v, $i),
+                    ];
+                }
+
+                continue;
+            }
+
+            $columnas[] = [
+                'titulo' => $etiqueta,
+                'block_id' => $blockId,
+                'valor' => fn ($v) => self::plano($v),
+            ];
+        }
+
+        return $columnas;
+    }
+
+    private static function deLista(?string $valor, int $i): string
+    {
+        if ($valor === null) {
+            return '';
+        }
+
+        $decodificado = json_decode($valor, true);
+
+        return is_array($decodificado) ? (string) ($decodificado[$i] ?? '') : '';
+    }
+
+    private static function plano(?string $valor): string
+    {
+        if ($valor === null) {
+            return '';
+        }
+
+        $decodificado = json_decode($valor, true);
+
+        // Casillas: legible en una celda, no como JSON
+        return is_array($decodificado) ? implode(' | ', $decodificado) : $valor;
+    }
+
+    /**
+     * @param  array<int, int>  $responseIds
+     * @return array<int, array<string, string>> respuesta => (block_id => valor)
+     */
+    private static function valoresPorRespuesta(array $responseIds): array
+    {
+        if ($responseIds === []) {
+            return [];
+        }
+
+        $filas = DB::table('answers')
+            ->whereIn('response_id', $responseIds)
+            ->whereNotNull('block_id')
+            ->select('response_id', 'block_id', 'value')
+            ->get();
+
+        $mapa = [];
+
+        foreach ($filas as $fila) {
+            $mapa[$fila->response_id][$fila->block_id] = $fila->value;
+        }
+
+        return $mapa;
+    }
+
+    private static function nombreArchivo(Survey $survey): string
+    {
+        $base = preg_replace('/[^A-Za-z0-9]+/', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $survey->title) ?: 'encuesta');
+
+        return trim(strtolower($base), '-').'-respuestas-'.now()->format('Y-m-d').'.csv';
+    }
+}
