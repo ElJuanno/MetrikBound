@@ -246,6 +246,40 @@
     padding:3px 9px;
   }
 
+  /* Interruptores de estilo (negrita, cursiva, subrayado, degradado) */
+  .styleToggleRow{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+
+  .styleToggle{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    height:34px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:var(--card);
+    cursor:pointer;
+    font-size:13px;
+    color:var(--ink);
+    transition:background .15s, border-color .15s, color .15s;
+  }
+
+  .styleToggle input{
+    position:absolute;
+    opacity:0;
+    pointer-events:none;
+  }
+
+  .styleToggle:has(input:checked){
+    background:var(--brand);
+    border-color:var(--brand);
+    color:#fff;
+  }
+
   /* Atajo mostrado en el menú contextual */
   .ctxKey{
     float:right;
@@ -1817,6 +1851,71 @@
         <div class="rangeRow">
           <input id="propAlpha" type="range" min="0" max="100" value="100">
           <span class="mini" id="propAlphaVal">100%</span>
+        </div>
+      </div>
+
+      {{-- Estilo del bloque. Los controles se enlazan solos desde la tabla
+           STYLE_CONTROLS de render.js: agregar uno es agregar una fila alli. --}}
+      <div class="field">
+        <label>Estilo de texto</label>
+        <div class="styleToggleRow">
+          <label class="styleToggle"><input id="propBold" type="checkbox"><span style="font-weight:800;">B</span></label>
+          <label class="styleToggle"><input id="propItalic" type="checkbox"><span style="font-style:italic;">I</span></label>
+          <label class="styleToggle"><input id="propUnderline" type="checkbox"><span style="text-decoration:underline;">U</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Redondeo</label>
+        <div class="rangeRow">
+          <input id="propRadius" type="range" min="0" max="48" value="0" data-default="0">
+          <span class="mini" id="propRadiusVal">0px</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Relleno interno</label>
+        <div class="rangeRow">
+          <input id="propPadding" type="range" min="0" max="64" value="0" data-default="0">
+          <span class="mini" id="propPaddingVal">0px</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Sombra</label>
+        <select id="propShadow" data-default="none">
+          <option value="none">Sin sombra</option>
+          <option value="sm">Suave</option>
+          <option value="md">Media</option>
+          <option value="lg">Pronunciada</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Interlineado</label>
+        <div class="rangeRow">
+          <input id="propLineHeight" type="range" min="1" max="3" step="0.05" value="1.5" data-default="1.5">
+          <span class="mini" id="propLineHeightVal">1.5</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Espaciado de letras</label>
+        <div class="rangeRow">
+          <input id="propLetterSpacing" type="range" min="-2" max="12" step="0.5" value="0" data-default="0">
+          <span class="mini" id="propLetterSpacingVal">0px</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Degradado de fondo</label>
+        <div class="styleToggleRow">
+          <label class="styleToggle" style="flex:0 0 auto;"><input id="propGradient" type="checkbox"><span>On</span></label>
+          <input id="propGradientTo" type="color" value="#6366f1" style="flex:1;min-width:0;height:34px;padding:2px;">
+        </div>
+        <div class="rangeRow" style="margin-top:8px;">
+          <input id="propGradientAngle" type="range" min="0" max="360" value="135" data-default="135">
+          <span class="mini" id="propGradientAngleVal">135deg</span>
         </div>
       </div>
 

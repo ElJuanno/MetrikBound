@@ -1,4 +1,5 @@
 import { FONT_LIST, SIZE_LIST } from './config';
+import { applyBoxStyle } from './styles';
 import {
   getBlockById,
   getSelectedBlock,
@@ -754,6 +755,7 @@ export function renderBlockElement(block) {
 
   el.style.zIndex = String(block.z || 1);
   el.style.textAlign = block.props.align || 'left';
+  applyBoxStyle(el, block.props);
 
   if (block.kind === 'divider') {
     el.style.minWidth = '280px';
@@ -913,6 +915,7 @@ export function rebuildBlock(id) {
   el.style.width = `${block.w}px`;
   el.style.zIndex = String(block.z || 1);
   el.style.textAlign = block.props.align || 'left';
+  applyBoxStyle(el, block.props);
 
   const fixedHeightKinds = ['shape_rect', 'shape_triangle', 'shape_diagonal', 'header_band', 'footer_band', 'field_signature'];
   
@@ -928,11 +931,8 @@ export function rebuildBlock(id) {
     el.style.removeProperty('color');
   }
 
-  if (block.props.bg) {
-    el.style.background = block.props.bg;
-  } else {
-    el.style.removeProperty('background');
-  }
+  // background, radius, sombra, padding, interlineado, etc.
+  applyBoxStyle(el, block.props);
 
   applyFont(el, block.props.font || 'system');
   applyFontSize(el, block);
@@ -1033,6 +1033,8 @@ export function selectBlockById(id) {
   if (dom.propColor) dom.propColor.value = blockColor;
   if (dom.propBg) dom.propBg.value = blockBg;
   if (dom.propRequired) dom.propRequired.checked = !!block.props.required;
+  syncStyleControls(block);
+
   if (dom.propAlpha) dom.propAlpha.value = String(block.props.alpha ?? 100);
   if (dom.propAlphaVal) dom.propAlphaVal.textContent = `${block.props.alpha ?? 100}%`;
   if (dom.propOptColor) dom.propOptColor.value = block.props.optColor || blockColor;
@@ -1177,7 +1179,87 @@ export function selectBlockById(id) {
   }
 }
 
+
+/* ------------------------------------------------------------------ *
+ * Controles de estilo
+ *
+ * Tabla declarativa: agregar una propiedad de estilo es agregar una fila
+ * aqui y su control en el blade. La aplicacion visual la resuelve
+ * styles.js (y su gemelo PHP para la encuesta publicada).
+ * ------------------------------------------------------------------ */
+
+const STYLE_CONTROLS = [
+  { id: 'propRadius', prop: 'radius', event: 'input', cast: Number, output: 'propRadiusVal', suffix: 'px' },
+  { id: 'propPadding', prop: 'padding', event: 'input', cast: Number, output: 'propPaddingVal', suffix: 'px' },
+  { id: 'propLineHeight', prop: 'lineHeight', event: 'input', cast: Number, output: 'propLineHeightVal', suffix: '' },
+  { id: 'propLetterSpacing', prop: 'letterSpacing', event: 'input', cast: Number, output: 'propLetterSpacingVal', suffix: 'px' },
+  { id: 'propShadow', prop: 'shadow', event: 'change', cast: String },
+  { id: 'propBold', prop: 'bold', event: 'change', checkbox: true },
+  { id: 'propItalic', prop: 'italic', event: 'change', checkbox: true },
+  { id: 'propUnderline', prop: 'underline', event: 'change', checkbox: true },
+  { id: 'propGradient', prop: 'gradient', event: 'change', checkbox: true },
+  { id: 'propGradientTo', prop: 'gradientTo', event: 'input', cast: String },
+  { id: 'propGradientAngle', prop: 'gradientAngle', event: 'input', cast: Number, output: 'propGradientAngleVal', suffix: 'deg' },
+];
+
+function styleControlValue(control, el) {
+  if (control.checkbox) return el.checked;
+  return control.cast ? control.cast(el.value) : el.value;
+}
+
+function bindStyleControls() {
+  STYLE_CONTROLS.forEach((control) => {
+    const el = document.getElementById(control.id);
+    if (!el) return;
+
+    el.addEventListener(control.event, () => {
+      const block = getSelectedBlock();
+      if (!block) return;
+
+      const value = styleControlValue(control, el);
+
+      updateBlock(block.id, { props: { [control.prop]: value } });
+
+      if (control.output) {
+        const out = document.getElementById(control.output);
+        if (out) out.textContent = `${el.value}${control.suffix || ''}`;
+      }
+
+      const node = dom.paper?.querySelector(`.block[data-id="${block.id}"]`);
+      if (node) applyBoxStyle(node, block.props);
+
+      window.builderAutosave?.();
+      window.builderPersistSelected?.();
+    });
+  });
+}
+
+/** Refleja en los controles el estado del bloque seleccionado. */
+function syncStyleControls(block) {
+  STYLE_CONTROLS.forEach((control) => {
+    const el = document.getElementById(control.id);
+    if (!el) return;
+
+    const value = block.props?.[control.prop];
+
+    if (control.checkbox) {
+      el.checked = !!value;
+    } else if (value === undefined || value === null || value === '') {
+      el.value = el.dataset.default ?? '';
+    } else {
+      el.value = String(value);
+    }
+
+    if (control.output) {
+      const out = document.getElementById(control.output);
+      if (out) out.textContent = `${el.value}${control.suffix || ''}`;
+    }
+  });
+}
+
 export function bindInspector() {
+  bindStyleControls();
+
   if (dom.propText) {
     dom.propText.addEventListener('input', () => {
       const block = getSelectedBlock();

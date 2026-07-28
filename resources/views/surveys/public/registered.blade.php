@@ -312,6 +312,7 @@
                 $options   = $props['options'] ?? [];
                 $required  = !empty($props['required']);
                 $fontFamily = \App\Support\BuilderFonts::cssStack($props['font'] ?? null);
+                $boxStyle = \App\Support\BlockStyles::boxString($props);
             @endphp
 
             <div style="
@@ -325,6 +326,7 @@
                 padding:16px;
                 overflow:visible;
                 font-family:{{ $fontFamily }};
+                {{ $boxStyle }}
             ">
                 @if($kind === 'title')
                     <div style="font-size:{{ $fontSize * 1.6 }}px;font-weight:900;line-height:1.12;text-align:{{ $align }};color:{{ $color }};letter-spacing:-0.45px;">{{ $html }}</div>

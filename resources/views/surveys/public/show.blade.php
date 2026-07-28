@@ -321,6 +321,8 @@
                     $align = $props['align'] ?? 'left';
                     $color = $props['color'] ?? '#0f172a';
                     $fontFamily = \App\Support\BuilderFonts::cssStack($props['font'] ?? null);
+                    // radius, sombra, padding, interlineado, negrita, degradado...
+                    $boxStyle = \App\Support\BlockStyles::boxString($props);
                 @endphp
 
                 @php
@@ -349,6 +351,7 @@
                     @endif
                     overflow:visible;
                     font-family: {{ $fontFamily }};
+                    {{ $boxStyle }}
                 ">
                     @if($kind === 'title')
                         <div style="
