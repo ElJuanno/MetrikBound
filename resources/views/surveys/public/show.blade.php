@@ -280,6 +280,26 @@
 
         .q-req { color: #b42318; margin-left: 2px; }
 
+        /* Error de validacion bajo la pregunta */
+        .q-error {
+            margin: 8px 0 0;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #b42318;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .q-error::before {
+            content: '';
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: currentColor;
+            flex: 0 0 auto;
+        }
+
         /* Ranking arrastrable */
         .rank-item {
             display: flex;
@@ -358,7 +378,9 @@
     @endif
 
     @if($errors->any())
-        <div class="alert alert-error">{{ $errors->first() }}</div>
+        <div class="alert alert-error">
+            {{ $errors->count() === 1 ? $errors->first() : 'Revisá '.$errors->count().' respuestas marcadas abajo.' }}
+        </div>
     @endif
 
     <form action="{{ route('surveys.public.submit', $survey->share_token) }}" method="POST">
@@ -883,6 +905,10 @@
                         {{-- separacion vertical: no dibuja nada --}}
 
                     @endif
+
+                    @error('answers.'.$originalIndex)
+                        <p class="q-error">{{ $message }}</p>
+                    @enderror
                 </div>
             @endforeach
         </div>{{-- /survey-sheet --}}

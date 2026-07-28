@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Answer;
 use App\Models\Response;
 use App\Models\Survey;
+use App\Support\AnswerValidator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -66,6 +67,14 @@ class PublicSurveyController extends Controller
 
         // Los bloques del builder definen el orden y el indice de cada pregunta
         $blocks = $this->builderBlocks($survey);
+
+        // El 'required' del HTML se esquiva con curl o desactivando JS, y nada
+        // comprobaba tipo, rango ni pertenencia a las opciones declaradas.
+        $errores = AnswerValidator::validate($blocks, $answersInput);
+
+        if ($errores !== []) {
+            return back()->withErrors($errores)->withInput();
+        }
 
         DB::transaction(function () use ($survey, $request, $answersInput, $blocks, $ipHash) {
             $meta = [];
