@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Survey;
+use App\Support\SurveyProjection;
 use App\Support\SurveyTemplates;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -64,6 +65,10 @@ class SurveyController extends Controller
 
         $survey->status = 'published';
         $survey->save();
+
+        // Las tablas normalizadas son una copia derivada de builder_state.
+        // Se rehacen al publicar, no en cada edicion.
+        SurveyProjection::rebuild($survey);
 
         return back()->with('success', 'Encuesta publicada correctamente.');
     }

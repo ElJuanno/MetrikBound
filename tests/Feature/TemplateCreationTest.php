@@ -21,10 +21,10 @@ class TemplateCreationTest extends TestCase
                 ->actingAs($user)
                 ->post(route('surveys.createFromTemplate'), [
                     'template_id' => $templateId,
-                    'title' => $template['title'] . ' QA',
+                    'title' => $template['title'].' QA',
                 ]);
 
-            $survey = Survey::where('title', $template['title'] . ' QA')->firstOrFail();
+            $survey = Survey::where('title', $template['title'].' QA')->firstOrFail();
 
             $response->assertRedirect(route('builder.edit', $survey));
 

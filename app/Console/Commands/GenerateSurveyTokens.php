@@ -2,13 +2,14 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
 use App\Models\Survey;
+use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
 class GenerateSurveyTokens extends Command
 {
     protected $signature = 'surveys:generate-tokens';
+
     protected $description = 'Genera tokens para encuestas que no tienen';
 
     public function handle()
@@ -19,6 +20,7 @@ class GenerateSurveyTokens extends Command
 
         if ($surveys->isEmpty()) {
             $this->info('✅ Todas las encuestas ya tienen token.');
+
             return 0;
         }
 
@@ -31,6 +33,7 @@ class GenerateSurveyTokens extends Command
         }
 
         $this->info("✅ Se generaron {$count} tokens.");
+
         return 0;
     }
 }

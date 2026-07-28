@@ -38,7 +38,6 @@ let draggedToolType = null;
 let draggedToolPreset = null;
 
 const DRAG_MIME = 'application/x-builder-block';
-const persistTimers = new Map();
 
 function setCloud(state, savedAt = null) {
   const cloudText = document.getElementById('cloudText');
@@ -316,156 +315,25 @@ function applySnap(activeId, x, y, w, h, paperW, paperH) {
   return { x: snappedX, y: snappedY, guides };
 }
 
-function buildCreatePayload(block) {
-  return {
-    type: block.kind,
-    x: Math.round(block.x ?? 80),
-    y: Math.round(block.y ?? 120),
-    width: Math.round(block.w ?? 320),
-    height: block.h ? Math.round(block.h) : null,
-    content: block.props?.html ?? null,
-    required: !!block.props?.required,
-    options: Array.isArray(block.props?.options) ? block.props.options : [],
-  };
-}
 
-function buildUpdatePayload(block) {
-  return {
-    type: block.kind,
-    x: Math.round(block.x ?? 80),
-    y: Math.round(block.y ?? 120),
-    width: Math.round(block.w ?? 320),
-    height: block.h ? Math.round(block.h) : null,
-    content: block.props?.html ?? null,
-    required: !!block.props?.required,
-    options: Array.isArray(block.props?.options) ? block.props.options : [],
-    props_json: block.props ?? {},
-  };
-}
 
-function getUpdateUrl(block) {
-  if (!block?.dbId) return null;
-  return window.__BLOCK_UPDATE_URL_TEMPLATE__.replace('__BLOCK_ID__', block.dbId);
-}
 
-function getDeleteUrl(block) {
-  if (!block?.dbId) return null;
-  return window.__BLOCK_DELETE_URL_TEMPLATE__.replace('__BLOCK_ID__', block.dbId);
-}
 
-async function createBlockInDatabase(localBlockId) {
-  const block = getBlockById(localBlockId);
-  if (!block) return;
 
-  const payload = buildCreatePayload(block);
 
-  try {
-    const res = await fetch(window.__BLOCK_CREATE_URL__, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': window.__CSRF__,
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
 
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`HTTP ${res.status} - ${text}`);
-    }
-
-    const data = await res.json();
-
-    updateBlock(localBlockId, {
-      dbId: data?.block?.id ?? null,
-      questionId: data?.question?.id ?? null,
-      optionIds: Array.isArray(data?.options) ? data.options.map((o) => o.id) : [],
-    });
-
-    autosaveDebounced();
-  } catch (error) {
-    console.error('Error creando bloque en BD:', error);
-    setCloud('error');
-  }
-}
-
-async function updateBlockInDatabase(localBlockId) {
-  const block = getBlockById(localBlockId);
-  if (!block || !block.dbId) return;
-
-  const url = getUpdateUrl(block);
-  if (!url) return;
-
-  const payload = buildUpdatePayload(block);
-
-  try {
-    const res = await fetch(url, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': window.__CSRF__,
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`HTTP ${res.status} - ${text}`);
-    }
-
-    await res.json();
-    autosaveDebounced();
-  } catch (error) {
-    console.error('Error actualizando bloque en BD:', error);
-    setCloud('error');
-  }
-}
-
-function persistBlockDebounced(localBlockId, delay = 500) {
-  if (!localBlockId) return;
-
-  const prev = persistTimers.get(localBlockId);
-  if (prev) clearTimeout(prev);
-
-  const timer = setTimeout(async () => {
-    persistTimers.delete(localBlockId);
-    await updateBlockInDatabase(localBlockId);
-  }, delay);
-
-  persistTimers.set(localBlockId, timer);
+/**
+ * Antes esto mandaba un PUT por bloque a las tablas normalizadas. Ahora todo
+ * el estado viaja en el autosave de builder_state, que es la fuente de verdad;
+ * se conserva el nombre porque lo llaman los scripts en linea de edit.blade.
+ */
+function persistBlockDebounced() {
+  autosaveDebounced();
 }
 
 window.builderPersistBlock = persistBlockDebounced;
-window.builderPersistSelected = () => {
-  const selected = getSelectedBlock();
-  if (!selected) return;
-  persistBlockDebounced(selected.id);
-};
+window.builderPersistSelected = autosaveDebounced;
 
-async function deleteBlockInDatabase(block) {
-  if (!block?.dbId) return true;
-
-  const url = getDeleteUrl(block);
-  if (!url) return false;
-
-  const res = await fetch(url, {
-    method: 'DELETE',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRF-TOKEN': window.__CSRF__,
-      Accept: 'application/json',
-    },
-  });
-
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`HTTP ${res.status} - ${text}`);
-  }
-
-  return true;
-}
 
 async function deleteSelectedBlock() {
   const selectedId = getSelectedId();
@@ -476,16 +344,10 @@ async function deleteSelectedBlock() {
 
   pushHistory('delete', true);
 
-  try {
-    await deleteBlockInDatabase(block);
-    removeBlock(selectedId);
-    renderCanvas();
-    clearSelectionUI();
-    autosaveDebounced();
-  } catch (error) {
-    console.error('Error eliminando bloque:', error);
-    setCloud('error');
-  }
+  removeBlock(selectedId);
+  renderCanvas();
+  clearSelectionUI();
+  autosaveDebounced();
 }
 
 /**
@@ -514,7 +376,7 @@ async function cloneBlockFrom(source, offsetX = 24, offsetY = 24) {
   setSelectedId(clone.id);
   selectBlockById(clone.id);
 
-  await createBlockInDatabase(clone.id);
+  autosaveDebounced();
 
   return clone;
 }
@@ -764,7 +626,7 @@ function bindTools() {
       setSelectedId(model.id);
       selectBlockById(model.id);
 
-      await createBlockInDatabase(model.id);
+      autosaveDebounced();
     });
 
     tool.addEventListener('dragend', () => {
@@ -840,7 +702,7 @@ function bindPaperDrop() {
     setSelectedId(temp.id);
     selectBlockById(temp.id);
 
-    await createBlockInDatabase(temp.id);
+    autosaveDebounced();
   };
 
   dom.canvasWrap.addEventListener('dragover', allowDrop);
@@ -1501,7 +1363,6 @@ function init() {
   window.selectBlockById = selectBlockById;
   window.addBlockToStore = addBlockToStore;
   window.createBlockModel = createBlockModel;
-  window.createBlockInDatabase = createBlockInDatabase;
   window.getSelectedBlock = getSelectedBlock;
 }
 

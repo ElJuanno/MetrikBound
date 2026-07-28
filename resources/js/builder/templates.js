@@ -312,12 +312,8 @@ export async function insertTemplate(templateId) {
     window.builderAutosave();
   }
 
-  // Create blocks in database
-  if (window.createBlockInDatabase) {
-    for (const block of newBlocks) {
-      await window.createBlockInDatabase(block.id);
-    }
-  }
+  // No hace falta crear nada por bloque: el autosave de arriba ya mando
+  // el builder_state completo, que es la fuente de verdad.
 
   return true;
 }

@@ -60,16 +60,13 @@ Custom artisan command: `php artisan surveys:generate-tokens` backfills `share_t
 
 ## Architecture
 
-### Dual persistence: `builder_state` is the source of truth
+### `builder_state` is the only thing the editor writes
 
-Every survey stores its content **twice**, and this is the single most important thing to understand:
+`surveys.builder_state` — a JSON blob `{ v: 2, page: {...}, blocks: [...] }` — is canonical. The builder reads it on load, autosave writes it, and public rendering plus results analysis read it. **There is one write path: `autosaveDebounced()` POSTing the whole snapshot to `builder.autosave`.**
 
-1. `surveys.builder_state` — a JSON blob `{ v: 2, page: {...}, blocks: [...] }`. This is what the builder reads on load, what autosave writes, and what **public rendering and results analysis read**. It is canonical.
-2. `survey_blocks` + `questions` + `question_options` — a normalized mirror written by per-block create/update/delete endpoints. `BuilderController::edit()` only falls back to reconstructing state from these tables when `builder_state.blocks` is empty.
+`survey_blocks` + `questions` + `question_options` are a **derived projection**, not a parallel source. `App\Support\SurveyProjection::rebuild()` regenerates them from `builder_state`, and it is called on publish only. Editing a survey never touches them. Don't reintroduce per-block endpoints — that was the old design and it doubled the write path for tables almost nothing reads.
 
-`resources/js/builder/main.js` writes to both on every edit: `createBlockInDatabase` / `updateBlockInDatabase` (debounced ~500ms) hit the normalized tables, then trigger `autosaveDebounced()` which POSTs the whole snapshot to `builder.autosave`. Changing block behaviour usually means touching both paths, and `BuilderController::mapBuilderType()` / `mapDbTypeToBuilderKind()` must round-trip the kind.
-
-Note the mapping tables in `BuilderController` are incomplete relative to `BLOCK_DEFAULTS`: newer kinds (`q_yesno`, `q_stars`, `q_numeric`, shapes, bands, highlight/callout/badge blocks) fall through to `paragraph`/`text`. They survive because `builder_state` is what actually gets read back.
+`BuilderController::edit()` still reconstructs state from the projection when `builder_state.blocks` is empty, which only happens for surveys predating the JSON blob.
 
 ### Answers are keyed by block index, not question ID
 
@@ -87,7 +84,7 @@ Vanilla ES modules, no framework. The builder is its own Vite entry (`resources/
 - `blocks.js` — `createBlockModel(kind, x, y)` clones defaults into a runtime block (`id` local, `dbId`/`questionId`/`optionIds` filled after the server round-trip).
 - `store.js` — plain mutable singleton `BuilderStore`, plus `migrateBuilderState()` (v1→v2) and `exportStateSnapshot()` used by autosave.
 - `render.js` — DOM rendering per kind, canvas rendering, and the inspector/properties panel bindings.
-- `main.js` — drag/drop, selection, resize, snapping + alignment guides, zoom, keyboard shortcuts, persistence. Exposes `window.builderAutosave`, `window.builderPersistBlock`, `window.renderCanvas` etc. because `edit.blade.php` inline scripts call them.
+- `main.js` — drag/drop, selection, resize, snapping + alignment guides, zoom, keyboard shortcuts, autosave. Exposes `window.builderAutosave`, `window.builderPersistBlock`, `window.renderCanvas` etc. because `edit.blade.php` inline scripts call them.
 - `styles.js` — style resolver, twin of `App\Support\BlockStyles`.
 - `templates.js` — one local canvas template plus the server catalog, fetched lazily from `GET /builder/templates` when the Plantillas tab is opened.
 
@@ -132,7 +129,6 @@ Auth is Laravel Breeze (Blade) plus Socialite Google OAuth (`/auth/google`).
 
 ### Known remaining issues
 
-- `BuilderController::mapBuilderType()` does not cover the newer kinds; `survey_blocks.type` for those rows is wrong. Harmless only while `builder_state` stays canonical.
 - `survey_access`, `survey_views`, `survey_collaborators`, `survey_drafts` tables exist in migrations but have no models or code references.
 - The FK migrations declare each foreign key twice (named + unnamed), producing duplicate indexes.
 - The builder has no undo: `Delete`/`Backspace` on a selected block deletes it immediately, server-side included.
