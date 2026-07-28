@@ -19,10 +19,7 @@
             padding: 0;
             min-height: 100vh;
             font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
-            background:
-                radial-gradient(ellipse 70% 50% at 20% 0%, rgba(20,184,166,.16), transparent 60%),
-                radial-gradient(ellipse 70% 50% at 85% 5%, rgba(14,165,233,.10), transparent 55%),
-                linear-gradient(180deg, #f8fafc 0%, #eef4f7 100%);
+            background: #f2f3f5;
             background-attachment: fixed;
         }
 
@@ -54,11 +51,9 @@
             width: 794px;
             min-height: 1123px;
             background: #ffffff;
-            border-radius: 12px;
-            box-shadow:
-                0 0 0 1px rgba(15,23,42,.06),
-                0 24px 60px rgba(15,23,42,.14),
-                0 8px 24px rgba(15,23,42,.08);
+            border-radius: 8px;
+            border: 1px solid #e3e6e9;
+            box-shadow: 0 1px 2px rgba(20,23,26,.06);
             overflow: visible;
         }
 
@@ -86,21 +81,19 @@
             align-items: center;
             gap: 10px;
             padding: 14px 36px;
-            background: #0f766e;
+            background: #14171a;
             color: #fff;
-            font-size: 15px;
-            font-weight: 800;
+            font-size: 14px;
+            font-weight: 600;
             border: none;
-            border-radius: 14px;
+            border-radius: 8px;
             cursor: pointer;
-            box-shadow: 0 8px 24px rgba(15,118,110,.24);
-            transition: .18s ease;
-            letter-spacing: .02em;
+            transition: background-color .15s ease;
+            letter-spacing: 0;
         }
 
         .submit-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 14px 32px rgba(15,118,110,.30);
+            background: #2e343b;
         }
 
         .submit-btn:active {
@@ -111,7 +104,7 @@
         .alert {
             width: 794px;
             padding: 14px 18px;
-            border-radius: 12px;
+            border-radius: 8px;
             margin-bottom: 16px;
             font-size: 14px;
             font-weight: 600;
@@ -134,24 +127,24 @@
             width: 100%;
             padding: 12px 14px;
             border: 1.5px solid rgba(15,23,42,.12);
-            border-radius: 12px;
+            border-radius: 8px;
             outline: none;
             font-family: inherit;
             font-size: 14px;
-            background: linear-gradient(180deg, #f8fafc, #fff);
+            background: #fff;
             transition: border-color .15s, box-shadow .15s;
         }
 
         .q-input:focus {
-            border-color: rgba(99,102,241,.40);
-            box-shadow: 0 0 0 3px rgba(99,102,241,.10);
+            border-color: rgba(47,111,235,.55);
+            box-shadow: 0 0 0 3px rgba(47,111,235,.14);
         }
 
         .q-select {
             width: 100%;
             padding: 12px 14px;
             border: 1.5px solid rgba(15,23,42,.12);
-            border-radius: 12px;
+            border-radius: 8px;
             outline: none;
             font-family: inherit;
             font-size: 14px;
@@ -161,46 +154,45 @@
         }
 
         .q-select:focus {
-            border-color: rgba(99,102,241,.40);
-            box-shadow: 0 0 0 3px rgba(99,102,241,.10);
+            border-color: rgba(47,111,235,.55);
+            box-shadow: 0 0 0 3px rgba(47,111,235,.14);
         }
 
         .yesno-btn {
             flex: 1;
             height: 44px;
-            border-radius: 12px;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 800;
+            font-weight: 600;
             cursor: pointer;
             transition: all .18s;
             user-select: none;
         }
 
         .yesno-btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(0,0,0,.10);
+            border-color: #cfd4d9;
         }
 
         .yesno-btn.yes {
             border: 2px solid rgba(34,197,94,.25);
             color: #166534;
-            background: linear-gradient(135deg, rgba(34,197,94,.08), rgba(34,197,94,.04));
+            background: #f4faf6;
         }
 
         .yesno-btn.no {
             border: 2px solid rgba(239,68,68,.25);
             color: #991b1b;
-            background: linear-gradient(135deg, rgba(239,68,68,.08), rgba(239,68,68,.04));
+            background: #fdf5f5;
         }
 
         .yesno-btn input:checked ~ span,
         .yesno-btn.selected {
-            background: #0f766e !important;
+            background: #2f6feb !important;
             border-color: transparent !important;
             color: #fff !important;
-            box-shadow: 0 4px 14px rgba(99,102,241,.35);
+            box-shadow: 0 4px 14px rgba(47,111,235,.45);
         }
 
         .scale-label {
@@ -213,14 +205,14 @@
             border-radius: 10px;
             background: #fff;
             cursor: pointer;
-            font-weight: 800;
+            font-weight: 600;
             font-size: 13px;
             transition: all .15s;
         }
 
         .scale-label:hover {
-            border-color: rgba(99,102,241,.35);
-            background: rgba(99,102,241,.06);
+            border-color: rgba(47,111,235,.45);
+            background: rgba(47,111,235,.06);
         }
 
         .scale-label input:checked + span {
@@ -228,10 +220,10 @@
         }
 
         .scale-label.selected {
-            background: #0f766e;
+            background: #2f6feb;
             border-color: transparent;
             color: #fff;
-            box-shadow: 0 3px 10px rgba(99,102,241,.30);
+            box-shadow: none;
         }
 
         .star-label {
@@ -422,7 +414,7 @@
                             <div style="
                                 width: 100%;
                                 height: 100%;
-                                border-radius: 12px;
+                                border-radius: 8px;
                                 overflow: hidden;
                                 display: flex;
                                 align-items: center;

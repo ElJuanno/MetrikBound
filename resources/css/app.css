@@ -2,32 +2,63 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Sistema visual: neutro editorial.
+ *
+ * Reglas: una sola familia de acento, superficies planas, separacion por
+ * borde de 1px antes que por sombra, radios chicos y consistentes. Las
+ * sombras marcan elevacion real (menus, popovers), no decoran tarjetas.
+ *
+ * La escala de color vive en tailwind.config.js.
+ */
+
 @layer base {
   :root {
-    /* Paleta Principal */
-    --primary-50: 240 244 255;
-    --primary-100: 224 231 255;
-    --primary-500: 99 102 241;
-    --primary-600: 79 70 229;
-    --primary-700: 67 56 202;
-    
-    --secondary-500: 139 92 246;
-    --accent-500: 6 182 212;
-    
-    /* Sombras Personalizadas */
-    --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.04);
-    --shadow-sm: 0 2px 8px 0 rgb(0 0 0 / 0.06);
-    --shadow-md: 0 4px 16px 0 rgb(0 0 0 / 0.08);
-    --shadow-lg: 0 8px 24px 0 rgb(0 0 0 / 0.10);
-    --shadow-xl: 0 16px 48px 0 rgb(0 0 0 / 0.12);
-    --shadow-primary: 0 8px 24px 0 rgb(99 102 241 / 0.20);
-    
-    /* Radios Consistentes */
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
-    --radius-xl: 20px;
-    --radius-2xl: 24px;
+    /* Superficies */
+    --surface: #ffffff;
+    --surface-muted: #f7f8f9;
+    --surface-sunken: #eff1f3;
+
+    /* Texto */
+    --ink: #14171a;
+    --ink-muted: #5b636d;
+    --ink-subtle: #767e88;
+
+    /* Bordes */
+    --border: #e3e6e9;
+    --border-strong: #cfd4d9;
+
+    /* Acento unico */
+    --accent: #2f6feb;
+    --accent-hover: #2456c4;
+    --accent-soft: #eef4ff;
+
+    /* Estados, deliberadamente apagados */
+    --success: #1a7f4b;
+    --warning: #9a6700;
+    --danger: #b42318;
+
+    /* Elevacion */
+    --shadow-sm: 0 1px 2px rgb(20 23 26 / 0.06);
+    --shadow-md: 0 2px 6px rgb(20 23 26 / 0.07);
+    --shadow-lg: 0 6px 20px rgb(20 23 26 / 0.08);
+
+    /* Radios */
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+  }
+
+  body {
+    background-color: var(--surface-muted);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Un solo anillo de foco en todo el producto */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 
@@ -37,160 +68,95 @@
   }
 
   .page-kicker {
-    @apply inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-teal-700;
+    @apply inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[.08em] text-slate-600;
   }
 
   .page-title {
-    @apply mt-3 max-w-4xl text-3xl font-bold leading-tight tracking-tight text-slate-950 sm:text-4xl;
+    @apply mt-3 max-w-4xl text-2xl font-semibold leading-tight tracking-[-0.01em] text-slate-950 sm:text-3xl;
   }
 
   .page-subtitle {
-    @apply mt-3 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base;
+    @apply mt-2 max-w-3xl text-sm leading-6 text-slate-600;
   }
 
-  /* Botón Primario */
+  /* Accion principal: tinta, no color. El acento se reserva para foco y seleccion. */
   .btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-teal-700 active:scale-[0.98];
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-slate-800;
   }
-  
-  /* Botón Secundario */
+
   .btn-secondary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98];
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50;
   }
-  
-  /* Botón Ghost */
+
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-slate-600 transition-all duration-200 hover:bg-slate-100 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-slate-100;
   }
-  
-  /* Card Base */
+
   .card {
-    @apply rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-200;
+    @apply rounded-lg border border-slate-200 bg-white p-5;
   }
-  
+
   .card-hover {
-    @apply card hover:shadow-md hover:-translate-y-0.5;
+    @apply card transition-colors duration-150 hover:border-slate-300;
   }
-  
-  /* Input Base */
+
   .input {
-    @apply w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 shadow-sm transition-all duration-200 focus:border-teal-500 focus:outline-none focus:ring-4 focus:ring-teal-500/10;
+    @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 transition-colors duration-150 focus:border-accent-600 focus:outline-none focus:ring-1 focus:ring-accent-600;
   }
-  
-  /* Badge */
+
   .badge {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
+    @apply inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[11px] font-medium;
   }
-  
+
   .badge-primary {
-    @apply badge bg-teal-50 text-teal-700;
+    @apply badge bg-accent-50 text-accent-700;
   }
-  
+
   .badge-success {
     @apply badge bg-emerald-50 text-emerald-700;
   }
-  
+
   .badge-warning {
     @apply badge bg-amber-50 text-amber-700;
   }
-  
+
   .badge-gray {
     @apply badge bg-slate-100 text-slate-700;
   }
-  
-  /* Nav Link */
+
   .nav-link {
-    @apply flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200;
+    @apply flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150;
   }
-  
+
   .nav-link-active {
-    @apply nav-link bg-white/10 text-white shadow-sm;
+    @apply nav-link bg-slate-100 text-slate-900;
   }
-  
+
   .nav-link-inactive {
-    @apply nav-link text-slate-300 hover:bg-white/5 hover:text-white;
-  }
-  
-  /* Sidebar Icon */
-  .nav-icon {
-    @apply h-2 w-2 rounded-full transition-all duration-200;
+    @apply nav-link text-slate-600 hover:bg-slate-100 hover:text-slate-900;
   }
 }
 
 @layer utilities {
-  /* Animaciones personalizadas */
   .animate-fade-in {
-    animation: fadeIn 0.3s ease-in-out;
+    animation: fadeIn 0.15s ease-out;
   }
-  
-  .animate-slide-up {
-    animation: slideUp 0.3s ease-out;
-  }
-  
-  .animate-scale-in {
-    animation: scaleIn 0.2s ease-out;
-  }
-  
+
   @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
-  
-  @keyframes slideUp {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  
-  @keyframes scaleIn {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-  
-  /* Glassmorphism optimizado */
-  .glass {
-    @apply bg-white/80 backdrop-blur-sm;
-  }
-  
-  .glass-dark {
-    @apply bg-slate-900/80 backdrop-blur-sm;
-  }
-  
-  /* Gradientes de texto */
-  .text-gradient-primary {
-    @apply bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent;
-  }
-  
-  .text-gradient-accent {
-    @apply bg-gradient-to-r from-cyan-500 to-blue-500 bg-clip-text text-transparent;
-  }
-  
-  /* Scrollbar personalizado */
+
   .scrollbar-thin::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 10px;
+    height: 10px;
   }
-  
+
   .scrollbar-thin::-webkit-scrollbar-track {
-    @apply bg-slate-100 rounded-full;
+    background: transparent;
   }
-  
+
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    @apply bg-slate-300 rounded-full hover:bg-slate-400;
+    @apply rounded-full border-4 border-solid border-transparent bg-slate-300 bg-clip-content hover:bg-slate-400;
   }
 }

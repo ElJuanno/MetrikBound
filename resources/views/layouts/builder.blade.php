@@ -19,39 +19,44 @@
 
   <style>
     :root{
-      --bg:#eef3fb;
-      --bg2:#f8fbff;
-      --panel:#ffffffcc;
-      --panel2:#ffffffef;
+      /* Neutro editorial: una escala de grises y un solo acento.
+         Los nombres se conservan para no reescribir el resto del CSS. */
+      --bg:#f2f3f5;
+      --bg2:#ffffff;
+      --panel:#ffffff;
+      --panel2:#ffffff;
       --card:#ffffff;
-      --line:rgba(15,23,42,.08);
-      --line2:rgba(15,23,42,.12);
-      --ink:#0f172a;
-      --muted:#64748b;
-      --brand:#0f766e;
-      --brand2:#14b8a6;
-      --cyan:#0ea5e9;
-      --good:#10b981;
-      --warn:#f59e0b;
-      --danger:#ef4444;
-      --shadow:0 20px 60px rgba(15,23,42,.10);
-      --shadow-sm:0 12px 26px rgba(15,23,42,.08);
-      --radius:24px;
-      --radius-sm:18px;
+      --line:#e3e6e9;
+      --line2:#cfd4d9;
+      --ink:#14171a;
+      --muted:#5b636d;
+      --brand:#2f6feb;
+      --brand2:#2456c4;
+      --cyan:#2f6feb;
+      --good:#1a7f4b;
+      --warn:#9a6700;
+      --danger:#b42318;
+      --shadow:0 6px 20px rgba(20,23,26,.08);
+      --shadow-sm:0 1px 2px rgba(20,23,26,.06);
+      --radius:10px;
+      --radius-sm:7px;
     }
 
     body[data-theme="dark"]{
-      --bg:#0b1220;
-      --bg2:#111827;
-      --panel:rgba(17,24,39,.84);
-      --panel2:rgba(17,24,39,.95);
-      --card:#0f172a;
-      --line:rgba(255,255,255,.08);
-      --line2:rgba(255,255,255,.14);
-      --ink:#f8fafc;
-      --muted:#94a3b8;
-      --shadow:0 24px 70px rgba(0,0,0,.35);
-      --shadow-sm:0 14px 30px rgba(0,0,0,.28);
+      --bg:#141719;
+      --bg2:#1b1e21;
+      --panel:#1b1e21;
+      --panel2:#212528;
+      --card:#1b1e21;
+      --line:#2b2f33;
+      --line2:#3a3f44;
+      --ink:#e8eaec;
+      --muted:#9aa1a8;
+      --brand:#5e8ff8;
+      --brand2:#92b6ff;
+      --cyan:#5e8ff8;
+      --shadow:0 6px 20px rgba(0,0,0,.40);
+      --shadow-sm:0 1px 2px rgba(0,0,0,.40);
     }
 
     *{ box-sizing:border-box; }
@@ -62,10 +67,7 @@
       height:100%;
       font-family:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
       color:var(--ink);
-      background:
-        radial-gradient(760px 420px at 10% 0%, rgba(20,184,166,.12), transparent 60%),
-        radial-gradient(760px 420px at 100% 10%, rgba(34,211,238,.10), transparent 58%),
-        linear-gradient(180deg, var(--bg2), var(--bg));
+      background:var(--bg);
     }
 
     .builderShell{
@@ -84,12 +86,11 @@
       gap:14px;
       padding:12px 18px;
       border-bottom:1px solid var(--line);
-      background:linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.62));
-      backdrop-filter: blur(18px);
+      background:var(--card);
     }
 
     body[data-theme="dark"] .builderTopbar{
-      background:linear-gradient(180deg, rgba(15,23,42,.92), rgba(15,23,42,.84));
+      background:var(--panel);
     }
 
     .topLeft,
@@ -106,7 +107,7 @@
       align-items:center;
       gap:12px;
       padding:10px 14px;
-      border-radius:18px;
+      border-radius:10px;
       background:var(--panel2);
       border:1px solid var(--line);
       box-shadow:var(--shadow-sm);
@@ -117,8 +118,8 @@
       width:12px;
       height:12px;
       border-radius:999px;
-      background:linear-gradient(135deg,var(--brand),var(--cyan));
-      box-shadow:0 0 0 5px rgba(20,184,166,.12);
+      background:var(--brand);
+      box-shadow:0 0 0 5px rgba(47,111,235,.12);
       flex:0 0 auto;
     }
 
@@ -130,7 +131,7 @@
 
     .brandTitle{
       font-size:13px;
-      font-weight:900;
+      font-weight:600;
       line-height:1.1;
       color:var(--ink);
       white-space:nowrap;
@@ -154,7 +155,7 @@
       gap:10px;
       padding:10px 14px;
       border:1px solid var(--line);
-      border-radius:18px;
+      border-radius:10px;
       background:var(--panel2);
       box-shadow:var(--shadow-sm);
     }
@@ -162,7 +163,7 @@
     .zoomWrap label{
       font-size:12px;
       color:var(--muted);
-      font-weight:800;
+      font-weight:600;
     }
 
     .zoomWrap input[type="range"]{
@@ -172,7 +173,7 @@
 
     .zoomVal{
       font-size:12px;
-      font-weight:900;
+      font-weight:600;
       color:var(--ink);
       min-width:42px;
       text-align:right;
@@ -183,7 +184,7 @@
       align-items:center;
       gap:10px;
       padding:10px 14px;
-      border-radius:18px;
+      border-radius:10px;
       border:1px solid var(--line);
       background:var(--panel2);
       box-shadow:var(--shadow-sm);
@@ -201,7 +202,7 @@
 
     .cloudText{
       font-size:12px;
-      font-weight:900;
+      font-weight:600;
       color:var(--ink);
     }
 
@@ -217,20 +218,20 @@
       color:var(--ink);
       border:1px solid var(--line);
       padding:10px 14px;
-      border-radius:16px;
+      border-radius:10px;
       cursor:pointer;
-      font-weight:900;
+      font-weight:600;
       box-shadow:var(--shadow-sm);
       transition:.18s ease;
     }
 
     .topBtn:hover{
       transform:translateY(-1px);
-      border-color:rgba(99,102,241,.22);
+      border-color:rgba(47,111,235,.22);
     }
 
     .topBtn.primary{
-      background:linear-gradient(135deg, rgba(20,184,166,.15), rgba(14,165,233,.12));
+      background:rgba(47,111,235,.07);
     }
 
     .shareWrap{
@@ -245,11 +246,10 @@
       width:310px;
       background:var(--panel2);
       border:1px solid var(--line2);
-      border-radius:22px;
+      border-radius:10px;
       box-shadow:var(--shadow);
       padding:14px;
       z-index:120;
-      backdrop-filter: blur(16px);
     }
 
     .shareMenu.show{
@@ -258,7 +258,7 @@
 
     .shareMenuTitle{
       font-size:14px;
-      font-weight:900;
+      font-weight:600;
       color:var(--ink);
       margin-bottom:10px;
     }
@@ -267,13 +267,13 @@
       width:100%;
       text-align:left;
       border:1px solid var(--line);
-      border-radius:16px;
+      border-radius:10px;
       padding:12px;
-      background:rgba(255,255,255,.78);
+      background:var(--card);
       color:var(--ink);
       margin-bottom:10px;
       cursor:pointer;
-      font-weight:900;
+      font-weight:600;
       transition:.16s ease;
     }
 
@@ -283,8 +283,8 @@
 
     .shareModeBtn:hover,
     .shareModeBtn.active{
-      border-color:rgba(99,102,241,.26);
-      box-shadow:0 0 0 4px rgba(99,102,241,.08);
+      border-color:rgba(47,111,235,.26);
+      box-shadow:0 0 0 4px rgba(47,111,235,.08);
     }
 
     .shareModeSub{
@@ -304,7 +304,7 @@
     .shareLabel{
       display:block;
       font-size:12px;
-      font-weight:900;
+      font-weight:600;
       color:var(--muted);
       margin-bottom:7px;
     }
@@ -312,10 +312,10 @@
     .shareInput{
       width:100%;
       border:1px solid var(--line2);
-      border-radius:14px;
+      border-radius:10px;
       padding:10px 12px;
       font-size:12px;
-      background:rgba(255,255,255,.72);
+      background:var(--card);
       color:var(--ink);
       outline:none;
     }
@@ -328,11 +328,11 @@
       margin-top:10px;
       width:100%;
       border:none;
-      border-radius:14px;
+      border-radius:10px;
       padding:11px 12px;
-      background:linear-gradient(135deg,var(--brand),var(--brand2));
+      background:var(--brand);
       color:#fff;
-      font-weight:900;
+      font-weight:600;
       cursor:pointer;
     }
 

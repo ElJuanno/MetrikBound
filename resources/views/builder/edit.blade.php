@@ -6,38 +6,43 @@
 @section('content')
 <style>
   :root{
-    --line: rgba(15,23,42,.08);
-    --line-strong: rgba(15,23,42,.12);
-    --soft: #f8fafc;
-    --soft-2: #f1f5f9;
-    --card: rgba(255,255,255,.78);
-    --glass: rgba(255,255,255,.65);
-    --shadowSoft: 0 14px 34px rgba(2,6,23,.08);
-    --shadowCard: 0 20px 50px rgba(2,6,23,.10);
-    --shadowPaper: 0 30px 70px rgba(2,6,23,.12);
-    --focus: 0 0 0 4px rgba(99,102,241,.14);
-    --brandA: #6366f1;
-    --brandB: #8b5cf6;
-    --accentCyan: #22d3ee;
+    /* Este bloque pisa al del layout: se mantiene alineado con el.
+       Superficies opacas, sombras solo donde hay elevacion real. */
+    --line: #e3e6e9;
+    --line-strong: #cfd4d9;
+    --soft: #f7f8f9;
+    --soft-2: #eff1f3;
+    --card: #ffffff;
+    --glass: #ffffff;
+    --shadowSoft: 0 1px 2px rgba(20,23,26,.06);
+    --shadowCard: 0 1px 2px rgba(20,23,26,.06);
+    --shadowPaper: 0 2px 10px rgba(20,23,26,.10);
+    --focus: 0 0 0 3px rgba(47,111,235,.18);
+    --brandA: #2f6feb;
+    --brandB: #2456c4;
+    --accentCyan: #2f6feb;
     --panel2:#ffffff;
-    --ink:#0f172a;
-    --muted:#64748b;
+    --ink:#14171a;
+    --muted:#5b636d;
   }
 
   body[data-theme="dark"]{
-    --line: rgba(255,255,255,.08);
-    --line-strong: rgba(255,255,255,.14);
-    --soft: #0f172a;
-    --soft-2: #111827;
-    --card: rgba(17,24,39,.78);
-    --glass: rgba(17,24,39,.64);
-    --shadowSoft: 0 18px 40px rgba(0,0,0,.28);
-    --shadowCard: 0 18px 50px rgba(0,0,0,.30);
-    --shadowPaper: 0 26px 70px rgba(0,0,0,.35);
-    --focus: 0 0 0 4px rgba(99,102,241,.20);
-    --panel2:#0f172a;
-    --ink:#f8fafc;
-    --muted:#94a3b8;
+    --line: #2b2f33;
+    --line-strong: #3a3f44;
+    --soft: #1b1e21;
+    --soft-2: #212528;
+    --card: #1b1e21;
+    --glass: #1b1e21;
+    --shadowSoft: 0 1px 2px rgba(0,0,0,.40);
+    --shadowCard: 0 1px 2px rgba(0,0,0,.40);
+    --shadowPaper: 0 2px 10px rgba(0,0,0,.50);
+    --focus: 0 0 0 3px rgba(94,143,248,.30);
+    --brandA: #5e8ff8;
+    --brandB: #92b6ff;
+    --accentCyan: #5e8ff8;
+    --panel2:#1b1e21;
+    --ink:#e8eaec;
+    --muted:#9aa1a8;
   }
 
   .builderApp{
@@ -46,16 +51,12 @@
     grid-template-columns: 78px 290px 1fr 330px;
     gap:0;
     overflow:hidden;
-    background:
-      radial-gradient(700px 420px at 14% 10%, rgba(99,102,241,.06), transparent 65%),
-      radial-gradient(780px 500px at 90% 6%, rgba(34,211,238,.05), transparent 60%),
-      linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0));
+    background:rgba(47,111,235,.07);
   }
 
   .rail{
     border-right:1px solid var(--line);
-    background:linear-gradient(180deg, rgba(255,255,255,.80), rgba(255,255,255,.62));
-    backdrop-filter: blur(16px);
+    background:var(--card);
     padding:12px 8px;
     display:flex;
     flex-direction:column;
@@ -64,18 +65,15 @@
   }
 
   body[data-theme="dark"] .rail{
-    background:
-      linear-gradient(180deg, rgba(17,24,39,.92), rgba(17,24,39,.82)),
-      linear-gradient(180deg, rgba(99,102,241,.07), rgba(34,211,238,.04));
+    background:var(--panel);
   }
 
   .railBtn{
     width:100%;
     border:1px solid var(--line);
-    border-radius:20px;
+    border-radius:10px;
     background: var(--card);
-    backdrop-filter: blur(14px);
-    box-shadow: 0 10px 24px rgba(2,6,23,.06);
+    box-shadow:0 2px 8px rgba(20,23,26,.10);
     min-height:88px;
     display:flex;
     flex-direction:column;
@@ -94,7 +92,7 @@
     content:"";
     position:absolute;
     inset:0;
-    background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(34,211,238,.05));
+    background:rgba(47,111,235,.07);
     opacity:0;
     transition:.18s ease;
   }
@@ -102,7 +100,7 @@
   .railBtn:hover{
     transform: translateY(-1px);
     border-color: color-mix(in oklab, var(--brandA) 28%, var(--line));
-    box-shadow: 0 16px 36px rgba(2,6,23,.12);
+    box-shadow:0 2px 8px rgba(20,23,26,.10);
   }
 
   .railBtn:hover::before{
@@ -110,30 +108,24 @@
   }
 
   .railBtn.active{
-    border-color: rgba(99,102,241,.22);
-    background:
-      linear-gradient(180deg, rgba(99,102,241,.10), rgba(139,92,246,.07)),
-      rgba(255,255,255,.88);
-    box-shadow:
-      0 0 0 4px rgba(99,102,241,.08),
-      0 14px 30px rgba(2,6,23,.10);
+    border-color: rgba(47,111,235,.22);
+    background:rgba(47,111,235,.07);
+    box-shadow:0 2px 8px rgba(20,23,26,.10);
   }
 
   body[data-theme="dark"] .railBtn.active{
-    background:
-      linear-gradient(180deg, rgba(99,102,241,.16), rgba(139,92,246,.10)),
-      rgba(17,24,39,.92);
+    background:var(--panel);
   }
 
   .railIcon{
     width:42px;
     height:42px;
-    border-radius:16px;
+    border-radius:10px;
     display:grid;
     place-items:center;
-    background: linear-gradient(135deg, rgba(99,102,241,.14), rgba(34,211,238,.10));
-    border:1px solid rgba(99,102,241,.14);
-    font-weight:900;
+    background:rgba(47,111,235,.07);
+    border:1px solid rgba(47,111,235,.14);
+    font-weight:600;
     font-size:18px;
     color: var(--ink);
     position:relative;
@@ -142,7 +134,7 @@
 
   .railLabel{
     font-size:12px;
-    font-weight:800;
+    font-weight:600;
     letter-spacing:.1px;
     color:var(--muted);
     position:relative;
@@ -164,7 +156,7 @@
 
   .leftHead{
     border:1px solid var(--line);
-    border-radius:12px;
+    border-radius:10px;
     background: #ffffff;
     padding:14px 16px;
     box-shadow: 0 2px 8px rgba(0,0,0,.04);
@@ -178,7 +170,7 @@
   .panelTitle{
     margin:0 0 4px;
     font-size:15px;
-    font-weight:900;
+    font-weight:600;
     letter-spacing:.1px;
     color: var(--ink);
   }
@@ -209,7 +201,7 @@
     text-align:left;
     border:1px solid var(--line);
     background:var(--card);
-    border-radius:16px;
+    border-radius:10px;
     padding:14px;
     cursor:pointer;
     transition:transform .15s, box-shadow .15s, border-color .15s;
@@ -224,7 +216,7 @@
   .templateCard h4{
     margin:0 0 4px;
     font-size:13px;
-    font-weight:800;
+    font-weight:600;
     color:var(--ink);
   }
 
@@ -307,10 +299,9 @@
     justify-content:center;
     gap:0;
     padding:0;
-    border-radius:12px;
+    border-radius:10px;
     border:1px solid var(--line);
-    background: rgba(255,255,255,.78);
-    backdrop-filter: blur(10px);
+    background: var(--card);
     cursor:grab;
     user-select:none;
     transition:.15s ease;
@@ -338,7 +329,7 @@
     content:"";
     position:absolute;
     inset:0;
-    background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(34,211,238,.05));
+    background:rgba(47,111,235,.07);
     opacity:0;
     transition:.15s ease;
     pointer-events:none;
@@ -346,7 +337,7 @@
 
   .toolCard:hover{
     border-color: color-mix(in oklab, var(--brandA) 32%, var(--line));
-    box-shadow: 0 8px 24px rgba(99,102,241,.12);
+    box-shadow:0 2px 8px rgba(20,23,26,.10);
     transform: translateY(-1px);
   }
 
@@ -381,7 +372,7 @@
   .tLabel{
     width:100%;
     font-size:10px;
-    font-weight:800;
+    font-weight:600;
     color:var(--muted);
     text-align:center;
     padding:4px 6px 7px;
@@ -403,7 +394,7 @@
   }
 
   .toolCard .tName{
-    font-weight:900;
+    font-weight:600;
     color:var(--ink);
     font-size:13px;
     letter-spacing:.05px;
@@ -421,7 +412,7 @@
     border:1px solid var(--line);
     background: rgba(255,255,255,.56);
     font-size:11px;
-    font-weight:900;
+    font-weight:600;
     color: var(--muted);
     white-space:nowrap;
   }
@@ -432,10 +423,9 @@
 
   /* Estilos tipo Canva para previsualizaciones */
   .stylePreview{
-    border-radius:12px;
+    border-radius:10px;
     border:1px solid var(--line);
-    background: rgba(255,255,255,.78);
-    backdrop-filter: blur(10px);
+    background: var(--card);
     cursor:pointer;
     user-select:none;
     transition:.15s ease;
@@ -452,7 +442,7 @@
     content:"";
     position:absolute;
     inset:0;
-    background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(34,211,238,.05));
+    background:rgba(47,111,235,.07);
     opacity:0;
     transition:.15s ease;
     pointer-events:none;
@@ -460,7 +450,7 @@
 
   .stylePreview:hover{
     border-color: color-mix(in oklab, var(--brandA) 32%, var(--line));
-    box-shadow: 0 8px 24px rgba(99,102,241,.12);
+    box-shadow:0 2px 8px rgba(20,23,26,.10);
     transform: translateY(-1px);
   }
 
@@ -474,13 +464,13 @@
     display:flex;
     align-items:center;
     justify-content:center;
-    background: linear-gradient(180deg, rgba(248,250,252,.95), rgba(255,255,255,.95));
+    background:var(--card);
     position:relative;
     z-index:1;
   }
 
   body[data-theme="dark"] .previewBox{
-    background: linear-gradient(180deg, rgba(15,23,42,.95), rgba(17,24,39,.95));
+    background:var(--panel);
   }
 
   .previewTitle,
@@ -492,7 +482,7 @@
   .styleName{
     padding:6px 10px;
     font-size:10px;
-    font-weight:800;
+    font-weight:600;
     color:var(--muted);
     text-align:center;
     border-top:1px solid var(--line);
@@ -502,10 +492,9 @@
   }
 
   .questionPreview{
-    border-radius:12px;
+    border-radius:10px;
     border:1px solid var(--line);
-    background: rgba(255,255,255,.78);
-    backdrop-filter: blur(10px);
+    background: var(--card);
     cursor:grab;
     user-select:none;
     transition:.15s ease;
@@ -523,7 +512,7 @@
     content:"";
     position:absolute;
     inset:0;
-    background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(34,211,238,.05));
+    background:rgba(47,111,235,.07);
     opacity:0;
     transition:.15s ease;
     pointer-events:none;
@@ -531,7 +520,7 @@
 
   .questionPreview:hover{
     border-color: color-mix(in oklab, var(--brandA) 32%, var(--line));
-    box-shadow: 0 8px 24px rgba(99,102,241,.12);
+    box-shadow:0 2px 8px rgba(20,23,26,.10);
     transform: translateY(-1px);
   }
 
@@ -546,18 +535,18 @@
 
   .qPreviewBox{
     padding:10px 10px 8px;
-    background: linear-gradient(180deg, rgba(248,250,252,.95), rgba(255,255,255,.95));
+    background:var(--card);
     position:relative;
     z-index:1;
   }
 
   body[data-theme="dark"] .qPreviewBox{
-    background: linear-gradient(180deg, rgba(15,23,42,.95), rgba(17,24,39,.95));
+    background:var(--panel);
   }
 
   .qPreviewLabel{
     font-size:11px;
-    font-weight:800;
+    font-weight:600;
     color:var(--ink);
     margin-bottom:6px;
     line-height:1.3;
@@ -605,10 +594,7 @@
   .canvasBg{
     position:absolute;
     inset:0;
-    background:
-      radial-gradient(700px 460px at 20% 16%, rgba(99,102,241,.14), transparent 60%),
-      radial-gradient(800px 520px at 88% 8%, rgba(34,211,238,.12), transparent 62%),
-      linear-gradient(180deg, rgba(255,255,255,.18), transparent);
+    background:rgba(47,111,235,.07);
     pointer-events:none;
     opacity:.9;
   }
@@ -626,22 +612,22 @@
   }
 
   .paper.drag-over{
-    box-shadow: 0 0 0 2px #6366f1, 0 8px 24px rgba(0,0,0,.12);
+    box-shadow:0 2px 8px rgba(20,23,26,.10);
   }
 
   .marginGuide{
     position:absolute;
     inset:42px;
-    border:1px dashed rgba(99,102,241,.22);
-    border-radius:20px;
+    border:1px dashed rgba(47,111,235,.22);
+    border-radius:10px;
     pointer-events:none;
     display:none;
   }
 
   .guideLine{
     position:absolute;
-    background: rgba(99,102,241,.95);
-    box-shadow: 0 0 0 4px rgba(99,102,241,.10);
+    background: rgba(47,111,235,.95);
+    box-shadow: 0 0 0 4px rgba(47,111,235,.10);
     z-index:5;
     pointer-events:none;
     display:none;
@@ -700,7 +686,7 @@
   }
 
   .block:hover{
-    border-color: rgba(99,102,241,.15);
+    border-color: rgba(47,111,235,.15);
   }
 
   body[data-theme="dark"] .block{
@@ -710,13 +696,13 @@
   }
 
   body[data-theme="dark"] .block:hover{
-    border-color: rgba(99,102,241,.20);
+    border-color: rgba(47,111,235,.20);
   }
 
   .block.selected{
     border-color: #6366f1;
-    box-shadow: 0 0 0 1px rgba(99,102,241,.20);
-    background: rgba(99,102,241,.02);
+    box-shadow: 0 0 0 1px rgba(47,111,235,.20);
+    background: rgba(47,111,235,.02);
     z-index:10000 !important;
   }
 
@@ -745,7 +731,6 @@
     border:1px dashed rgba(15,23,42,.12);
     background:transparent;
     box-shadow: none;
-    backdrop-filter: none;
   }
 
   body[data-theme="dark"] .block.clean-view{
@@ -755,8 +740,8 @@
   }
 
   .block.clean-view.selected{
-    border-color: rgba(99,102,241,.40);
-    box-shadow: 0 0 0 2px rgba(99,102,241,.08);
+    border-color: rgba(47,111,235,.40);
+    box-shadow: 0 0 0 2px rgba(47,111,235,.08);
   }
 
   .block.clean-view .blockTopRow{
@@ -796,7 +781,7 @@
   }
 
   .tTitle{
-    font-weight:900;
+    font-weight:600;
     font-size:28px;
     letter-spacing:-.45px;
     line-height:1.12;
@@ -810,7 +795,7 @@
   }
 
   .qLabel{
-    font-weight:900;
+    font-weight:600;
     font-size:16px;
     line-height:1.28;
     margin-bottom:8px;
@@ -830,7 +815,7 @@
     border: 1px solid rgba(239,68,68,.14);
     background: rgba(239,68,68,.05);
     width: fit-content;
-    font-weight:800;
+    font-weight:600;
   }
 
   .reqTag.show{
@@ -840,14 +825,14 @@
   .reqTag::before{
     content:"*";
     color: rgba(239,68,68,.95);
-    font-weight:900;
+    font-weight:600;
   }
 
   .fakeInput{
     height:46px;
-    border-radius:14px;
+    border-radius:10px;
     border:1px solid color-mix(in oklab, var(--line) 85%, transparent);
-    background: linear-gradient(180deg, rgba(248,250,252,.95), rgba(255,255,255,.95));
+    background:var(--card);
   }
 
   .optlist{
@@ -893,12 +878,12 @@
   .scale span{
     width:34px;
     height:34px;
-    border-radius:12px;
+    border-radius:10px;
     display:grid;
     place-items:center;
     border:1px solid color-mix(in oklab, var(--line) 75%, transparent);
-    background: linear-gradient(180deg, rgba(248,250,252,.95), rgba(255,255,255,.95));
-    font-weight:900;
+    background:var(--card);
+    font-weight:600;
     color: color-mix(in oklab, var(--muted) 85%, transparent);
   }
 
@@ -911,25 +896,25 @@
   .dateBox{
     flex:1;
     height:44px;
-    border-radius:14px;
+    border-radius:10px;
     border:1px solid color-mix(in oklab, var(--line) 75%, transparent);
-    background: linear-gradient(180deg, rgba(248,250,252,.95), rgba(255,255,255,.95));
+    background:var(--card);
     display:flex;
     align-items:center;
     padding:0 12px;
     color: color-mix(in oklab, var(--muted) 80%, transparent);
-    font-weight:800;
+    font-weight:600;
     font-size:13px;
   }
 
   .fakeSelect{
     width:100%;
     height:46px;
-    border-radius:14px;
+    border-radius:10px;
     border:1px solid color-mix(in oklab, var(--line) 75%, transparent);
-    background: linear-gradient(180deg, rgba(248,250,252,.95), rgba(255,255,255,.95));
+    background:var(--card);
     padding:0 12px;
-    font-weight:800;
+    font-weight:600;
     color: color-mix(in oklab, var(--muted) 80%, transparent);
     outline:none;
   }
@@ -938,9 +923,9 @@
     width:100%;
     height:100%;
     min-height:170px;
-    border-radius:18px;
+    border-radius:10px;
     border:1px dashed color-mix(in oklab, var(--line) 85%, transparent);
-    background: linear-gradient(180deg, rgba(248,250,252,.95), rgba(255,255,255,.95));
+    background:var(--card);
     display:flex;
     align-items:center;
     justify-content:center;
@@ -958,7 +943,7 @@
   .imgHint{
     font-size:12px;
     color: var(--muted);
-    font-weight:800;
+    font-weight:600;
     padding:14px;
     text-align:center;
   }
@@ -1021,7 +1006,7 @@
     display:flex !important;
     align-items:center !important;
     justify-content:center !important;
-    box-shadow: 0 4px 12px rgba(99,102,241,.25) !important;
+    box-shadow: 0 4px 12px rgba(47,111,235,.25) !important;
     z-index:1000 !important;
     pointer-events: auto !important;
   }
@@ -1033,7 +1018,7 @@
   .rotateHandle::before{
     content: '↻';
     font-size:18px;
-    font-weight:900;
+    font-weight:600;
     color:#6366f1;
     line-height:1;
   }
@@ -1071,7 +1056,7 @@
 
   .propHead{
     border:1px solid var(--line);
-    border-radius:12px;
+    border-radius:10px;
     background: #ffffff;
     padding:16px;
     box-shadow: 0 2px 8px rgba(0,0,0,.04);
@@ -1085,7 +1070,7 @@
   .propTitle{
     margin:0;
     font-size:16px;
-    font-weight:900;
+    font-weight:600;
     color: var(--ink);
   }
 
@@ -1098,7 +1083,7 @@
 
   .propCard{
     border:1px solid var(--line);
-    border-radius:12px;
+    border-radius:10px;
     background: #ffffff;
     padding:14px;
     box-shadow: 0 2px 8px rgba(0,0,0,.04);
@@ -1115,7 +1100,7 @@
   .field label{
     display:block;
     font-size:12px;
-    font-weight:900;
+    font-weight:600;
     color: color-mix(in oklab, var(--muted) 90%, transparent);
     margin-bottom:8px;
     letter-spacing:.08px;
@@ -1126,7 +1111,7 @@
   .textarea{
     width:100%;
     padding:12px 12px;
-    border-radius:14px;
+    border-radius:10px;
     border:1px solid color-mix(in oklab, var(--line) 75%, transparent);
     background: color-mix(in oklab, var(--panel2) 70%, transparent);
     color: var(--ink);
@@ -1138,7 +1123,7 @@
   .input:focus,
   .select:focus,
   .textarea:focus{
-    border-color: rgba(99,102,241,.30);
+    border-color: rgba(47,111,235,.30);
     box-shadow: var(--focus);
   }
 
@@ -1158,7 +1143,7 @@
   .seg{
     display:flex;
     border:1px solid color-mix(in oklab, var(--line) 75%, transparent);
-    border-radius:14px;
+    border-radius:10px;
     overflow:hidden;
     background: color-mix(in oklab, var(--panel2) 65%, transparent);
   }
@@ -1169,13 +1154,13 @@
     background: transparent;
     border:none;
     cursor:pointer;
-    font-weight:900;
+    font-weight:600;
     color: var(--muted);
     transition:.14s ease;
   }
 
   .seg button.active{
-    background: linear-gradient(135deg, rgba(99,102,241,.16), rgba(34,211,238,.10));
+    background:rgba(47,111,235,.07);
     color: var(--ink);
   }
 
@@ -1185,9 +1170,9 @@
     justify-content:space-between;
     padding:12px 12px;
     border:1px solid color-mix(in oklab, var(--line) 75%, transparent);
-    border-radius:14px;
+    border-radius:10px;
     background: color-mix(in oklab, var(--panel2) 65%, transparent);
-    font-weight:900;
+    font-weight:600;
     color: var(--ink);
   }
 
@@ -1205,7 +1190,7 @@
   .mini{
     font-size:12px;
     color:var(--muted);
-    font-weight:800;
+    font-weight:600;
   }
 
   .colorChip{
@@ -1213,7 +1198,7 @@
     display:flex;
     align-items:center;
     gap:10px;
-    border-radius:14px;
+    border-radius:10px;
     border:1px solid color-mix(in oklab, var(--line) 75%, transparent);
     padding:10px 10px;
     background: color-mix(in oklab, var(--panel2) 65%, transparent);
@@ -1224,12 +1209,12 @@
     height:22px;
     border-radius:10px;
     border:1px solid color-mix(in oklab, var(--line) 75%, transparent);
-    box-shadow: 0 10px 20px rgba(2,6,23,.10);
+    box-shadow:0 2px 8px rgba(20,23,26,.10);
     background:#9ca3af;
   }
 
   .colorText{
-    font-weight:900;
+    font-weight:600;
     font-size:12px;
     color:var(--muted);
     user-select:none;
@@ -1247,14 +1232,14 @@
 
   .comingSoon{
     border:1px dashed color-mix(in oklab, var(--line) 75%, transparent);
-    border-radius:18px;
+    border-radius:10px;
     padding:16px;
     background: color-mix(in oklab, var(--panel2) 50%, transparent);
   }
 
   .comingSoonTitle{
     margin:0 0 8px;
-    font-weight:900;
+    font-weight:600;
     font-size:14px;
     color:var(--ink);
   }
@@ -1269,7 +1254,7 @@
   /* Etiqueta de sección en el panel izquierdo */
   .sectionLabel{
     font-size:10px;
-    font-weight:900;
+    font-weight:600;
     letter-spacing:.12em;
     text-transform:uppercase;
     color:var(--muted);
@@ -1282,13 +1267,12 @@
   .builderContextMenu{
     position:fixed;
     min-width:180px;
-    background:rgba(15,23,42,.96);
+    background:#1c2126;
     color:#fff;
     border:1px solid rgba(255,255,255,.10);
-    border-radius:14px;
+    border-radius:10px;
     padding:8px;
-    box-shadow:0 24px 60px rgba(2,6,23,.35);
-    backdrop-filter:blur(14px);
+    box-shadow:0 2px 8px rgba(20,23,26,.10);
     z-index:9999;
   }
 
@@ -1301,12 +1285,12 @@
     padding:12px 12px;
     border-radius:10px;
     cursor:pointer;
-    font-weight:800;
+    font-weight:600;
     font-size:13px;
   }
 
   .builderContextMenu button:hover{
-    background:rgba(99,102,241,.16);
+    background:rgba(47,111,235,.16);
   }
 
   .builderContextMenu button.danger:hover{
@@ -1381,7 +1365,7 @@
 
         <div class="stylePreview" data-style="title-bold" style="grid-column:span 2;">
           <div class="previewBox" style="min-height:52px;">
-            <div class="previewTitle" style="font-weight:900;font-size:26px;color:#0f172a;line-height:1;">Título Bold</div>
+            <div class="previewTitle" style="font-weight:600;font-size:26px;color:#0f172a;line-height:1;">Título Bold</div>
           </div>
           <div class="styleName">Título Bold</div>
         </div>
@@ -1441,7 +1425,7 @@
 
         <div class="toolCard full tool" draggable="true" data-type="divider_gradient">
           <div class="tPreview" style="padding:0;">
-            <div style="width:100%;height:3px;background:linear-gradient(90deg,transparent,#6366f1,transparent);border-radius:999px;"></div>
+            <div style="width:100%;height:3px;background:var(--panel);border-radius:999px;"></div>
           </div>
           <div class="tLabel">Degradado</div>
         </div>
@@ -1511,7 +1495,7 @@
         <div class="toolCard tool" draggable="true" data-type="callout">
           <div class="tPreview">
             <div style="width:100%;border:1.5px solid #6366f1;border-radius:8px;overflow:hidden;">
-              <div style="background:#6366f115;padding:3px 6px;font-size:9px;font-weight:800;color:#6366f1;border-bottom:1px solid #6366f120;">💡 Nota</div>
+              <div style="background:#6366f115;padding:3px 6px;font-size:9px;font-weight:600;color:#6366f1;border-bottom:1px solid #6366f120;">💡 Nota</div>
               <div style="padding:4px 6px;font-size:9px;color:#1e293b;line-height:1.3;">Contenido del callout</div>
             </div>
           </div>
@@ -1521,7 +1505,7 @@
         <div class="toolCard tool" draggable="true" data-type="callout_tip">
           <div class="tPreview">
             <div style="width:100%;border:1.5px solid #22c55e;border-radius:8px;overflow:hidden;">
-              <div style="background:#22c55e15;padding:3px 6px;font-size:9px;font-weight:800;color:#16a34a;border-bottom:1px solid #22c55e20;">✅ Consejo</div>
+              <div style="background:#22c55e15;padding:3px 6px;font-size:9px;font-weight:600;color:#16a34a;border-bottom:1px solid #22c55e20;">✅ Consejo</div>
               <div style="padding:4px 6px;font-size:9px;color:#1e293b;line-height:1.3;">Tip útil aquí</div>
             </div>
           </div>
@@ -1533,22 +1517,22 @@
 
         <div class="toolCard tool" draggable="true" data-type="badge">
           <div class="tPreview">
-            <div style="padding:5px 14px;border-radius:999px;background:#eef2ff;border:1.5px solid #c7d2fe;font-size:11px;font-weight:800;color:#4f46e5;">Etiqueta</div>
+            <div style="padding:5px 14px;border-radius:999px;background:#eef2ff;border:1.5px solid #c7d2fe;font-size:11px;font-weight:600;color:#4f46e5;">Etiqueta</div>
           </div>
           <div class="tLabel">Pill</div>
         </div>
 
         <div class="toolCard tool" draggable="true" data-type="badge_solid">
           <div class="tPreview">
-            <div style="padding:5px 14px;border-radius:8px;background:#6366f1;font-size:11px;font-weight:800;color:#fff;">Etiqueta</div>
+            <div style="padding:5px 14px;border-radius:8px;background:#6366f1;font-size:11px;font-weight:600;color:#fff;">Etiqueta</div>
           </div>
           <div class="tLabel">Sólido</div>
         </div>
 
         <div class="toolCard tool" draggable="true" data-type="number_heading" style="grid-column:span 2;">
           <div class="tPreview" style="gap:10px;padding:10px 14px 6px;">
-            <span style="font-size:32px;font-weight:900;color:#6366f1;opacity:.25;line-height:1;letter-spacing:-2px;">01</span>
-            <span style="font-size:13px;font-weight:800;color:#0f172a;">Título de sección</span>
+            <span style="font-size:32px;font-weight:600;color:#6366f1;opacity:.25;line-height:1;letter-spacing:-2px;">01</span>
+            <span style="font-size:13px;font-weight:600;color:#0f172a;">Título de sección</span>
           </div>
           <div class="tLabel" style="text-align:left;padding-left:14px;">Sección numerada</div>
         </div>
@@ -1563,8 +1547,8 @@
           <div class="qPreviewBox">
             <div class="qPreviewLabel">¿Estás de acuerdo?</div>
             <div style="display:flex;gap:8px;margin-top:8px;">
-              <div style="flex:1;height:28px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--ink);background:rgba(34,197,94,.06);">Sí</div>
-              <div style="flex:1;height:28px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--ink);background:rgba(239,68,68,.06);">No</div>
+              <div style="flex:1;height:28px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ink);background:rgba(34,197,94,.06);">Sí</div>
+              <div style="flex:1;height:28px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ink);background:rgba(239,68,68,.06);">No</div>
             </div>
           </div>
           <div class="styleName">Sí / No</div>
@@ -1588,11 +1572,11 @@
           <div class="qPreviewBox">
             <div class="qPreviewLabel">Del 1 al 10</div>
             <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap;">
-              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--muted);background:rgba(255,255,255,.90);">1</div>
-              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--muted);background:rgba(255,255,255,.90);">2</div>
-              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--muted);background:rgba(255,255,255,.90);">3</div>
-              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--muted);">…</div>
-              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--muted);background:rgba(255,255,255,.90);">10</div>
+              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.90);">1</div>
+              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.90);">2</div>
+              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.90);">3</div>
+              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">…</div>
+              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.90);">10</div>
             </div>
           </div>
           <div class="styleName">Escala 1-10</div>
@@ -1636,11 +1620,11 @@
           <div class="qPreviewBox">
             <div class="qPreviewLabel">Escala 1–5</div>
             <div style="display:flex;gap:4px;margin-top:6px;">
-              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--muted);">1</div>
-              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--muted);">2</div>
-              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--muted);">3</div>
-              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--muted);">4</div>
-              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--muted);">5</div>
+              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">1</div>
+              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">2</div>
+              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">3</div>
+              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">4</div>
+              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">5</div>
             </div>
           </div>
           <div class="styleName">Escala 1-5</div>
@@ -1665,7 +1649,7 @@
       <div class="toolGrid">
         <div class="toolCard tool" draggable="true" data-type="img" style="grid-column:span 2;min-height:90px;">
           <div class="tPreview" style="flex-direction:column;gap:6px;padding:14px 14px 8px;">
-            <div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,rgba(99,102,241,.14),rgba(34,211,238,.10));display:grid;place-items:center;font-size:22px;">🖼️</div>
+            <div style="width:40px;height:40px;border-radius:10px;background:rgba(47,111,235,.07);display:grid;place-items:center;font-size:22px;">🖼️</div>
             <div style="font-size:11px;color:var(--muted);font-weight:700;">Arrastra para agregar</div>
           </div>
           <div class="tLabel" style="text-align:center;padding-bottom:10px;">Imagen</div>
@@ -1700,7 +1684,7 @@
 
         <div class="toolCard tool" draggable="true" data-type="header_band" style="grid-column:span 2;">
           <div class="tPreview" style="padding:10px 14px 6px;">
-            <div style="width:100%;height:24px;background:#3f73c9;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8px;color:#fff;font-weight:800;">ENCABEZADO</div>
+            <div style="width:100%;height:24px;background:#3f73c9;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8px;color:#fff;font-weight:600;">ENCABEZADO</div>
           </div>
           <div class="tLabel">Banda superior</div>
         </div>
@@ -1859,7 +1843,7 @@
       <div class="field">
         <label>Estilo de texto</label>
         <div class="styleToggleRow">
-          <label class="styleToggle"><input id="propBold" type="checkbox"><span style="font-weight:800;">B</span></label>
+          <label class="styleToggle"><input id="propBold" type="checkbox"><span style="font-weight:600;">B</span></label>
           <label class="styleToggle"><input id="propItalic" type="checkbox"><span style="font-style:italic;">I</span></label>
           <label class="styleToggle"><input id="propUnderline" type="checkbox"><span style="text-decoration:underline;">U</span></label>
         </div>
@@ -1999,7 +1983,7 @@
         <div class="row2">
           <div class="field">
             <label>Número</label>
-            <input class="input" id="propSectionNumber" type="text" value="01" maxlength="4" style="text-align:center;font-weight:900;">
+            <input class="input" id="propSectionNumber" type="text" value="01" maxlength="4" style="text-align:center;font-weight:600;">
           </div>
           <div class="field">
             <label>Color número</label>

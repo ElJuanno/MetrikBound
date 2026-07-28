@@ -28,12 +28,13 @@ export const DEFAULT_PAGE_STATE = {
   w: 210,
   h: 297,
   margins: { top: 20, right: 20, bottom: 20, left: 20 },
+  // Hoja en blanco: el documento es el contenido, no el fondo.
   bg: {
-    type: 'gradient',
-    c1: '#c8f7ff',
-    c2: '#f7d6ff',
+    type: 'solid',
+    c1: '#ffffff',
+    c2: '#ffffff',
     dir: '45deg',
-    mosaic: 'dots',
+    mosaic: 'none',
   },
 };
 
