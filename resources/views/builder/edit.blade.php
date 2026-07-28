@@ -868,9 +868,10 @@
 
   .qLabel{
     font-weight:600;
-    font-size:16px;
-    line-height:1.28;
-    margin-bottom:8px;
+    font-size:15px;
+    line-height:1.35;
+    letter-spacing:-.01em;
+    margin-bottom:12px;
     color: var(--ink);
   }
 
@@ -910,35 +911,37 @@
   .optlist{
     display:flex;
     flex-direction:column;
-    gap:10px;
+    gap:7px;
     margin-top:8px;
   }
 
+  /* Cada opcion es una fila con area propia, no texto suelto: se lee como
+     algo que se puede tocar, que es lo que va a hacer quien responde. */
   .opt{
     display:flex;
     align-items:center;
-    gap:10px;
+    gap:11px;
+    padding:9px 11px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:var(--card);
     font-size:14px;
     color: var(--optColor, color-mix(in oklab, var(--ink) 80%, transparent));
     line-height:1.45;
     word-break:break-word;
   }
 
-  .dotRadio{
-    width:14px;
-    height:14px;
-    border-radius:999px;
-    border:2px solid color-mix(in oklab, var(--muted) 55%, transparent);
+  .dotRadio,
+  .boxCheck{
+    width:17px;
+    height:17px;
+    border:1.5px solid var(--line2);
+    background:#fff;
     flex:0 0 auto;
   }
 
-  .boxCheck{
-    width:14px;
-    height:14px;
-    border-radius:4px;
-    border:2px solid color-mix(in oklab, var(--muted) 55%, transparent);
-    flex:0 0 auto;
-  }
+  .dotRadio{ border-radius:999px; }
+  .boxCheck{ border-radius:5px; }
 
   .scale{
     display:flex;
@@ -981,8 +984,8 @@
 
   .fakeSelect{
     width:100%;
-    height:46px;
-    border-radius:10px;
+    height:40px;
+    border-radius:8px;
     border:1px solid color-mix(in oklab, var(--line) 75%, transparent);
     background:var(--card);
     padding:0 12px;

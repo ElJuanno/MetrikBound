@@ -236,6 +236,50 @@
             transform: scale(1.15);
         }
 
+        /* Opciones: fila con area propia, estado hover y seleccion visible.
+           Antes eran texto suelto con un radio nativo al lado. */
+        .q-opt {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 13px;
+            border: 1px solid #e3e6e9;
+            border-radius: 8px;
+            background: #fff;
+            cursor: pointer;
+            transition: border-color .15s, background-color .15s;
+        }
+
+        .q-opt:hover { border-color: #cfd4d9; background: #fbfcfd; }
+
+        /* Despues del hover a proposito: la seleccion tiene que ganar aunque
+           el puntero este encima. */
+        .q-opt:has(input:checked),
+        .q-opt:hover:has(input:checked) {
+            border-color: #2f6feb;
+            background: #f5f8ff;
+        }
+
+        .q-opt input[type="radio"],
+        .q-opt input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            accent-color: #2f6feb;
+            flex: 0 0 auto;
+            margin: 0;
+        }
+
+        /* Etiqueta de pregunta: mismo ritmo que en el editor */
+        .q-label {
+            display: block;
+            font-weight: 600;
+            line-height: 1.35;
+            letter-spacing: -.01em;
+            margin-bottom: 12px;
+        }
+
+        .q-req { color: #b42318; margin-left: 2px; }
+
         /* Ranking arrastrable */
         .rank-item {
             display: flex;
@@ -465,8 +509,8 @@
                         @endif
 
                     @elseif($kind === 'q_text')
-                        <label style="display:block; font-weight:900; font-size:{{ $fontSize * 1.15 }}px; margin-bottom:10px; color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#ef4444">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
 
                         <input
@@ -478,36 +522,36 @@
                         >
 
                     @elseif($kind === 'q_radio')
-                        <label style="display:block; font-weight:900; font-size:{{ $fontSize * 1.15 }}px; margin-bottom:10px; color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#ef4444">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
 
                         <div style="display:flex; flex-direction:column; gap:10px; margin-top:8px;">
                             @foreach($options as $option)
-                                <label style="display:flex; align-items:center; gap:10px; font-size:{{ $fontSize }}px; cursor:pointer;">
-                                    <input type="radio" name="{{ $inputName }}" value="{{ $option }}" {{ $required ? 'required' : '' }} style="width:14px; height:14px;">
+                                <label class="q-opt" style="font-size:{{ $fontSize }}px;">
+                                    <input type="radio" name="{{ $inputName }}" value="{{ $option }}" {{ $required ? 'required' : '' }}>
                                     <span>{{ $option }}</span>
                                 </label>
                             @endforeach
                         </div>
 
                     @elseif($kind === 'q_check')
-                        <label style="display:block; font-weight:900; font-size:{{ $fontSize * 1.15 }}px; margin-bottom:10px; color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#ef4444">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
 
                         <div style="display:flex; flex-direction:column; gap:10px; margin-top:8px;">
                             @foreach($options as $option)
-                                <label style="display:flex; align-items:center; gap:10px; font-size:{{ $fontSize }}px; cursor:pointer;">
-                                    <input type="checkbox" name="{{ $inputName }}[]" value="{{ $option }}" style="width:14px; height:14px;">
+                                <label class="q-opt" style="font-size:{{ $fontSize }}px;">
+                                    <input type="checkbox" name="{{ $inputName }}[]" value="{{ $option }}">
                                     <span>{{ $option }}</span>
                                 </label>
                             @endforeach
                         </div>
 
                     @elseif($kind === 'q_select')
-                        <label style="display:block; font-weight:900; font-size:{{ $fontSize * 1.15 }}px; margin-bottom:10px; color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#ef4444">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
 
                         <select
@@ -522,8 +566,8 @@
                         </select>
 
                     @elseif($kind === 'q_date')
-                        <label style="display:block; font-weight:900; font-size:{{ $fontSize * 1.15 }}px; margin-bottom:10px; color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#ef4444">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
 
                         <input
@@ -539,8 +583,8 @@
                             $max = (int)($props['max'] ?? 5);
                         @endphp
 
-                        <label style="display:block; font-weight:900; font-size:{{ $fontSize * 1.15 }}px; margin-bottom:10px; color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#ef4444">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
 
                         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
@@ -553,8 +597,8 @@
                         </div>
 
                     @elseif($kind === 'q_yesno')
-                        <label style="display:block; font-weight:900; font-size:{{ $fontSize * 1.15 }}px; margin-bottom:10px; color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#ef4444">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
 
                         <div style="display:flex; gap:10px; margin-top:10px;">
@@ -573,8 +617,8 @@
                             $stars = (int)($props['stars'] ?? 5);
                         @endphp
 
-                        <label style="display:block; font-weight:900; font-size:{{ $fontSize * 1.15 }}px; margin-bottom:10px; color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#ef4444">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
 
                         <div style="display:flex; gap:6px; margin-top:10px; justify-content:center;">
@@ -595,8 +639,8 @@
                             $range = $max - $min + 1;
                         @endphp
 
-                        <label style="display:block; font-weight:900; font-size:{{ $fontSize * 1.15 }}px; margin-bottom:10px; color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#ef4444">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
 
                         @if($range <= 15)
@@ -711,24 +755,24 @@
                         </div>
 
                     @elseif($kind === 'q_textarea')
-                        <label style="display:block;font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#b42318">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
                         <textarea name="{{ $inputName }}" class="q-input" rows="{{ (int)($props['rows'] ?? 4) }}"
                                   placeholder="{{ $props['placeholder'] ?? 'Escribí tu respuesta' }}"
                                   style="resize:vertical;" {{ $required ? 'required' : '' }}></textarea>
 
                     @elseif($kind === 'q_email' || $kind === 'q_phone')
-                        <label style="display:block;font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#b42318">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
                         <input type="{{ $kind === 'q_email' ? 'email' : 'tel' }}" name="{{ $inputName }}" class="q-input"
                                placeholder="{{ $props['placeholder'] ?? ($kind === 'q_email' ? 'nombre@correo.com' : '+54 11 1234 5678') }}"
                                {{ $required ? 'required' : '' }}>
 
                     @elseif($kind === 'q_nps')
-                        <label style="display:block;font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#b42318">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
                         <div style="display:flex;gap:4px;margin-top:8px;">
                             @for($n = 0; $n <= 10; $n++)
@@ -748,8 +792,8 @@
                             $cols = $props['options'] ?? [];
                             $matrixRows = $props['rows'] ?? [];
                         @endphp
-                        <label style="display:block;font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#b42318">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
                         <table style="width:100%;border-collapse:collapse;">
                             <thead>
@@ -777,8 +821,8 @@
                         </table>
 
                     @elseif($kind === 'q_ranking')
-                        <label style="display:block;font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
-                            {{ $html }} @if($required)<span style="color:#b42318">*</span>@endif
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
                         {{-- Arrastrar para ordenar. Las posiciones las renumera el JS
                              al soltar, asi que nunca puede haber dos iguales. --}}
