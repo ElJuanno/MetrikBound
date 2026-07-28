@@ -438,6 +438,21 @@
   </aside>
 </div>
 
+<div id="alignBar" class="alignBar">
+  <span class="alignCount" id="alignCount">0 seleccionados</span>
+  <span class="alignSep"></span>
+  <button type="button" data-align="left"   title="Alinear a la izquierda">⇤</button>
+  <button type="button" data-align="center" title="Centrar horizontalmente">⇔</button>
+  <button type="button" data-align="right"  title="Alinear a la derecha">⇥</button>
+  <span class="alignSep"></span>
+  <button type="button" data-align="top"    title="Alinear arriba">⤒</button>
+  <button type="button" data-align="middle" title="Centrar verticalmente">⇕</button>
+  <button type="button" data-align="bottom" title="Alinear abajo">⤓</button>
+  <span class="alignSep"></span>
+  <button type="button" data-distribute="horizontal" title="Distribuir horizontalmente (3+)">☰</button>
+  <button type="button" data-distribute="vertical"   title="Distribuir verticalmente (3+)">☷</button>
+</div>
+
 <div id="builderContextMenu" class="builderContextMenu" style="display:none;">
   <button type="button" data-action="duplicate">Duplicar <span class="ctxKey">Ctrl+D</span></button>
   <button type="button" data-action="front">Traer al frente</button>

@@ -2,6 +2,7 @@ import { SAVE_DEBOUNCE, SNAP } from './config';
 import { createBlockModel } from './blocks';
 import { getTemplateList, insertTemplate, loadRemoteTemplates } from './templates';
 import { PALETTE } from './catalog';
+import { align, distribute } from './align';
 import { applyPageToPaper, pageSize } from './page';
 import {
   addBlockToStore,
@@ -9,7 +10,12 @@ import {
   getBlockById,
   getBlocks,
   getSelectedBlock,
+  getSelectedBlocks,
   getSelectedId,
+  getSelectedIds,
+  isSelected,
+  setSelectedIds,
+  toggleSelectedId,
   getState,
   setPage,
   nextZ,
@@ -345,19 +351,19 @@ window.builderPersistSelected = autosaveDebounced;
 
 
 async function deleteSelectedBlock() {
-  const selectedId = getSelectedId();
-  if (!selectedId) return;
-
-  const block = getBlockById(selectedId);
-  if (!block) return;
+  const ids = [...getSelectedIds()];
+  if (!ids.length) return;
 
   pushHistory('delete', true);
 
-  removeBlock(selectedId);
+  ids.forEach((id) => removeBlock(id));
+
   renderCanvas();
   clearSelectionUI();
+  pintarSeleccion();
   autosaveDebounced();
 }
+
 
 /**
  * Crea un bloque nuevo a partir de otro. Lo usan duplicar y pegar.
@@ -709,6 +715,137 @@ function bindPageSettings() {
   refrescarHoja();
 }
 
+/* ------------------------------------------------------------------ *
+ * Multi-seleccion
+ * ------------------------------------------------------------------ */
+
+/** Refleja selectedIds en el DOM y muestra la barra de alineacion. */
+function pintarSeleccion() {
+  dom.paper?.querySelectorAll('.block').forEach((el) => {
+    el.classList.toggle('selected', isSelected(el.dataset.id));
+  });
+
+  const barra = document.getElementById('alignBar');
+  if (!barra) return;
+
+  const n = getSelectedIds().length;
+
+  barra.classList.toggle('show', n >= 2);
+  barra.querySelectorAll('[data-distribute]').forEach((b) => {
+    b.disabled = n < 3;
+  });
+
+  const cuenta = document.getElementById('alignCount');
+  if (cuenta) cuenta.textContent = `${n} seleccionados`;
+}
+
+/**
+ * Aplica un cambio de posicion calculado por align.js.
+ * Las funciones son puras y devuelven solo lo que se mueve, asi que un grupo
+ * ya alineado no genera paso de historial.
+ */
+function aplicarCambios(cambios, etiqueta) {
+  if (!cambios.length) return;
+
+  pushHistory(etiqueta, true);
+
+  cambios.forEach(({ id, ...pos }) => updateBlock(id, pos));
+
+  renderCanvas();
+  pintarSeleccion();
+  autosaveDebounced();
+}
+
+/** Los bloques sin alto fijo miden lo que ocupan en pantalla. */
+function conMedidas(bloques) {
+  return bloques.map((b) => {
+    if (b.h) return b;
+
+    const el = dom.paper?.querySelector(`.block[data-id="${b.id}"]`);
+
+    return { ...b, measuredH: el?.offsetHeight || 0 };
+  });
+}
+
+function bindAlignBar() {
+  const barra = document.getElementById('alignBar');
+  if (!barra) return;
+
+  barra.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn || btn.disabled) return;
+
+    const bloques = conMedidas(getSelectedBlocks());
+
+    if (btn.dataset.align) {
+      aplicarCambios(align(bloques, btn.dataset.align), 'alinear');
+    } else if (btn.dataset.distribute) {
+      aplicarCambios(distribute(bloques, btn.dataset.distribute), 'distribuir');
+    }
+  });
+}
+
+/** Marco de seleccion arrastrando sobre la hoja vacia. */
+function bindMarquee() {
+  if (!dom.paper) return;
+
+  let marco = null;
+  let ini = null;
+
+  const rectDe = (a, b) => ({
+    x1: Math.min(a.x, b.x), y1: Math.min(a.y, b.y),
+    x2: Math.max(a.x, b.x), y2: Math.max(a.y, b.y),
+  });
+
+  dom.paper.addEventListener('mousedown', (e) => {
+    // Solo desde el fondo de la hoja: sobre un bloque manda el arrastre
+    if (e.target !== dom.paper || e.button !== 0) return;
+
+    const rect = dom.paper.getBoundingClientRect();
+    ini = { x: toPaperUnits(e.clientX - rect.left), y: toPaperUnits(e.clientY - rect.top) };
+
+    marco = document.createElement('div');
+    marco.className = 'selectionMarquee';
+    dom.paper.appendChild(marco);
+
+    const mover = (ev) => {
+      const actual = {
+        x: toPaperUnits(ev.clientX - rect.left),
+        y: toPaperUnits(ev.clientY - rect.top),
+      };
+      const r = rectDe(ini, actual);
+
+      Object.assign(marco.style, {
+        left: `${r.x1}px`, top: `${r.y1}px`,
+        width: `${r.x2 - r.x1}px`, height: `${r.y2 - r.y1}px`,
+      });
+
+      // Se selecciona lo que INTERSECTA, no lo contenido por completo:
+      // exigir contencion total obliga a barrer de mas.
+      const dentro = getBlocks().filter((b) => {
+        const el = dom.paper.querySelector(`.block[data-id="${b.id}"]`);
+        const h = b.h || el?.offsetHeight || 0;
+
+        return b.x < r.x2 && b.x + (b.w || 0) > r.x1 && b.y < r.y2 && b.y + h > r.y1;
+      });
+
+      setSelectedIds(dentro.map((b) => b.id));
+      pintarSeleccion();
+    };
+
+    const soltar = () => {
+      document.removeEventListener('mousemove', mover);
+      document.removeEventListener('mouseup', soltar);
+      marco?.remove();
+      marco = null;
+      ini = null;
+    };
+
+    document.addEventListener('mousemove', mover);
+    document.addEventListener('mouseup', soltar);
+  });
+}
+
 function bindTools() {
   document.querySelectorAll('.tool').forEach((tool) => {
     // Skip if already bound
@@ -886,6 +1023,8 @@ function bindBlockInteractions() {
   let startFitBaseW = 0;
   let startFitBaseH = 0;
   let altPressed = false;
+  // Posiciones al empezar el gesto, para mover el grupo sin acumular error
+  let inicioGrupo = [];
   // Un click simple no debe generar un paso de historial: solo se guarda
   // cuando el gesto llega a mover algo.
   let gestureDirty = false;
@@ -966,6 +1105,27 @@ function bindBlockInteractions() {
 
         // Actualizar el modelo inmediatamente
         updateBlock(activeId, { x: newX, y: newY });
+
+        // El resto del grupo se mueve el mismo delta que el bloque arrastrado
+        if (inicioGrupo.length > 1) {
+          const dxReal = newX - startLeft;
+          const dyReal = newY - startTop;
+
+          inicioGrupo.forEach((otro) => {
+            if (otro.id === activeId) return;
+
+            updateBlock(otro.id, {
+              x: Math.max(0, otro.x + dxReal),
+              y: Math.max(0, otro.y + dyReal),
+            });
+
+            const el = dom.paper.querySelector(`.block[data-id="${otro.id}"]`);
+            if (el) {
+              el.style.left = `${Math.max(0, otro.x + dxReal)}px`;
+              el.style.top = `${Math.max(0, otro.y + dyReal)}px`;
+            }
+          });
+        }
       }
 
       if (mode === 'resize') {
@@ -1112,6 +1272,21 @@ function bindBlockInteractions() {
       return;
     }
 
+    // Shift o Ctrl agregan a la seleccion; un clic normal la reemplaza
+    if (e.shiftKey || e.ctrlKey || e.metaKey) {
+      toggleSelectedId(id);
+      pintarSeleccion();
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+
+    if (!isSelected(id)) {
+      setSelectedIds([id]);
+    }
+
+    pintarSeleccion();
+
     // Modo de arrastre (para todos los bloques, incluyendo imágenes)
     activeId = id;
     mode = 'move';
@@ -1119,6 +1294,7 @@ function bindBlockInteractions() {
     startY = e.clientY;
     startLeft = block.x || 0;
     startTop = block.y || 0;
+    inicioGrupo = getSelectedBlocks().map((b) => ({ id: b.id, x: b.x || 0, y: b.y || 0 }));
 
     setSelectedId(id);
     selectBlockById(id);
@@ -1486,6 +1662,8 @@ function init() {
   bindTabs();
   bindZoom();
   bindPageSettings();
+  bindMarquee();
+  bindAlignBar();
 
   renderCanvas();
   resetHistory();

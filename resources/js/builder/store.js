@@ -9,6 +9,9 @@ export const BuilderStore = {
     v: 2,
     page: clone(DEFAULT_PAGE_STATE),
     blocks: [],
+    // selectedIds es la seleccion real; selectedId es el ultimo tocado y lo
+    // usa el inspector, que edita un bloque por vez.
+    selectedIds: [],
     selectedId: null,
     zCounter: 10,
   },
@@ -40,6 +43,38 @@ export function setPage(page) {
 
 export function setSelectedId(id) {
   BuilderStore.state.selectedId = id;
+  BuilderStore.state.selectedIds = id === null ? [] : [id];
+}
+
+export function getSelectedIds() {
+  return BuilderStore.state.selectedIds;
+}
+
+export function getSelectedBlocks() {
+  return BuilderStore.state.selectedIds
+    .map((id) => getBlockById(id))
+    .filter(Boolean);
+}
+
+export function setSelectedIds(ids) {
+  const unicos = [...new Set(ids.map(String))];
+
+  BuilderStore.state.selectedIds = unicos;
+  BuilderStore.state.selectedId = unicos.length ? unicos[unicos.length - 1] : null;
+}
+
+/** Agrega o quita un bloque de la seleccion (shift o ctrl + clic). */
+export function toggleSelectedId(id) {
+  const actual = BuilderStore.state.selectedIds;
+  const clave = String(id);
+
+  setSelectedIds(
+    actual.includes(clave) ? actual.filter((x) => x !== clave) : [...actual, clave]
+  );
+}
+
+export function isSelected(id) {
+  return BuilderStore.state.selectedIds.includes(String(id));
 }
 
 export function getSelectedId() {
@@ -52,6 +87,7 @@ export function getSelectedBlock() {
 
 export function clearSelectedId() {
   BuilderStore.state.selectedId = null;
+  BuilderStore.state.selectedIds = [];
 }
 
 export function setVersion(v) {
@@ -99,8 +135,12 @@ export function removeBlock(id) {
 
   BuilderStore.state.blocks.splice(idx, 1);
 
+  BuilderStore.state.selectedIds = BuilderStore.state.selectedIds.filter(
+    (x) => x !== String(id)
+  );
+
   if (BuilderStore.state.selectedId === id) {
-    BuilderStore.state.selectedId = null;
+    BuilderStore.state.selectedId = BuilderStore.state.selectedIds.at(-1) ?? null;
   }
 
   return true;
@@ -149,6 +189,7 @@ export function replaceState(newState) {
   BuilderStore.state.page = migratedState?.page ? clone(migratedState.page) : clone(DEFAULT_PAGE_STATE);
   BuilderStore.state.blocks = Array.isArray(migratedState?.blocks) ? clone(migratedState.blocks) : [];
   BuilderStore.state.selectedId = null;
+  BuilderStore.state.selectedIds = [];
   syncZCounterFromBlocks();
 }
 
@@ -182,6 +223,7 @@ function applySnapshot(snapshot) {
   BuilderStore.state.page = snapshot.page ? clone(snapshot.page) : clone(DEFAULT_PAGE_STATE);
   BuilderStore.state.blocks = Array.isArray(snapshot.blocks) ? clone(snapshot.blocks) : [];
   BuilderStore.state.selectedId = null;
+  BuilderStore.state.selectedIds = [];
   syncZCounterFromBlocks();
 }
 

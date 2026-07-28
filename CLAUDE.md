@@ -96,9 +96,12 @@ Vanilla ES modules, no framework. The builder is its own Vite entry (`resources/
 - `render.js` — DOM rendering per kind, canvas rendering, and the inspector/properties panel bindings.
 - `main.js` — drag/drop, selection, resize, snapping + alignment guides, zoom, keyboard shortcuts, autosave. Exposes `window.builderAutosave`, `window.builderPersistBlock`, `window.renderCanvas` etc. because `edit.blade.php` inline scripts call them.
 - `styles.js` — style resolver, twin of `App\Support\BlockStyles`.
+- `align.js` — pure align/distribute maths. Takes blocks, returns only the ones that move, touches neither store nor DOM.
 - `templates.js` — one local canvas template plus the server catalog, fetched lazily from `GET /builder/templates` when the Plantillas tab is opened.
 
 **Zoom**: the canvas is scaled with a CSS transform, so `getBoundingClientRect()` returns scaled values. Any new pointer maths must route deltas through `toPaperUnits()` — the model stores unscaled paper coordinates.
+
+**Selection is a list.** `store.selectedIds` is the real selection; `selectedId` is the last one touched and exists because the inspector edits one block at a time. Anything acting on "the selection" must read `getSelectedBlocks()`, not `getSelectedBlock()`.
 
 **Undo/redo**: history lives in `store.js`. Call `pushHistory(label)` *before* mutating; same-label pushes within 600ms coalesce into one step. For continuous gestures, push on first actual movement, not on mousedown, or a plain click adds a no-op step.
 

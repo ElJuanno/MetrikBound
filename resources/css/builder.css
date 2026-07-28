@@ -1751,3 +1751,73 @@
       width:min(794px, calc(100vw - 120px));
     }
   }
+
+/* ===== Multi-selección ===== */
+
+/* Marco de selección: se dibuja en coordenadas de hoja, así que el zoom lo
+   escala junto con los bloques sin cálculo extra. */
+.selectionMarquee{
+  position:absolute;
+  border:1px solid var(--brand);
+  background:rgba(47,111,235,.08);
+  pointer-events:none;
+  z-index:99997;
+}
+
+/* Barra de alineación: aparece sola con 2 o más bloques seleccionados */
+.alignBar{
+  position:fixed;
+  bottom:24px;
+  left:50%;
+  transform:translateX(-50%) translateY(8px);
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:7px 10px;
+  border-radius:10px;
+  background:#1c2126;
+  box-shadow:0 2px 8px rgba(20,23,26,.30);
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .15s ease, transform .15s ease, visibility .15s;
+  z-index:9998;
+}
+
+.alignBar.show{
+  opacity:1;
+  visibility:visible;
+  transform:translateX(-50%) translateY(0);
+}
+
+.alignBar button{
+  width:30px;
+  height:30px;
+  display:grid;
+  place-items:center;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#e8eaec;
+  font-size:15px;
+  line-height:1;
+  cursor:pointer;
+  transition:background-color .12s;
+}
+
+.alignBar button:hover:not(:disabled){ background:rgba(255,255,255,.12); }
+.alignBar button:disabled{ opacity:.32; cursor:default; }
+
+.alignCount{
+  font-size:11.5px;
+  font-weight:600;
+  color:#9aa1a8;
+  padding:0 6px;
+  white-space:nowrap;
+}
+
+.alignSep{
+  width:1px;
+  height:18px;
+  background:rgba(255,255,255,.14);
+  margin:0 2px;
+}
