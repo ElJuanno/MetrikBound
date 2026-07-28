@@ -41,9 +41,16 @@ class BuilderFonts
     }
 
     /**
-     * URL de Google Fonts con todas las familias del catalogo.
+     * URL de Google Fonts.
+     *
+     * @param  array<int, string>|null  $keys  claves a incluir; null = todas.
+     *
+     * El editor necesita el catalogo completo porque el usuario puede elegir
+     * cualquier fuente. La encuesta publicada no: pedir 19 familias para un
+     * documento que usa una o dos es peso tirado en la conexion del
+     * encuestado, asi que ahi se pasa solo lo que el documento usa.
      */
-    public static function googleFontsUrl(): string
+    public static function googleFontsUrl(?array $keys = null): string
     {
         $weights = implode(';', config('builder.font_weights', [400, 700]));
 
@@ -51,6 +58,10 @@ class BuilderFonts
 
         foreach (self::all() as $font) {
             if (empty($font['google'])) {
+                continue;
+            }
+
+            if ($keys !== null && ! in_array($font['key'], $keys, true)) {
                 continue;
             }
 
@@ -62,6 +73,26 @@ class BuilderFonts
         }
 
         return 'https://fonts.googleapis.com/css2?'.implode('&', $families).'&display=swap';
+    }
+
+    /**
+     * Claves de fuente que realmente aparecen en un builder_state.
+     *
+     * @return array<int, string>
+     */
+    public static function usedIn(?array $state): array
+    {
+        $keys = [];
+
+        foreach ($state['blocks'] ?? [] as $block) {
+            $font = $block['props']['font'] ?? null;
+
+            if (is_string($font) && $font !== '') {
+                $keys[$font] = true;
+            }
+        }
+
+        return array_keys($keys);
     }
 
     /**

@@ -10,7 +10,8 @@
     {{-- Mismas fuentes que el builder para que la encuesta se vea igual --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="{{ \App\Support\BuilderFonts::googleFontsUrl() }}" rel="stylesheet">
+    {{-- Solo las familias que este documento usa, no el catalogo entero --}}
+    <link href="{{ \App\Support\BuilderFonts::googleFontsUrl(\App\Support\BuilderFonts::usedIn($state)) }}" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; }
 
@@ -19,10 +20,7 @@
             padding: 0;
             min-height: 100vh;
             font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
-            background:
-                radial-gradient(ellipse 70% 50% at 20% 0%, rgba(20,184,166,.16), transparent 60%),
-                radial-gradient(ellipse 70% 50% at 85% 5%, rgba(14,165,233,.10), transparent 55%),
-                linear-gradient(180deg, #f8fafc 0%, #eef4f7 100%);
+            background: #f2f3f5;
             background-attachment: fixed;
         }
 
@@ -40,11 +38,8 @@
             width: 794px;
             min-height: 1123px;
             background: #ffffff;
-            border-radius: 12px;
-            box-shadow:
-                0 0 0 1px rgba(15,23,42,.06),
-                0 24px 60px rgba(15,23,42,.14),
-                0 8px 24px rgba(15,23,42,.08);
+            border-radius:10px;
+            box-shadow:0 1px 2px rgba(20,23,26,.06);
             overflow: visible;
             padding-bottom: 60px;
         }
@@ -66,15 +61,8 @@
         .lock-overlay {
             position: absolute;
             inset: 0;
-            border-radius: 12px;
-            background: linear-gradient(
-                to bottom,
-                transparent 0%,
-                transparent 35%,
-                rgba(255,255,255,.60) 52%,
-                rgba(255,255,255,.96) 65%,
-                #ffffff 80%
-            );
+            border-radius:10px;
+            background:#ffffff;
             display: flex;
             align-items: flex-end;
             justify-content: center;
@@ -84,13 +72,11 @@
 
         .lock-card {
             background: #ffffff;
-            border: 1px solid rgba(99,102,241,.18);
-            border-radius: 20px;
+            border: 1px solid rgba(47,111,235,.18);
+            border-radius:10px;
             padding: 36px 40px;
             text-align: center;
-            box-shadow:
-                0 0 0 6px rgba(99,102,241,.06),
-                0 20px 50px rgba(15,23,42,.14);
+            box-shadow:0 1px 2px rgba(20,23,26,.06);
             max-width: 420px;
             width: 100%;
         }
@@ -98,9 +84,9 @@
         .lock-icon {
             width: 56px;
             height: 56px;
-            background: rgba(20,184,166,.10);
-            border: 1.5px solid rgba(20,184,166,.22);
-            border-radius: 16px;
+            background: rgba(47,111,235,.10);
+            border: 1.5px solid rgba(47,111,235,.22);
+            border-radius:10px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -109,7 +95,7 @@
 
         .lock-title {
             font-size: 20px;
-            font-weight: 900;
+            font-weight:600;
             color: #0f172a;
             margin: 0 0 10px;
             letter-spacing: -.02em;
@@ -134,22 +120,22 @@
             justify-content: center;
             gap: 8px;
             padding: 13px 24px;
-            background: #0f766e;
+            background: #14171a;
             color: #fff;
             font-size: 14px;
-            font-weight: 800;
+            font-weight:600;
             border: none;
-            border-radius: 12px;
+            border-radius:10px;
             cursor: pointer;
             text-decoration: none;
-            box-shadow: 0 6px 20px rgba(15,118,110,.25);
+            box-shadow:0 1px 2px rgba(20,23,26,.06);
             transition: .18s ease;
             letter-spacing: .01em;
         }
 
         .btn-primary:hover {
             transform: translateY(-1px);
-            box-shadow: 0 10px 28px rgba(99,102,241,.45);
+            box-shadow:0 1px 2px rgba(20,23,26,.06);
         }
 
         .btn-secondary {
@@ -159,19 +145,19 @@
             gap: 8px;
             padding: 12px 24px;
             background: transparent;
-            color: #0f766e;
+            color: #14171a;
             font-size: 14px;
             font-weight: 700;
-            border: 1.5px solid rgba(20,184,166,.25);
-            border-radius: 12px;
+            border: 1.5px solid rgba(47,111,235,.25);
+            border-radius:10px;
             cursor: pointer;
             text-decoration: none;
             transition: .18s ease;
         }
 
         .btn-secondary:hover {
-            background: rgba(99,102,241,.05);
-            border-color: rgba(99,102,241,.40);
+            background: rgba(47,111,235,.05);
+            border-color: rgba(47,111,235,.40);
         }
 
         .lock-divider {
@@ -197,7 +183,7 @@
             width: 100%;
             padding: 12px 14px;
             border: 1.5px solid rgba(15,23,42,.08);
-            border-radius: 12px;
+            border-radius:10px;
             font-family: inherit;
             font-size: 14px;
             background: #f8fafc;
@@ -210,7 +196,7 @@
             width: 100%;
             padding: 12px 14px;
             border: 1.5px solid rgba(15,23,42,.08);
-            border-radius: 12px;
+            border-radius:10px;
             font-family: inherit;
             font-size: 14px;
             background: #f8fafc;
@@ -227,11 +213,11 @@
         .preview-yesno-btn {
             flex: 1;
             height: 44px;
-            border-radius: 12px;
+            border-radius:10px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 800;
+            font-weight:600;
             font-size: 14px;
             pointer-events: none;
             user-select: none;
@@ -248,12 +234,12 @@
             width: 36px;
             height: 36px;
             border: 1.5px solid rgba(15,23,42,.08);
-            border-radius: 10px;
+            border-radius:10px;
             background: #f8fafc;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 800;
+            font-weight:600;
             font-size: 13px;
             color: #94a3b8;
             pointer-events: none;
@@ -329,7 +315,7 @@
                 {{ $boxStyle }}
             ">
                 @if($kind === 'title')
-                    <div style="font-size:{{ $fontSize * 1.6 }}px;font-weight:900;line-height:1.12;text-align:{{ $align }};color:{{ $color }};letter-spacing:-0.45px;">{{ $html }}</div>
+                    <div style="font-size:{{ $fontSize * 1.6 }}px;font-weight:600;line-height:1.12;text-align:{{ $align }};color:{{ $color }};letter-spacing:-0.45px;">{{ $html }}</div>
 
                 @elseif($kind === 'text')
                     <div style="font-size:{{ $fontSize }}px;line-height:1.65;text-align:{{ $align }};color:{{ $color }};">{{ $html }}</div>
@@ -339,11 +325,11 @@
 
                 @elseif($kind === 'img')
                     @if(!empty($props['img']))
-                        <img src="{{ $props['img'] }}" alt="Imagen" style="max-width:100%;height:auto;border-radius:12px;">
+                        <img src="{{ $props['img'] }}" alt="Imagen" style="max-width:100%;height:auto;border-radius:10px;">
                     @endif
 
                 @elseif(str_starts_with($kind, 'q_'))
-                    <div style="font-weight:900;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
+                    <div style="font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
                         {{ $html }} @if($required)<span style="color:#ef4444">*</span>@endif
                     </div>
 

@@ -10,7 +10,8 @@
     {{-- Mismas fuentes que el builder para que la encuesta se vea igual --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="{{ \App\Support\BuilderFonts::googleFontsUrl() }}" rel="stylesheet">
+    {{-- Solo las familias que este documento usa, no el catalogo entero --}}
+    <link href="{{ \App\Support\BuilderFonts::googleFontsUrl(\App\Support\BuilderFonts::usedIn($state)) }}" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; }
 
@@ -234,6 +235,39 @@
         .star-label:hover {
             transform: scale(1.15);
         }
+
+        /* Ranking arrastrable */
+        .rank-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid #e3e6e9;
+            border-radius: 8px;
+            padding: 10px 12px;
+            background: #fff;
+            cursor: grab;
+            user-select: none;
+            transition: border-color .15s, background-color .15s;
+        }
+
+        .rank-item:hover { border-color: #cfd4d9; }
+        .rank-item.dragging { opacity: .45; cursor: grabbing; }
+        .rank-item.over { border-color: #2f6feb; background: #f5f8ff; }
+
+        .rank-pos {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            border-radius: 6px;
+            background: #eff1f3;
+            font-size: 12px;
+            font-weight: 600;
+            color: #5b636d;
+        }
+
+        .rank-grip { color: #cfd4d9; font-size: 15px; letter-spacing: 1px; }
 
         @media (max-width: 860px) {
             .survey-sheet, .alert { width: 100%; }
@@ -745,15 +779,15 @@
                         <label style="display:block;font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
                             {{ $html }} @if($required)<span style="color:#b42318">*</span>@endif
                         </label>
-                        <div style="display:flex;flex-direction:column;gap:8px;">
+                        {{-- Arrastrar para ordenar. Las posiciones las renumera el JS
+                             al soltar, asi que nunca puede haber dos iguales. --}}
+                        <div class="rank-list" style="display:flex;flex-direction:column;gap:8px;">
                             @foreach(($props['options'] ?? []) as $optIndex => $opt)
-                                <div style="display:flex;align-items:center;gap:10px;border:1px solid #e3e6e9;border-radius:8px;padding:8px 10px;">
-                                    <select name="{{ $inputName }}[{{ $optIndex }}]" class="q-select" style="width:64px;padding:6px 8px;">
-                                        @for($pos = 1; $pos <= count($props['options'] ?? []); $pos++)
-                                            <option value="{{ $pos }}" {{ $pos === $optIndex + 1 ? 'selected' : '' }}>{{ $pos }}</option>
-                                        @endfor
-                                    </select>
-                                    <span style="font-size:{{ $fontSize }}px;">{{ $opt }}</span>
+                                <div class="rank-item" draggable="true">
+                                    <span class="rank-pos">{{ $optIndex + 1 }}</span>
+                                    <span style="font-size:{{ $fontSize }}px;flex:1;">{{ $opt }}</span>
+                                    <span class="rank-grip" aria-hidden="true">⠿</span>
+                                    <input type="hidden" name="{{ $inputName }}[{{ $optIndex }}]" value="{{ $optIndex + 1 }}">
                                 </div>
                             @endforeach
                         </div>
@@ -879,6 +913,65 @@ document.addEventListener('DOMContentLoaded', () => {
                 const svg = l.querySelector('.star-icon');
                 if (svg) svg.style.fill = i <= idx ? '#fbbf24' : '#e5e7eb';
             });
+        });
+    });
+});
+</script>
+
+<script>
+/* Ranking: arrastrar para ordenar.
+   Los inputs ocultos guardan la posicion de cada opcion y se renumeran
+   despues de cada movimiento, asi que dos opciones nunca comparten puesto. */
+document.querySelectorAll('.rank-list').forEach((list) => {
+    let dragged = null;
+
+    const renumber = () => {
+        [...list.querySelectorAll('.rank-item')].forEach((item, i) => {
+            item.querySelector('.rank-pos').textContent = i + 1;
+            item.querySelector('input[type="hidden"]').value = i + 1;
+        });
+    };
+
+    list.addEventListener('dragstart', (e) => {
+        dragged = e.target.closest('.rank-item');
+        if (!dragged) return;
+        dragged.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+    });
+
+    list.addEventListener('dragend', () => {
+        dragged?.classList.remove('dragging');
+        list.querySelectorAll('.over').forEach((n) => n.classList.remove('over'));
+        dragged = null;
+        renumber();
+    });
+
+    list.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        const target = e.target.closest('.rank-item');
+        if (!target || !dragged || target === dragged) return;
+
+        list.querySelectorAll('.over').forEach((n) => n.classList.remove('over'));
+        target.classList.add('over');
+
+        const rect = target.getBoundingClientRect();
+        const despues = e.clientY > rect.top + rect.height / 2;
+        target.parentNode.insertBefore(dragged, despues ? target.nextSibling : target);
+    });
+
+    list.addEventListener('drop', (e) => e.preventDefault());
+
+    // Teclado: las flechas mueven el elemento enfocado
+    list.querySelectorAll('.rank-item').forEach((item) => {
+        item.tabIndex = 0;
+        item.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+            e.preventDefault();
+            const hermano = e.key === 'ArrowUp' ? item.previousElementSibling : item.nextElementSibling;
+            if (!hermano) return;
+            list.insertBefore(e.key === 'ArrowUp' ? item : hermano, e.key === 'ArrowUp' ? hermano : item);
+            renumber();
+            item.focus();
         });
     });
 });
