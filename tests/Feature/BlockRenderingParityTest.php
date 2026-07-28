@@ -31,7 +31,8 @@ class BlockRenderingParityTest extends TestCase
         $config = file_get_contents(resource_path('js/builder/config.js'));
         $body = substr($config, strpos($config, 'export const BLOCK_DEFAULTS'));
 
-        preg_match_all('/^ {2,4}([a-z_0-9]+):\s*\{\s*??$/m', $body, $matches);
+        preg_match_all('/^ {2,4}([a-z_0-9]+):\s*\{\s*?
+?$/m', $body, $matches);
 
         // Se agrupan por 'kind' real: las variantes (divider_dashed, etc.)
         // comparten renderizador con su tipo base.
@@ -128,6 +129,27 @@ class BlockRenderingParityTest extends TestCase
         );
     }
 
+    public function test_the_public_sheet_honours_the_page_settings(): void
+    {
+        $survey = $this->surveyWithEveryKind(User::factory()->create());
+
+        $state = $survey->builder_state;
+        $state['page'] = [
+            'preset' => 'a3',
+            'ori' => 'landscape',
+            'bg' => ['type' => 'gradient', 'c1' => '#ffffff', 'c2' => '#eef4ff', 'dir' => '135deg'],
+        ];
+        $survey->builder_state = $state;
+        $survey->save();
+
+        // A3 horizontal = 420x297mm = 1587x1123px a 96dpi
+        $this->get(route('surveys.public.show', $survey->share_token))
+            ->assertOk()
+            ->assertSee('--sheet-w:1587px', false)
+            ->assertSee('--sheet-h:1123px', false)
+            ->assertSee('linear-gradient(135deg, #ffffff, #eef4ff)', false);
+    }
+
     public function test_every_palette_entry_points_at_a_declared_block(): void
     {
         $catalog = file_get_contents(resource_path('js/builder/catalog.js'));
@@ -139,7 +161,8 @@ class BlockRenderingParityTest extends TestCase
         $huerfanos = [];
 
         foreach (array_unique($matches[1]) as $kind) {
-            if (! preg_match('/^ {2,4}'.preg_quote($kind, '/').':\s*\{\s*??$/m', $body)) {
+            if (! preg_match('/^ {2,4}'.preg_quote($kind, '/').':\s*\{\s*?
+?$/m', $body)) {
                 $huerfanos[] = $kind;
             }
         }

@@ -49,8 +49,8 @@
         /* Hoja */
         .survey-sheet {
             position: relative;
-            width: 794px;
-            min-height: 1123px;
+            width: var(--sheet-w, 794px);
+            min-height: var(--sheet-h, 1123px);
             background: #ffffff;
             border-radius: 8px;
             border: 1px solid #e3e6e9;
@@ -103,7 +103,7 @@
 
         /* Alertas */
         .alert {
-            width: 794px;
+            width: var(--sheet-w, 794px);
             padding: 14px 18px;
             border-radius: 8px;
             margin-bottom: 16px;
@@ -323,7 +323,8 @@
             <input type="hidden" name="mode" value="{{ request()->get('mode') }}">
         @endif
 
-        <div class="survey-sheet" style="background:{{ $bg }};">
+        @php $__pg = \App\Support\PageStyles::size($state["page"] ?? null); @endphp
+    <div class="survey-sheet" style="--sheet-w:{{ $__pg["w"] }}px;--sheet-h:{{ $__pg["h"] }}px;background:{{ \App\Support\PageStyles::background($state["page"] ?? null) }};">
             <!-- Marca de agua en la hoja -->
             <div class="sheet-watermark">MetrikBound.com</div>
             @foreach($nodes as $i => $node)

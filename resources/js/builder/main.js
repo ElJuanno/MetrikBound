@@ -2,6 +2,7 @@ import { SAVE_DEBOUNCE, SNAP } from './config';
 import { createBlockModel } from './blocks';
 import { getTemplateList, insertTemplate, loadRemoteTemplates } from './templates';
 import { PALETTE } from './catalog';
+import { applyPageToPaper, pageSize } from './page';
 import {
   addBlockToStore,
   exportStateSnapshot,
@@ -9,6 +10,8 @@ import {
   getBlocks,
   getSelectedBlock,
   getSelectedId,
+  getState,
+  setPage,
   nextZ,
   pushHistory,
   redo,
@@ -611,6 +614,99 @@ function renderPalette(tab) {
   });
 
   bindTools();
+}
+
+/* ------------------------------------------------------------------ *
+ * Configuracion de la hoja
+ * ------------------------------------------------------------------ */
+
+function refrescarHoja() {
+  const page = getState().page;
+
+  applyPageToPaper(dom.paper, page);
+
+  const { w, h, wMm, hMm } = pageSize(page);
+  const salida = document.getElementById('pageSizeVal');
+  if (salida) salida.textContent = `${w} × ${h} px — ${wMm} × ${hMm} mm`;
+}
+
+function leerHojaDelPanel() {
+  const page = getState().page || {};
+  const margen = Number(document.getElementById('pageMargin')?.value ?? 20);
+
+  return {
+    ...page,
+    preset: document.getElementById('pagePreset')?.value || 'a4',
+    ori: document.querySelector('input[name="pageOri"]:checked')?.value || 'portrait',
+    unit: 'mm',
+    margins: { top: margen, right: margen, bottom: margen, left: margen },
+    bg: {
+      type: document.querySelector('input[name="pageBgType"]:checked')?.value || 'solid',
+      c1: document.getElementById('pageBgC1')?.value || '#ffffff',
+      c2: document.getElementById('pageBgC2')?.value || '#e8eefc',
+      dir: page.bg?.dir || '135deg',
+      mosaic: page.bg?.mosaic || 'none',
+    },
+  };
+}
+
+/** Vuelca el estado guardado en los controles, al abrir el editor. */
+function sincronizarPanelHoja() {
+  const page = getState().page || {};
+
+  const preset = document.getElementById('pagePreset');
+  if (preset) preset.value = page.preset || 'a4';
+
+  const ori = document.querySelector(`input[name="pageOri"][value="${page.ori || 'portrait'}"]`);
+  if (ori) ori.checked = true;
+
+  const margen = document.getElementById('pageMargin');
+  const margenVal = document.getElementById('pageMarginVal');
+  if (margen) {
+    margen.value = String(page.margins?.top ?? 20);
+    if (margenVal) margenVal.textContent = `${margen.value} mm`;
+  }
+
+  const tipo = document.querySelector(`input[name="pageBgType"][value="${page.bg?.type || 'solid'}"]`);
+  if (tipo) tipo.checked = true;
+
+  const c1 = document.getElementById('pageBgC1');
+  if (c1 && page.bg?.c1) c1.value = page.bg.c1;
+
+  const c2 = document.getElementById('pageBgC2');
+  if (c2 && page.bg?.c2) c2.value = page.bg.c2;
+}
+
+function bindPageSettings() {
+  const controles = ['pagePreset', 'pageMargin', 'pageBgC1', 'pageBgC2'];
+  const radios = ['pageOri', 'pageBgType'];
+
+  const alCambiar = (label) => {
+    pushHistory(label);
+    setPage(leerHojaDelPanel());
+    refrescarHoja();
+
+    const margen = document.getElementById('pageMargin');
+    const margenVal = document.getElementById('pageMarginVal');
+    if (margen && margenVal) margenVal.textContent = `${margen.value} mm`;
+
+    autosaveDebounced();
+  };
+
+  controles.forEach((id) => {
+    const el = document.getElementById(id);
+    el?.addEventListener('input', () => alCambiar('hoja'));
+    el?.addEventListener('change', () => alCambiar('hoja'));
+  });
+
+  radios.forEach((name) => {
+    document.querySelectorAll(`input[name="${name}"]`).forEach((el) => {
+      el.addEventListener('change', () => alCambiar('hoja'));
+    });
+  });
+
+  sincronizarPanelHoja();
+  refrescarHoja();
 }
 
 function bindTools() {
@@ -1389,6 +1485,7 @@ function init() {
   bindContextMenu();
   bindTabs();
   bindZoom();
+  bindPageSettings();
 
   renderCanvas();
   resetHistory();

@@ -184,6 +184,26 @@
   }
 
 
+  /* Guía de márgenes de la hoja */
+  .paper::after{
+    content:'';
+    position:absolute;
+    top:var(--margin-top,0);
+    right:var(--margin-right,0);
+    bottom:var(--margin-bottom,0);
+    left:var(--margin-left,0);
+    border:1px dashed rgba(47,111,235,.28);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .fieldHint{
+    margin:6px 0 0;
+    font-size:11px;
+    line-height:1.4;
+    color:var(--muted);
+  }
+
   /* Miniaturas de la paleta: las dibuja el renderizador real */
   .toolThumb{
     width:100%;
@@ -629,23 +649,37 @@
     padding:18px 18px 120px;
   }
 
+  /* Mesa de trabajo: superficie neutra con retícula tenue, para que la hoja
+     se lea como un documento apoyado y no como otro panel más. */
   .canvasBg{
     position:absolute;
     inset:0;
-    background:rgba(47,111,235,.07);
+    background-color:#e9ebee;
+    background-image:radial-gradient(circle, rgba(20,23,26,.10) 1px, transparent 1px);
+    background-size:16px 16px;
     pointer-events:none;
-    opacity:.9;
+  }
+
+  body[data-theme="dark"] .canvasBg{
+    background-color:#111417;
+    background-image:radial-gradient(circle, rgba(255,255,255,.07) 1px, transparent 1px);
   }
 
   .paper{
     position:relative;
     margin:0 auto;
+    /* width/min-height/background los aplica resources/js/builder/page.js */
     width:794px;
     min-height:1123px;
-    border-radius:8px;
+    border-radius:4px;
     background:#ffffff;
-    box-shadow: 0 4px 16px rgba(0,0,0,.08);
-    border:1px solid rgba(15,23,42,.06);
+    transition:width .18s ease, min-height .18s ease;
+    /* Sombra de hoja apoyada: contacto marcado abajo, difusion corta */
+    box-shadow:
+      0 0 0 1px rgba(20,23,26,.07),
+      0 1px 1px rgba(20,23,26,.04),
+      0 10px 24px -8px rgba(20,23,26,.16);
+    border:0;
     overflow:visible;
   }
 
@@ -1416,12 +1450,46 @@
         <p class="panelSub">Configuración visual de la hoja.</p>
       </div>
 
-      <div class="comingSoon">
-        <p class="comingSoonTitle">Configuración de hoja</p>
-        <p class="comingSoonText">
-          Aquí podrás ajustar tamaño, márgenes, fondos y presets visuales.
-          Por ahora el núcleo del builder ya está listo para maquetar y editar bloques.
-        </p>
+      <div class="field">
+        <label>Tamaño</label>
+        <select id="pagePreset">
+          <option value="a4">A4 — 210 × 297 mm</option>
+          <option value="a3">A3 — 297 × 420 mm</option>
+          <option value="letter">Carta — 216 × 279 mm</option>
+          <option value="legal">Oficio — 216 × 356 mm</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Orientación</label>
+        <div class="styleToggleRow">
+          <label class="styleToggle"><input type="radio" name="pageOri" value="portrait" checked><span>Vertical</span></label>
+          <label class="styleToggle"><input type="radio" name="pageOri" value="landscape"><span>Horizontal</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Márgenes <span class="mini" id="pageMarginVal">20 mm</span></label>
+        <div class="rangeRow">
+          <input id="pageMargin" type="range" min="0" max="40" step="1" value="20">
+        </div>
+        <p class="fieldHint">Se dibujan como guía; no mueven los bloques.</p>
+      </div>
+
+      <div class="field">
+        <label>Fondo</label>
+        <div class="styleToggleRow">
+          <label class="styleToggle"><input type="radio" name="pageBgType" value="solid" checked><span>Sólido</span></label>
+          <label class="styleToggle"><input type="radio" name="pageBgType" value="gradient"><span>Degradado</span></label>
+        </div>
+        <div class="styleToggleRow" style="margin-top:8px;">
+          <input id="pageBgC1" type="color" value="#ffffff" style="flex:1;min-width:0;height:34px;padding:2px;">
+          <input id="pageBgC2" type="color" value="#e8eefc" style="flex:1;min-width:0;height:34px;padding:2px;">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Tamaño real <span class="mini" id="pageSizeVal">794 × 1123 px</span></label>
       </div>
     </div>
 

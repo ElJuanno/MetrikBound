@@ -35,8 +35,8 @@
         /* Hoja */
         .survey-sheet {
             position: relative;
-            width: 794px;
-            min-height: 1123px;
+            width: var(--sheet-w, 794px);
+            min-height: var(--sheet-h, 1123px);
             background: #ffffff;
             border-radius:10px;
             box-shadow:0 1px 2px rgba(20,23,26,.06);
@@ -277,7 +277,8 @@
         }
     @endphp
 
-    <div class="survey-sheet" style="background:{{ $bg }};">
+    @php $__pg = \App\Support\PageStyles::size($state["page"] ?? null); @endphp
+    <div class="survey-sheet" style="--sheet-w:{{ $__pg["w"] }}px;--sheet-h:{{ $__pg["h"] }}px;background:{{ \App\Support\PageStyles::background($state["page"] ?? null) }};">
 
         <!-- Marca de agua en la hoja -->
         <div class="sheet-watermark">MetrikBound.com</div>
