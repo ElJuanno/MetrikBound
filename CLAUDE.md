@@ -44,6 +44,16 @@ Tests — `phpunit.xml` still has the sqlite/`:memory:` lines commented out, so 
 vendor/bin/phpunit
 ```
 
+Frontend tests (Vitest + jsdom, `resources/js/**/__tests__/*.test.js`):
+
+```bash
+npm test
+```
+
+**The two suites share fixtures.** `tests/fixtures/block-styles.json` and `page-styles.json` hold the expected output of the twin resolvers; neither side generates them — `resources/js/builder/__tests__/parity.test.js` and `tests/Unit/ResolverParityTest.php` both assert against the file. When one resolver drifts, only its suite fails, which tells you which side moved. Changing the behaviour on purpose means updating the fixture, and that is exactly the moment to check both languages.
+
+Note `npm install` needs `--legacy-peer-deps`: `laravel-vite-plugin` declares a peer of `vite@^5||^6` while the project runs `vite@8`. That predates the test setup.
+
 Single test / filter:
 
 ```bash

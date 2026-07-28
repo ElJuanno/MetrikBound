@@ -1,0 +1,102 @@
+[
+  {
+    "page": null,
+    "tamano": "794x1123",
+    "fondo": "#ffffff"
+  },
+  {
+    "page": {
+      "preset": "a4"
+    },
+    "tamano": "794x1123",
+    "fondo": "#ffffff"
+  },
+  {
+    "page": {
+      "preset": "a3"
+    },
+    "tamano": "1123x1587",
+    "fondo": "#ffffff"
+  },
+  {
+    "page": {
+      "preset": "letter"
+    },
+    "tamano": "816x1054",
+    "fondo": "#ffffff"
+  },
+  {
+    "page": {
+      "preset": "legal"
+    },
+    "tamano": "816x1346",
+    "fondo": "#ffffff"
+  },
+  {
+    "page": {
+      "preset": "a4",
+      "ori": "landscape"
+    },
+    "tamano": "1123x794",
+    "fondo": "#ffffff"
+  },
+  {
+    "page": {
+      "preset": "a3",
+      "ori": "landscape"
+    },
+    "tamano": "1587x1123",
+    "fondo": "#ffffff"
+  },
+  {
+    "page": {
+      "preset": "a4",
+      "bg": {
+        "type": "solid",
+        "c1": "#ff0000"
+      }
+    },
+    "tamano": "794x1123",
+    "fondo": "#ff0000"
+  },
+  {
+    "page": {
+      "preset": "a4",
+      "bg": {
+        "type": "gradient",
+        "c1": "#fff",
+        "c2": "#000",
+        "dir": "90deg"
+      }
+    },
+    "tamano": "794x1123",
+    "fondo": "linear-gradient(90deg, #fff, #000)"
+  },
+  {
+    "page": {
+      "preset": "a4",
+      "bg": {
+        "type": "gradient",
+        "c1": "#fff"
+      }
+    },
+    "tamano": "794x1123",
+    "fondo": "#fff"
+  },
+  {
+    "page": {
+      "preset": "inexistente"
+    },
+    "tamano": "794x1123",
+    "fondo": "#ffffff"
+  },
+  {
+    "page": {
+      "preset": "custom",
+      "w": 150,
+      "h": 200
+    },
+    "tamano": "567x756",
+    "fondo": "#ffffff"
+  }
+]
