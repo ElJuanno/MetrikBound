@@ -47,7 +47,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/surveys/{survey}/publish', [SurveyController::class, 'publish'])->name('surveys.publish');
     Route::delete('/surveys/{survey}', [SurveyController::class, 'destroy'])->name('surveys.destroy');
 
-    // Builder (editor visual)
+    // Builder (editor visual).
+    // 'templates' va antes de '{survey}': si no, el binding intenta resolver
+    // una encuesta con id "templates" y responde 404.
+    Route::get('/builder/templates', [BuilderController::class, 'templates'])->name('builder.templates');
     Route::get('/builder/{survey}', [BuilderController::class, 'edit'])->name('builder.edit');
     Route::post('/builder/{survey}/autosave', [BuilderController::class, 'autosave'])->name('builder.autosave');
     Route::post('/builder/{survey}/blocks', [BuilderController::class, 'storeBlock'])->name('builder.blocks.store');

@@ -325,3 +325,56 @@ export async function insertTemplate(templateId) {
 export function getTemplateList() {
   return Object.values(TEMPLATES);
 }
+
+/**
+ * Plantillas servidas por el backend (App\Support\SurveyTemplates), las mismas
+ * que ofrece "crear encuesta desde plantilla". Se piden una sola vez y se
+ * mezclan con las locales para que el panel muestre un unico catalogo.
+ */
+let remoteTemplatesPromise = null;
+
+export function loadRemoteTemplates() {
+  if (!window.__BUILDER_TEMPLATES_URL__) {
+    return Promise.resolve([]);
+  }
+
+  if (!remoteTemplatesPromise) {
+    remoteTemplatesPromise = fetch(window.__BUILDER_TEMPLATES_URL__, {
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        const remote = Array.isArray(data?.templates) ? data.templates : [];
+
+        remote.forEach((template) => {
+          // Las del servidor ya vienen como bloques de builder_state, con la
+          // forma {kind, props}; insertTemplate espera {type, props}.
+          TEMPLATES[template.id] = {
+            id: template.id,
+            name: template.name,
+            description: template.description,
+            blocks: (template.blocks || []).map((block) => ({
+              type: block.kind,
+              x: block.x,
+              y: block.y,
+              w: block.w,
+              h: block.h,
+              props: block.props || {},
+            })),
+          };
+        });
+
+        return remote;
+      })
+      .catch((error) => {
+        console.error('No se pudieron cargar las plantillas del servidor:', error);
+        remoteTemplatesPromise = null;
+        return [];
+      });
+  }
+
+  return remoteTemplatesPromise;
+}

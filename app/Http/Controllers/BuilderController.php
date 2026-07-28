@@ -6,6 +6,7 @@ use App\Models\Question;
 use App\Models\QuestionOption;
 use App\Models\Survey;
 use App\Models\SurveyBlock;
+use App\Support\SurveyTemplates;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -245,6 +246,18 @@ class BuilderController extends Controller
         return response()->json([
             'ok' => true,
             'message' => 'Bloque eliminado correctamente.',
+        ]);
+    }
+
+    /**
+     * Catalogo de plantillas para el panel del builder. Se sirve aparte y no
+     * embebido en la vista: son ~10 plantillas con todos sus bloques y solo
+     * hacen falta si el usuario abre la pestana.
+     */
+    public function templates()
+    {
+        return response()->json([
+            'templates' => SurveyTemplates::forBuilder(),
         ]);
     }
 

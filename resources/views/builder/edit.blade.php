@@ -197,6 +197,74 @@
     margin-top:10px;
   }
 
+  /* Plantillas */
+  .templateGrid{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-top:12px;
+  }
+
+  .templateCard{
+    text-align:left;
+    border:1px solid var(--line);
+    background:var(--card);
+    border-radius:16px;
+    padding:14px;
+    cursor:pointer;
+    transition:transform .15s, box-shadow .15s, border-color .15s;
+  }
+
+  .templateCard:hover{
+    transform:translateY(-2px);
+    border-color:var(--brand2);
+    box-shadow:var(--shadow-sm);
+  }
+
+  .templateCard h4{
+    margin:0 0 4px;
+    font-size:13px;
+    font-weight:800;
+    color:var(--ink);
+  }
+
+  .templateCard p{
+    margin:0;
+    font-size:11.5px;
+    line-height:1.5;
+    color:var(--muted);
+  }
+
+  .templateCardMeta{
+    display:inline-block;
+    margin-top:8px;
+    font-size:10.5px;
+    font-weight:700;
+    color:var(--brand);
+    background:rgba(15,118,110,.08);
+    border-radius:999px;
+    padding:3px 9px;
+  }
+
+  /* Atajo mostrado en el menú contextual */
+  .ctxKey{
+    float:right;
+    opacity:.45;
+    font-size:11px;
+    font-weight:600;
+  }
+
+  /* Guías de alineación al arrastrar */
+  .snapGuide{
+    position:absolute;
+    background:#ec4899;
+    z-index:99998;
+    pointer-events:none;
+  }
+
+  .snapGuide.v{ width:1px; top:0; bottom:0; }
+  .snapGuide.h{ height:1px; left:0; right:0; }
+
   /* Tarjeta visual compacta tipo Canva */
   .toolCard{
     display:flex;
@@ -1254,6 +1322,11 @@
       <div class="railLabel">Media</div>
     </div>
 
+    <div class="railBtn" data-tab="templates">
+      <div class="railIcon">◫</div>
+      <div class="railLabel">Plantillas</div>
+    </div>
+
     <div class="railBtn" data-tab="page">
       <div class="railIcon">⚙</div>
       <div class="railLabel">Hoja</div>
@@ -1655,6 +1728,16 @@
         </p>
       </div>
     </div>
+
+    <div id="tab_templates" class="tab" style="display:none;">
+      <div class="leftHead">
+        <h3 class="panelTitle" style="margin-bottom:2px;">Plantillas</h3>
+        <p class="panelSub">Reemplazan el contenido actual de la hoja.</p>
+      </div>
+
+      {{-- Lo llena renderTemplateList() desde templates.js --}}
+      <div class="templateGrid" id="templateGrid"></div>
+    </div>
   </aside>
 
   <main class="canvasWrap" id="canvasWrap">
@@ -1917,8 +2000,11 @@
 </div>
 
 <div id="builderContextMenu" class="builderContextMenu" style="display:none;">
-  <button type="button" data-action="duplicate">Duplicar</button>
-  <button type="button" data-action="delete" class="danger">Eliminar</button>
+  <button type="button" data-action="duplicate">Duplicar <span class="ctxKey">Ctrl+D</span></button>
+  <button type="button" data-action="front">Traer al frente</button>
+  <button type="button" data-action="back">Enviar atrás</button>
+  <button type="button" data-action="lock" id="ctxLockBtn">Bloquear</button>
+  <button type="button" data-action="delete" class="danger">Eliminar <span class="ctxKey">Supr</span></button>
 </div>
 
 <script>
@@ -1928,6 +2014,7 @@
   window.__BLOCK_CREATE_URL__ = @json(route('builder.blocks.store', ['survey' => $survey->id]));
   window.__BLOCK_UPDATE_URL_TEMPLATE__ = @json(url('/builder/'.$survey->id.'/blocks/__BLOCK_ID__'));
   window.__BLOCK_DELETE_URL_TEMPLATE__ = @json(url('/builder/'.$survey->id.'/blocks/__BLOCK_ID__'));
+  window.__BUILDER_TEMPLATES_URL__ = @json(route('builder.templates'));
   window.__CSRF__ = @json(csrf_token());
 
   window.addEventListener('DOMContentLoaded', () => {

@@ -1,11 +1,14 @@
-import { SAVE_DEBOUNCE } from './config';
+import { SAVE_DEBOUNCE, SNAP } from './config';
 import { createBlockModel } from './blocks';
+import { getTemplateList, insertTemplate, loadRemoteTemplates } from './templates';
 import {
   addBlockToStore,
   exportStateSnapshot,
   getBlockById,
+  getBlocks,
   getSelectedBlock,
   getSelectedId,
+  nextZ,
   removeBlock,
   replaceState,
   setSelectedId,
@@ -136,6 +139,105 @@ function getPaperDropPosition(clientX, clientY, blockEl = null) {
   );
 
   return { x, y };
+}
+
+/* ------------------------------------------------------------------ *
+ * Snapping y guías de alineación
+ * ------------------------------------------------------------------ */
+
+// Distancia en px a la que un borde se "pega" a otro.
+const SNAP_TOLERANCE = 6;
+
+function clearSnapGuides() {
+  dom.paper?.querySelectorAll('.snapGuide').forEach((g) => g.remove());
+}
+
+function drawSnapGuides(guides) {
+  clearSnapGuides();
+  if (!dom.paper) return;
+
+  guides.forEach((guide) => {
+    const el = document.createElement('div');
+    el.className = `snapGuide ${guide.axis}`;
+
+    if (guide.axis === 'v') {
+      el.style.left = `${guide.pos}px`;
+    } else {
+      el.style.top = `${guide.pos}px`;
+    }
+
+    dom.paper.appendChild(el);
+  });
+}
+
+/**
+ * Devuelve las líneas contra las que puede alinearse el bloque activo:
+ * bordes y centro de la hoja, y bordes y centro del resto de bloques.
+ */
+function collectSnapLines(activeId, paperW, paperH) {
+  const vertical = [0, paperW / 2, paperW];
+  const horizontal = [0, paperH / 2, paperH];
+
+  getBlocks().forEach((other) => {
+    if (String(other.id) === String(activeId)) return;
+
+    const ox = Number(other.x || 0);
+    const oy = Number(other.y || 0);
+    const ow = Number(other.w || 0);
+    const oh = Number(other.h || 0);
+
+    vertical.push(ox, ox + ow / 2, ox + ow);
+    horizontal.push(oy, oy + oh / 2, oy + oh);
+  });
+
+  return { vertical, horizontal };
+}
+
+/**
+ * Ajusta x/y al punto de anclaje más cercano. Si no hay ninguno dentro de la
+ * tolerancia cae en la rejilla de SNAP para que nada quede en píxeles sueltos.
+ */
+function applySnap(activeId, x, y, w, h, paperW, paperH) {
+  const { vertical, horizontal } = collectSnapLines(activeId, paperW, paperH);
+  const guides = [];
+
+  let bestX = { delta: SNAP_TOLERANCE + 1, value: x, line: null };
+  let bestY = { delta: SNAP_TOLERANCE + 1, value: y, line: null };
+
+  // Cada borde del bloque (inicio, centro, fin) puede engancharse
+  [
+    { offset: 0 },
+    { offset: w / 2 },
+    { offset: w },
+  ].forEach(({ offset }) => {
+    vertical.forEach((line) => {
+      const delta = Math.abs(x + offset - line);
+      if (delta <= SNAP_TOLERANCE && delta < bestX.delta) {
+        bestX = { delta, value: line - offset, line };
+      }
+    });
+  });
+
+  [
+    { offset: 0 },
+    { offset: h / 2 },
+    { offset: h },
+  ].forEach(({ offset }) => {
+    horizontal.forEach((line) => {
+      const delta = Math.abs(y + offset - line);
+      if (delta <= SNAP_TOLERANCE && delta < bestY.delta) {
+        bestY = { delta, value: line - offset, line };
+      }
+    });
+  });
+
+  const snappedX = bestX.line !== null ? bestX.value : Math.round(x / SNAP) * SNAP;
+  const snappedY = bestY.line !== null ? bestY.value : Math.round(y / SNAP) * SNAP;
+
+  if (bestX.line !== null) guides.push({ axis: 'v', pos: bestX.line });
+  if (bestY.line !== null) guides.push({ axis: 'h', pos: bestY.line });
+
+  return { x: snappedX, y: snappedY, guides };
 }
 
 function buildCreatePayload(block) {
@@ -331,6 +433,103 @@ async function duplicateBlock(localBlockId) {
   await createBlockInDatabase(clone.id);
 }
 
+/* ------------------------------------------------------------------ *
+ * Orden de capas y bloqueo
+ * ------------------------------------------------------------------ */
+
+function bringToFront(localBlockId) {
+  const block = getBlockById(localBlockId);
+  if (!block) return;
+
+  updateBlock(localBlockId, { z: nextZ() });
+  renderCanvas();
+  autosaveDebounced();
+}
+
+function sendToBack(localBlockId) {
+  const block = getBlockById(localBlockId);
+  if (!block) return;
+
+  const minZ = getBlocks().reduce((min, b) => Math.min(min, Number(b.z || 0)), Number.MAX_SAFE_INTEGER);
+
+  updateBlock(localBlockId, { z: minZ - 1 });
+  renderCanvas();
+  autosaveDebounced();
+}
+
+function toggleLock(localBlockId) {
+  const block = getBlockById(localBlockId);
+  if (!block) return;
+
+  updateBlock(localBlockId, { locked: !block.locked });
+  renderCanvas();
+  autosaveDebounced();
+}
+
+/* ------------------------------------------------------------------ *
+ * Panel de plantillas
+ * ------------------------------------------------------------------ */
+
+function renderTemplateCards(grid) {
+  grid.innerHTML = '';
+
+  getTemplateList().forEach((template) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'templateCard';
+    card.dataset.templateId = template.id;
+
+    const title = document.createElement('h4');
+    title.textContent = template.name;
+
+    const desc = document.createElement('p');
+    desc.textContent = template.description || '';
+
+    const meta = document.createElement('span');
+    meta.className = 'templateCardMeta';
+    meta.textContent = `${template.blocks?.length ?? 0} bloques`;
+
+    card.append(title, desc, meta);
+    grid.appendChild(card);
+  });
+}
+
+/** Se llama al abrir la pestaña: trae el catálogo del servidor una sola vez. */
+async function ensureTemplatesLoaded() {
+  const grid = document.getElementById('templateGrid');
+  if (!grid || grid.dataset.loaded === 'true') return;
+
+  grid.dataset.loaded = 'true';
+
+  await loadRemoteTemplates();
+  renderTemplateCards(grid);
+}
+
+function bindTemplates() {
+  const grid = document.getElementById('templateGrid');
+  if (!grid || grid.dataset.bound === 'true') return;
+
+  grid.dataset.bound = 'true';
+
+  renderTemplateCards(grid);
+
+  grid.addEventListener('click', async (e) => {
+    const card = e.target.closest('.templateCard');
+    if (!card) return;
+
+    card.disabled = true;
+
+    try {
+      await insertTemplate(card.dataset.templateId);
+    } catch (error) {
+      console.error('Error insertando plantilla:', error);
+      setCloud('error');
+    } finally {
+      card.disabled = false;
+    }
+  });
+}
+
 function bindTools() {
   document.querySelectorAll('.tool').forEach((tool) => {
     // Skip if already bound
@@ -467,6 +666,7 @@ function bindBlockInteractions() {
   let currentY = 0;
   let startFitBaseW = 0;
   let startFitBaseH = 0;
+  let altPressed = false;
 
   function setInteractionLock(locked) {
     document.body.style.userSelect = locked ? 'none' : '';
@@ -492,6 +692,7 @@ function bindBlockInteractions() {
     // Guardar posición del mouse
     currentX = e.clientX;
     currentY = e.clientY;
+    altPressed = e.altKey;
 
     // Cancelar frame anterior si existe
     if (rafId) {
@@ -512,14 +713,24 @@ function bindBlockInteractions() {
         const blockW = blockEl.offsetWidth || block.w || 260;
         const blockH = blockEl.offsetHeight || block.h || 100;
 
-        const newX = clamp(startLeft + dx, 0, Math.max(0, paperRect.width - blockW));
-        const newY = clamp(startTop + dy, 0, Math.max(0, paperRect.height - blockH));
+        const rawX = clamp(startLeft + dx, 0, Math.max(0, paperRect.width - blockW));
+        const rawY = clamp(startTop + dy, 0, Math.max(0, paperRect.height - blockH));
+
+        // Alt desactiva el imán, como en Canva
+        const snapped = altPressed
+          ? { x: rawX, y: rawY, guides: [] }
+          : applySnap(activeId, rawX, rawY, blockW, blockH, paperRect.width, paperRect.height);
+
+        const newX = clamp(snapped.x, 0, Math.max(0, paperRect.width - blockW));
+        const newY = clamp(snapped.y, 0, Math.max(0, paperRect.height - blockH));
 
         // Aplicar directamente sin transform
         blockEl.style.left = `${newX}px`;
         blockEl.style.top = `${newY}px`;
         blockEl.classList.add('dragging');
-        
+
+        drawSnapGuides(snapped.guides);
+
         // Actualizar el modelo inmediatamente
         updateBlock(activeId, { x: newX, y: newY });
       }
@@ -548,6 +759,8 @@ function bindBlockInteractions() {
       cancelAnimationFrame(rafId);
       rafId = null;
     }
+
+    clearSnapGuides();
 
     if (activeId) {
       const blockEl = dom.paper.querySelector(`.block[data-id="${activeId}"]`);
@@ -769,6 +982,12 @@ function bindContextMenu() {
     setSelectedId(id);
     selectBlockById(id);
 
+    // El botón refleja el estado actual del bloque
+    const lockBtn = document.getElementById('ctxLockBtn');
+    if (lockBtn) {
+      lockBtn.textContent = getBlockById(id)?.locked ? 'Desbloquear' : 'Bloquear';
+    }
+
     showMenu(e.clientX, e.clientY, id);
   });
 
@@ -781,6 +1000,7 @@ function bindContextMenu() {
     if (!btn || !targetBlockId) return;
 
     const action = btn.dataset.action;
+    const blockId = targetBlockId;
     hideMenu();
 
     if (action === 'delete') {
@@ -789,7 +1009,22 @@ function bindContextMenu() {
     }
 
     if (action === 'duplicate') {
-      await duplicateBlock(targetBlockId);
+      await duplicateBlock(blockId);
+      return;
+    }
+
+    if (action === 'front') {
+      bringToFront(blockId);
+      return;
+    }
+
+    if (action === 'back') {
+      sendToBack(blockId);
+      return;
+    }
+
+    if (action === 'lock') {
+      toggleLock(blockId);
     }
   });
 }
@@ -832,6 +1067,10 @@ function bindTabs() {
 
     // Re-bind drag & drop for newly visible tools
     bindTools();
+
+    if (key === 'templates') {
+      ensureTemplatesLoaded();
+    }
   }
 
   railBtns.forEach((btn) => {
@@ -852,6 +1091,7 @@ function init() {
   fillFontsAndSizes();
   bindInspector();
   bindTools();
+  bindTemplates();
   bindPaperDrop();
   bindBlockInteractions();
   bindKeyboard();
