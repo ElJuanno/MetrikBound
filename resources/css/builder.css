@@ -1378,45 +1378,34 @@
     text-align:center;
   }
 
-  .resizer{
+  /* Ocho manijas: esquinas y puntos medios. Se dibujan fuera del borde para
+     que no tapen el contenido del bloque. */
+  .rz{
     position:absolute;
-    right:0;
-    bottom:0;
-    width:20px;
-    height:20px;
-    background: transparent;
-    border:none;
-    cursor:nwse-resize;
+    width:9px;
+    height:9px;
+    background:#fff;
+    border:1.5px solid var(--brand);
+    border-radius:2px;
     opacity:0;
-    transition: opacity 0.15s ease;
+    transition:opacity .15s ease;
+    z-index:5;
   }
 
-  .resizer::before{
-    content: '';
-    position: absolute;
-    right: 2px;
-    bottom: 2px;
-    width: 12px;
-    height: 12px;
-    border-right: 2px solid #6366f1;
-    border-bottom: 2px solid #6366f1;
-    border-bottom-right-radius: 2px;
-  }
+  .rz-nw{ left:-5px;  top:-5px;    cursor:nwse-resize; }
+  .rz-n { left:50%;   top:-5px;    margin-left:-5px; cursor:ns-resize; }
+  .rz-ne{ right:-5px; top:-5px;    cursor:nesw-resize; }
+  .rz-e { right:-5px; top:50%;     margin-top:-5px; cursor:ew-resize; }
+  .rz-se{ right:-5px; bottom:-5px; cursor:nwse-resize; }
+  .rz-s { left:50%;   bottom:-5px; margin-left:-5px; cursor:ns-resize; }
+  .rz-sw{ left:-5px;  bottom:-5px; cursor:nesw-resize; }
+  .rz-w { left:-5px;  top:50%;     margin-top:-5px; cursor:ew-resize; }
 
-  .resizer::after{
-    content: '';
-    position: absolute;
-    right: 6px;
-    bottom: 6px;
-    width: 6px;
-    height: 6px;
-    border-right: 2px solid #6366f1;
-    border-bottom: 2px solid #6366f1;
-    opacity: 0.5;
-  }
 
-  .block:hover .resizer,
-  .block.selected .resizer{
+
+
+  .block:hover .rz,
+  .block.selected .rz{
     opacity:1;
   }
 

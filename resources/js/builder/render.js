@@ -1,5 +1,12 @@
 import { FONT_LIST, SIZE_LIST } from './config';
 import { applyBoxStyle } from './styles';
+import { HANDLES } from './resize';
+
+// Ocho manijas por bloque. El data-handle lo lee main.js para saber que
+// borde se esta arrastrando.
+const RESIZE_HANDLES = HANDLES.map(
+  (h) => `<div class="rz rz-${h}" data-handle="${h}"></div>`
+).join('');
 import {
   getBlockById,
   getSelectedBlock,
@@ -939,7 +946,7 @@ export function renderBlockElement(block) {
       <div class="shapeContent" style="width:100%;height:100%;transform:rotate(${rotation}deg);transform-origin:center center;">
         ${buildBlockInnerHtml(block)}
       </div>
-      <div class="resizer" title="Redimensionar"></div>
+      ${RESIZE_HANDLES}
       <div class="rotateHandle" title="Rotar"></div>
     `;
   } else {
@@ -947,7 +954,7 @@ export function renderBlockElement(block) {
       <div class="blockContent">
         ${buildBlockInnerHtml(block)}
       </div>
-      <div class="resizer" title="Redimensionar"></div>
+      ${RESIZE_HANDLES}
     `;
   }
 
@@ -1062,7 +1069,7 @@ export function rebuildBlock(id) {
       <div class="shapeContent" style="width:100%;height:100%;transform:rotate(${rotation}deg);transform-origin:center center;">
         ${buildBlockInnerHtml(block)}
       </div>
-      <div class="resizer" title="Redimensionar"></div>
+      ${RESIZE_HANDLES}
       <div class="rotateHandle" title="Rotar"></div>
     `;
   } else {
@@ -1071,7 +1078,7 @@ export function rebuildBlock(id) {
       <div class="blockContent">
         ${buildBlockInnerHtml(block)}
       </div>
-      <div class="resizer" title="Redimensionar"></div>
+      ${RESIZE_HANDLES}
     `;
   }
 

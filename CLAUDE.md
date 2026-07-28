@@ -97,6 +97,7 @@ Vanilla ES modules, no framework. The builder is its own Vite entry (`resources/
 - `main.js` — drag/drop, selection, resize, snapping + alignment guides, zoom, keyboard shortcuts, autosave. Exposes `window.builderAutosave`, `window.builderPersistBlock`, `window.renderCanvas` etc. because `edit.blade.php` inline scripts call them.
 - `styles.js` — style resolver, twin of `App\Support\BlockStyles`.
 - `align.js` — pure align/distribute maths. Takes blocks, returns only the ones that move, touches neither store nor DOM.
+- `resize.js` — pure 8-handle resize maths (`resizeBox(handle, start, dx, dy, opts)`). Same idea: the arithmetic is testable without a browser.
 - `templates.js` — one local canvas template plus the server catalog, fetched lazily from `GET /builder/templates` when the Plantillas tab is opened.
 
 **Zoom**: the canvas is scaled with a CSS transform, so `getBoundingClientRect()` returns scaled values. Any new pointer maths must route deltas through `toPaperUnits()` — the model stores unscaled paper coordinates.

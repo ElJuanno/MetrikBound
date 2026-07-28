@@ -3,6 +3,7 @@ import { createBlockModel } from './blocks';
 import { getTemplateList, insertTemplate, loadRemoteTemplates } from './templates';
 import { PALETTE } from './catalog';
 import { align, distribute } from './align';
+import { resizeBox } from './resize';
 import { applyPageToPaper, pageSize } from './page';
 import {
   addBlockToStore,
@@ -538,7 +539,7 @@ function buildToolThumb(entry) {
   node.style.pointerEvents = 'none';
   node.classList.add('isThumb');
   node.querySelectorAll('[contenteditable]').forEach((n) => n.removeAttribute('contenteditable'));
-  node.querySelectorAll('.blockTopRow, .resizer, .rotateHandle, .reqTag').forEach((n) => n.remove());
+  node.querySelectorAll('.blockTopRow, .rz, .rotateHandle, .reqTag').forEach((n) => n.remove());
 
   const stage = document.createElement('div');
   stage.className = 'toolThumbStage';
@@ -1023,8 +1024,11 @@ function bindBlockInteractions() {
   let startFitBaseW = 0;
   let startFitBaseH = 0;
   let altPressed = false;
+  let shiftPressed = false;
   // Posiciones al empezar el gesto, para mover el grupo sin acumular error
   let inicioGrupo = [];
+  let resizeHandle = 'se';
+  let startBox = null;
   // Un click simple no debe generar un paso de historial: solo se guarda
   // cuando el gesto llega a mover algo.
   let gestureDirty = false;
@@ -1060,6 +1064,7 @@ function bindBlockInteractions() {
     currentX = e.clientX;
     currentY = e.clientY;
     altPressed = e.altKey;
+    shiftPressed = e.shiftKey;
 
     // Cancelar frame anterior si existe
     if (rafId) {
@@ -1128,27 +1133,36 @@ function bindBlockInteractions() {
         }
       }
 
-      if (mode === 'resize') {
-        const newW = Math.max(96, startWidth + dx);
-        const newH = block.kind === 'divider' ? null : Math.max(40, startHeight + dy);
+      if (mode === 'resize' && startBox) {
+        const caja = resizeBox(resizeHandle, startBox, dx, dy, { keepRatio: shiftPressed });
+
+        // El divisor no tiene alto propio: solo se estira a lo ancho
+        const esDivisor = block.kind === 'divider';
 
         updateBlock(activeId, {
-          w: newW,
-          h: newH,
+          x: caja.x,
+          y: caja.y,
+          w: caja.w,
+          h: esDivisor ? null : caja.h,
           props: {
             fitBaseW: startFitBaseW,
             fitBaseH: startFitBaseH,
           },
         });
-        blockEl.style.width = `${newW}px`;
-        blockEl.style.height = newH ? `${newH}px` : 'auto';
-        applyLiveContentScale(blockEl, newW, newH);
+
+        blockEl.style.left = `${caja.x}px`;
+        blockEl.style.top = `${caja.y}px`;
+        blockEl.style.width = `${caja.w}px`;
+        blockEl.style.height = esDivisor ? 'auto' : `${caja.h}px`;
+
+        applyLiveContentScale(blockEl, caja.w, esDivisor ? null : caja.h);
       }
     });
   }
 
   function onUp() {
     gestureDirty = false;
+    startBox = null;
 
     if (rafId) {
       cancelAnimationFrame(rafId);
@@ -1189,16 +1203,23 @@ function bindBlockInteractions() {
       return;
     }
 
-    // Resizer
-    if (e.target.classList.contains('resizer')) {
+    // Manijas de redimensionado
+    if (e.target.classList.contains('rz')) {
       if (block.locked) return;
 
       activeId = id;
       mode = 'resize';
+      resizeHandle = e.target.dataset.handle || 'se';
       startX = e.clientX;
       startY = e.clientY;
       startWidth = block.w || blockEl.offsetWidth;
       startHeight = block.h || blockEl.offsetHeight;
+      startBox = {
+        x: block.x || 0,
+        y: block.y || 0,
+        w: startWidth,
+        h: block.h || blockEl.offsetHeight,
+      };
       startFitBaseW = block.props?.fitBaseW || startWidth;
       startFitBaseH = block.props?.fitBaseH || startHeight;
 
