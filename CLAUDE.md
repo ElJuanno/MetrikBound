@@ -75,14 +75,19 @@ Reordering or deleting a question block in an already-answered survey still re-p
 
 ### Builder frontend (`resources/js/builder/`)
 
-Vanilla ES modules, no framework, loaded via `resources/js/app.js` → `builder/main.js`. Alpine is loaded globally but not used by the builder.
+Vanilla ES modules, no framework. The builder is its own Vite entry (`resources/js/builder.js`), loaded only by `layouts/builder.blade.php`; `app.js` is Alpine + bootstrap and is what public pages get. Don't import builder modules from `app.js` — that puts the whole editor on the respondent's page.
 
 - `config.js` — `BLOCK_DEFAULTS` keyed by block *kind*, plus fonts, sizes, page presets, `DEFAULT_PAGE_STATE`. **Every block type starts here.**
 - `blocks.js` — `createBlockModel(kind, x, y)` clones defaults into a runtime block (`id` local, `dbId`/`questionId`/`optionIds` filled after the server round-trip).
 - `store.js` — plain mutable singleton `BuilderStore`, plus `migrateBuilderState()` (v1→v2) and `exportStateSnapshot()` used by autosave.
 - `render.js` — DOM rendering per kind, canvas rendering, and the inspector/properties panel bindings.
-- `main.js` — drag/drop from the tool palette, selection, resize, persistence, keyboard shortcuts. Exposes `window.builderAutosave`, `window.builderPersistBlock`, `window.renderCanvas` etc. because `edit.blade.php` inline scripts call them.
-- `templates.js` — client-side canvas templates (`TEMPLATES`) inserted into the builder.
+- `main.js` — drag/drop, selection, resize, snapping + alignment guides, zoom, keyboard shortcuts, persistence. Exposes `window.builderAutosave`, `window.builderPersistBlock`, `window.renderCanvas` etc. because `edit.blade.php` inline scripts call them.
+- `styles.js` — style resolver, twin of `App\Support\BlockStyles`.
+- `templates.js` — one local canvas template plus the server catalog, fetched lazily from `GET /builder/templates` when the Plantillas tab is opened.
+
+**Zoom**: the canvas is scaled with a CSS transform, so `getBoundingClientRect()` returns scaled values. Any new pointer maths must route deltas through `toPaperUnits()` — the model stores unscaled paper coordinates.
+
+**Undo/redo**: history lives in `store.js`. Call `pushHistory(label)` *before* mutating; same-label pushes within 600ms coalesce into one step. For continuous gestures, push on first actual movement, not on mousedown, or a plain click adds a no-op step.
 
 The Blade view `resources/views/builder/edit.blade.php` (~2400 lines) holds the whole builder chrome, the tool palette (`.tool[data-type=...]`), and inline styles/scripts. It bootstraps the JS via globals: `window.__BUILDER_STATE__`, `__AUTOSAVE_URL__`, `__BLOCK_CREATE_URL__`, `__BLOCK_UPDATE_URL_TEMPLATE__` / `__BLOCK_DELETE_URL_TEMPLATE__` (with a `__BLOCK_ID__` placeholder), `__CSRF__`.
 
@@ -97,6 +102,10 @@ The same block kind must be implemented separately in:
 3. `resources/views/results/show.blade.php` + `ResultsController::show()` — aggregation and charts
 
 Plus the palette entry in `edit.blade.php` and the defaults in `config.js`. Adding a question type means all five. `NUEVOS_TIPOS_PREGUNTAS.md` documents this checklist as it was applied for `q_yesno` / `q_stars` / `q_numeric`.
+
+**Style properties are the exception** — they go through twin resolvers that both renderers call: `resources/js/builder/styles.js` and `app/Support/BlockStyles.php`. These two must stay in lockstep; a parity check comparing their output across edge cases is the way to verify that. Adding a style property means: the resolver pair, a row in `STYLE_CONTROLS` (render.js), and a control in the inspector markup.
+
+Fonts follow the same idea: `config/builder.php` is the single catalog, read by `App\Support\BuilderFonts` (Google Fonts URL + CSS stack) and by `config.js` through `window.__BUILDER_FONTS__`.
 
 ### Two unrelated "template" systems
 
