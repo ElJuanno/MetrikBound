@@ -729,8 +729,174 @@ function buildBlockInnerHtml(block) {
     `;
   }
 
+  const handle = '<div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>';
+  const fs = Number(block.props.fontSize) || 14;
+
+  if (block.kind === 'q_textarea' || block.kind === 'q_email' || block.kind === 'q_phone') {
+    const placeholder = {
+      q_textarea: 'Escribí tu respuesta',
+      q_email: 'nombre@correo.com',
+      q_phone: '+54 11 1234 5678',
+    }[block.kind];
+
+    const label = {
+      q_textarea: 'Contanos con tus palabras',
+      q_email: 'Correo electrónico',
+      q_phone: 'Teléfono',
+    }[block.kind];
+
+    const height = block.kind === 'q_textarea' ? `${Math.max(2, Number(block.props.rows) || 4) * 22}px` : '38px';
+
+    return `
+      ${handle}
+      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, label))}</div>
+      <div class="reqTag" data-req>Requerida</div>
+      <div style="margin-top:8px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;
+                  height:${height};padding:9px 12px;font-size:${fs}px;color:#a2aab3;">
+        ${escapeHtml(block.props.placeholder || placeholder)}
+      </div>
+    `;
+  }
+
+  if (block.kind === 'q_nps') {
+    const cells = Array.from({ length: 11 }, (_, i) => `
+      <div style="flex:1;min-width:0;height:32px;display:grid;place-items:center;border:1px solid var(--line-strong);
+                  border-radius:6px;font-size:12px;font-weight:600;color:${getOptionsColor(block)};">${i}</div>
+    `).join('');
+
+    return `
+      ${handle}
+      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, '¿Qué tan probable es que nos recomiendes?'))}</div>
+      <div class="reqTag" data-req>Requerida</div>
+      <div style="margin-top:10px;display:flex;gap:4px;">${cells}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--muted);">
+        <span>${escapeHtml(block.props.labelLow || 'Nada probable')}</span>
+        <span>${escapeHtml(block.props.labelHigh || 'Muy probable')}</span>
+      </div>
+    `;
+  }
+
+  if (block.kind === 'q_matrix') {
+    const cols = Array.isArray(block.props.options) && block.props.options.length
+      ? block.props.options : ['Malo', 'Bueno'];
+    const rows = Array.isArray(block.props.rows) && block.props.rows.length
+      ? block.props.rows : ['Fila 1'];
+    const optColor = getOptionsColor(block);
+
+    const head = cols.map((c) => `
+      <th style="padding:6px 4px;font-size:11px;font-weight:600;color:var(--muted);text-align:center;">${escapeHtml(c)}</th>
+    `).join('');
+
+    const body = rows.map((r) => `
+      <tr>
+        <td style="padding:7px 8px 7px 0;font-size:${fs}px;color:${optColor};">${escapeHtml(r)}</td>
+        ${cols.map(() => `
+          <td style="text-align:center;padding:7px 4px;">
+            <span style="display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid ${optColor};"></span>
+          </td>
+        `).join('')}
+      </tr>
+    `).join('');
+
+    return `
+      ${handle}
+      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Valorá cada aspecto'))}</div>
+      <div class="reqTag" data-req>Requerida</div>
+      <table style="width:100%;border-collapse:collapse;margin-top:8px;">
+        <thead><tr><th></th>${head}</tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    `;
+  }
+
+  if (block.kind === 'q_ranking') {
+    const opts = Array.isArray(block.props.options) && block.props.options.length
+      ? block.props.options : ['Opción 1', 'Opción 2'];
+    const optColor = getOptionsColor(block);
+
+    return `
+      ${handle}
+      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Ordená según tu prioridad'))}</div>
+      <div class="reqTag" data-req>Requerida</div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+        ${opts.map((o, i) => `
+          <div style="display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;">
+            <span style="width:20px;height:20px;border-radius:5px;background:var(--soft-2);display:grid;place-items:center;
+                         font-size:11px;font-weight:600;color:var(--muted);flex-shrink:0;">${i + 1}</span>
+            <span style="font-size:${fs}px;color:${optColor};flex:1;">${escapeHtml(o)}</span>
+            <span style="color:var(--line-strong);font-size:14px;letter-spacing:1px;">⣿</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  if (block.kind === 'list') {
+    const items = Array.isArray(block.props.options) && block.props.options.length
+      ? block.props.options : ['Primer punto'];
+    const numbered = (block.props.listVariant || block.variant) === 'number';
+    const marker = block.props.markerColor || '#2f6feb';
+
+    return `
+      ${handle}
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        ${items.map((it, i) => `
+          <div style="display:flex;align-items:flex-start;gap:10px;">
+            ${numbered
+              ? `<span style="font-size:${fs}px;font-weight:600;color:${marker};min-width:18px;">${i + 1}.</span>`
+              : `<span style="width:6px;height:6px;border-radius:50%;background:${marker};margin-top:${Math.round(fs * 0.45)}px;flex-shrink:0;"></span>`}
+            <span style="font-size:${fs}px;color:${textColor};line-height:1.55;">${escapeHtml(it)}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  if (block.kind === 'table') {
+    const cols = Array.isArray(block.props.options) && block.props.options.length
+      ? block.props.options : ['Columna'];
+    const rows = Array.isArray(block.props.rows) ? block.props.rows : [];
+
+    return `
+      ${handle}
+      <table style="width:100%;border-collapse:collapse;font-size:${fs}px;color:${textColor};">
+        <thead>
+          <tr>${cols.map((c) => `
+            <th style="text-align:left;padding:7px 10px;border:1px solid var(--line-strong);background:var(--soft);
+                       font-weight:600;font-size:${fs}px;">${escapeHtml(c)}</th>`).join('')}</tr>
+        </thead>
+        <tbody>
+          ${rows.map((r) => `
+            <tr>${cols.map((_, i) => `
+              <td style="padding:7px 10px;border:1px solid var(--line-strong);">${escapeHtml((r || [])[i] ?? '')}</td>`).join('')}</tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  if (block.kind === 'kpi') {
+    return `
+      ${handle}
+      <div style="font-size:${Math.round(fs * 2.6)}px;font-weight:600;line-height:1.05;color:${block.props.kpiColor || '#14171a'};">
+        ${escapeHtml(block.props.kpiValue || '0')}
+      </div>
+      <div class="editable" contenteditable="true" style="margin-top:4px;font-size:${fs}px;color:${block.props.color || 'var(--muted)'};">
+        ${escapeHtml(getBlockText(block, 'Indicador'))}
+      </div>
+    `;
+  }
+
+  if (block.kind === 'spacer') {
+    return `
+      ${handle}
+      <div style="height:100%;min-height:24px;border:1px dashed var(--line-strong);border-radius:6px;
+                  display:grid;place-items:center;font-size:11px;color:var(--muted);">Espacio</div>
+    `;
+  }
+
   return `
-    <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
+    ${handle}
     <div class="tText editable" contenteditable="true">Bloque</div>
   `;
 }

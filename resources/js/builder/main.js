@@ -1,6 +1,7 @@
 import { SAVE_DEBOUNCE, SNAP } from './config';
 import { createBlockModel } from './blocks';
 import { getTemplateList, insertTemplate, loadRemoteTemplates } from './templates';
+import { PALETTE } from './catalog';
 import {
   addBlockToStore,
   exportStateSnapshot,
@@ -26,6 +27,7 @@ import {
   fillFontsAndSizes,
   pickImageForBlock,
   rebuildBlock,
+  renderBlockElement,
   renderCanvas,
   selectBlockById,
 } from './render';
@@ -33,6 +35,7 @@ import {
 let saveTimer = null;
 let initialized = false;
 let draggedToolType = null;
+let draggedToolPreset = null;
 
 const DRAG_MIME = 'application/x-builder-block';
 const persistTimers = new Map();
@@ -625,6 +628,91 @@ function bindTemplates() {
   });
 }
 
+/* ------------------------------------------------------------------ *
+ * Paleta generada desde el catálogo
+ * ------------------------------------------------------------------ */
+
+/**
+ * Dibuja la miniatura con el renderizador real y la escala para que entre en
+ * la tarjeta. Asi la paleta nunca miente sobre como se ve el bloque.
+ */
+function buildToolThumb(entry) {
+  const thumb = document.createElement('div');
+  thumb.className = 'toolThumb';
+
+  let model;
+  try {
+    model = createBlockModel(entry.kind, 0, 0);
+  } catch {
+    return thumb;
+  }
+
+  if (entry.preset) {
+    Object.assign(model.props, entry.preset);
+  }
+
+  const node = renderBlockElement(model);
+
+  // Es una miniatura: sin interacción, sin controles de bloque
+  node.style.position = 'static';
+  node.style.width = `${model.w || 360}px`;
+  node.style.height = model.h ? `${model.h}px` : 'auto';
+  node.style.pointerEvents = 'none';
+  node.classList.add('isThumb');
+  node.querySelectorAll('[contenteditable]').forEach((n) => n.removeAttribute('contenteditable'));
+  node.querySelectorAll('.blockTopRow, .resizer, .rotateHandle, .reqTag').forEach((n) => n.remove());
+
+  const stage = document.createElement('div');
+  stage.className = 'toolThumbStage';
+  stage.appendChild(node);
+  thumb.appendChild(stage);
+
+  // La escala definitiva depende del alto real, que solo se sabe ya en el DOM
+  requestAnimationFrame(() => {
+    const w = node.offsetWidth || 1;
+    const h = node.offsetHeight || 1;
+    const scale = Math.min(thumb.clientWidth / w, 96 / h, 1);
+    stage.style.transform = `scale(${scale})`;
+    stage.style.height = `${h * scale}px`;
+  });
+
+  return thumb;
+}
+
+function renderPalette(tab) {
+  const grid = document.getElementById(`palette_${tab}`);
+  if (!grid || grid.dataset.rendered === 'true') return;
+
+  grid.dataset.rendered = 'true';
+
+  (PALETTE[tab] || []).forEach((entry) => {
+    if (entry.group) {
+      const label = document.createElement('div');
+      label.className = 'sectionLabel';
+      label.style.gridColumn = 'span 2';
+      label.textContent = entry.group;
+      grid.appendChild(label);
+      return;
+    }
+
+    const card = document.createElement('div');
+    card.className = 'toolCard tool';
+    card.setAttribute('draggable', 'true');
+    card.dataset.type = entry.kind;
+    if (entry.preset) card.dataset.preset = JSON.stringify(entry.preset);
+    if (entry.span === 2) card.style.gridColumn = 'span 2';
+
+    const name = document.createElement('div');
+    name.className = 'styleName';
+    name.textContent = entry.label;
+
+    card.append(buildToolThumb(entry), name);
+    grid.appendChild(card);
+  });
+
+  bindTools();
+}
+
 function bindTools() {
   document.querySelectorAll('.tool').forEach((tool) => {
     // Skip if already bound
@@ -636,6 +724,7 @@ function bindTools() {
     tool.addEventListener('dragstart', (e) => {
       const kind = tool.dataset.type || null;
       draggedToolType = kind;
+      draggedToolPreset = tool.dataset.preset ? JSON.parse(tool.dataset.preset) : null;
 
       if (e.dataTransfer) {
         e.dataTransfer.setData(DRAG_MIME, kind || '');
@@ -646,8 +735,41 @@ function bindTools() {
       tool.classList.add('is-dragging');
     });
 
+    tool.addEventListener('click', async () => {
+      const kind = tool.dataset.type;
+      if (!kind) return;
+
+      let model;
+      try {
+        model = createBlockModel(kind, 0, 0);
+      } catch (err) {
+        console.error('Error creando bloque:', err);
+        return;
+      }
+
+      if (tool.dataset.preset) {
+        Object.assign(model.props, JSON.parse(tool.dataset.preset));
+      }
+
+      // Centrado horizontal y debajo de lo ya colocado
+      const usado = getBlocks().reduce((max, b) => Math.max(max, (b.y || 0) + (b.h || 90)), 0);
+      const paperW = dom.paper ? toPaperUnits(dom.paper.getBoundingClientRect().width) : 794;
+
+      model.x = Math.max(20, Math.round((paperW - (model.w || 360)) / 2));
+      model.y = Math.min(usado + 24, 1000);
+
+      pushHistory('add', true);
+      addBlockToStore(model);
+      renderCanvas();
+      setSelectedId(model.id);
+      selectBlockById(model.id);
+
+      await createBlockInDatabase(model.id);
+    });
+
     tool.addEventListener('dragend', () => {
       draggedToolType = null;
+      draggedToolPreset = null;
       tool.classList.remove('is-dragging');
       dom.paper?.classList.remove('drag-over');
     });
@@ -699,6 +821,10 @@ function bindPaperDrop() {
     } catch (err) {
       console.error('Error creando bloque:', err);
       return;
+    }
+
+    if (draggedToolPreset) {
+      Object.assign(temp.props, draggedToolPreset);
     }
 
     pushHistory('add', true);
@@ -1327,7 +1453,8 @@ function bindTabs() {
       leftSub.textContent = 'Configuración visual de la hoja.';
     }
 
-    // Re-bind drag & drop for newly visible tools
+    // La paleta de cada pestaña se dibuja la primera vez que se abre
+    if (PALETTE[key]) renderPalette(key);
     bindTools();
 
     if (key === 'templates') {
@@ -1353,6 +1480,7 @@ function init() {
   fillFontsAndSizes();
   bindInspector();
   bindInspectorHistory();
+  renderPalette('text');
   bindTools();
   bindTemplates();
   bindPaperDrop();

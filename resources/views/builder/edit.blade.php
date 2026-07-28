@@ -182,6 +182,41 @@
     line-height:1.45;
   }
 
+
+  /* Miniaturas de la paleta: las dibuja el renderizador real */
+  .toolThumb{
+    width:100%;
+    height:104px;
+    border-radius:8px;
+    background:var(--soft);
+    border:1px solid var(--line);
+    overflow:hidden;
+    display:grid;
+    place-items:center;
+    padding:8px;
+  }
+
+  .toolThumbStage{
+    transform-origin:center center;
+    pointer-events:none;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .toolThumbStage .block.isThumb{
+    position:static;
+    box-shadow:none;
+    border:0;
+    background:transparent;
+    padding:0;
+    cursor:default;
+  }
+
+  .toolCard .styleName{
+    margin-top:7px;
+  }
+
   .toolGrid{
     display:grid;
     grid-template-columns: 1fr 1fr;
@@ -1358,378 +1393,18 @@
     </div>
 
     <div id="tab_text" class="tab">
-      <div class="toolGrid">
-
-        <!-- ── Textos (span 2 cols cada uno) ── -->
-        <div class="sectionLabel" style="grid-column:span 2;">Textos</div>
-
-        <div class="stylePreview" data-style="title-bold" style="grid-column:span 2;">
-          <div class="previewBox" style="min-height:52px;">
-            <div class="previewTitle" style="font-weight:600;font-size:26px;color:#0f172a;line-height:1;">Título Bold</div>
-          </div>
-          <div class="styleName">Título Bold</div>
-        </div>
-
-        <div class="stylePreview" data-style="title-elegant">
-          <div class="previewBox" style="min-height:52px;">
-            <div class="previewTitle" style="font-family:Georgia,serif;font-size:20px;color:#1e293b;line-height:1;">Serif</div>
-          </div>
-          <div class="styleName">Título Serif</div>
-        </div>
-
-        <div class="stylePreview" data-style="subtitle">
-          <div class="previewBox" style="min-height:52px;">
-            <div class="previewTitle" style="font-weight:600;font-size:16px;color:#475569;line-height:1;">Subtítulo</div>
-          </div>
-          <div class="styleName">Subtítulo</div>
-        </div>
-
-        <div class="stylePreview" data-style="text-normal">
-          <div class="previewBox" style="min-height:52px;">
-            <div class="previewText" style="font-size:12px;line-height:1.5;color:#64748b;">Texto de párrafo normal.</div>
-          </div>
-          <div class="styleName">Texto Normal</div>
-        </div>
-
-        <div class="stylePreview" data-style="text-small">
-          <div class="previewBox" style="min-height:52px;">
-            <div class="previewText" style="font-size:10px;line-height:1.4;color:#94a3b8;">Nota o aclaración pequeña.</div>
-          </div>
-          <div class="styleName">Texto Pequeño</div>
-        </div>
-
-        <!-- ── Separadores (ancho completo) ── -->
-        <div class="sectionLabel" style="grid-column:span 2;margin-top:4px;">Separadores</div>
-
-        <div class="toolCard full tool" draggable="true" data-type="divider">
-          <div class="tPreview" style="padding:0;">
-            <div style="width:100%;height:2px;border-radius:999px;background:#cbd5e1;"></div>
-          </div>
-          <div class="tLabel">Simple</div>
-        </div>
-
-        <div class="toolCard full tool" draggable="true" data-type="divider_double">
-          <div class="tPreview" style="padding:0;flex-direction:column;gap:3px;">
-            <div style="width:100%;height:2px;border-radius:999px;background:#cbd5e1;"></div>
-            <div style="width:100%;height:1px;border-radius:999px;background:#cbd5e1;opacity:.5;"></div>
-          </div>
-          <div class="tLabel">Doble</div>
-        </div>
-
-        <div class="toolCard full tool" draggable="true" data-type="divider_dashed">
-          <div class="tPreview" style="padding:0;">
-            <div style="width:100%;height:2px;background:repeating-linear-gradient(90deg,#94a3b8 0,#94a3b8 8px,transparent 8px,transparent 14px);border-radius:999px;"></div>
-          </div>
-          <div class="tLabel">Punteada</div>
-        </div>
-
-        <div class="toolCard full tool" draggable="true" data-type="divider_gradient">
-          <div class="tPreview" style="padding:0;">
-            <div style="width:100%;height:3px;background:var(--panel);border-radius:999px;"></div>
-          </div>
-          <div class="tLabel">Degradado</div>
-        </div>
-
-        <div class="toolCard full tool" draggable="true" data-type="divider_text">
-          <div class="tPreview" style="padding:0;gap:6px;">
-            <div style="flex:1;height:1px;background:#e2e8f0;"></div>
-            <span style="font-size:9px;font-weight:700;color:#94a3b8;white-space:nowrap;">SECCIÓN</span>
-            <div style="flex:1;height:1px;background:#e2e8f0;"></div>
-          </div>
-          <div class="tLabel">Con texto</div>
-        </div>
-
-        <div class="toolCard full tool" draggable="true" data-type="divider_dots">
-          <div class="tPreview" style="padding:0;gap:5px;">
-            <div style="width:5px;height:5px;border-radius:50%;background:#94a3b8;flex-shrink:0;"></div>
-            <div style="width:5px;height:5px;border-radius:50%;background:#94a3b8;opacity:.6;flex-shrink:0;"></div>
-            <div style="width:5px;height:5px;border-radius:50%;background:#94a3b8;opacity:.35;flex-shrink:0;"></div>
-          </div>
-          <div class="tLabel">Puntos</div>
-        </div>
-
-        <!-- ── Cajas decorativas ── -->
-        <div class="sectionLabel" style="grid-column:span 2;margin-top:4px;">Cajas</div>
-
-        <div class="toolCard tool" draggable="true" data-type="highlight_box">
-          <div class="tPreview">
-            <div style="width:100%;border-left:3px solid #3b82f6;background:#eff6ff;border-radius:0 8px 8px 0;padding:6px 8px;font-size:10px;color:#1e40af;line-height:1.4;">ℹ️ Información importante</div>
-          </div>
-          <div class="tLabel">Info</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="highlight_success">
-          <div class="tPreview">
-            <div style="width:100%;border-left:3px solid #22c55e;background:#f0fdf4;border-radius:0 8px 8px 0;padding:6px 8px;font-size:10px;color:#166534;line-height:1.4;">✅ Confirmación</div>
-          </div>
-          <div class="tLabel">Éxito</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="highlight_warning">
-          <div class="tPreview">
-            <div style="width:100%;border-left:3px solid #f59e0b;background:#fffbeb;border-radius:0 8px 8px 0;padding:6px 8px;font-size:10px;color:#92400e;line-height:1.4;">⚠️ Advertencia</div>
-          </div>
-          <div class="tLabel">Aviso</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="highlight_danger">
-          <div class="tPreview">
-            <div style="width:100%;border-left:3px solid #ef4444;background:#fef2f2;border-radius:0 8px 8px 0;padding:6px 8px;font-size:10px;color:#991b1b;line-height:1.4;">🚨 Peligro</div>
-          </div>
-          <div class="tLabel">Alerta</div>
-        </div>
-
-        <!-- ── Citas y callouts ── -->
-        <div class="sectionLabel" style="grid-column:span 2;margin-top:4px;">Citas y callouts</div>
-
-        <div class="toolCard tool" draggable="true" data-type="quote">
-          <div class="tPreview">
-            <div style="width:100%;border-left:3px solid #6366f1;padding:4px 8px;position:relative;">
-              <div style="font-size:22px;color:#6366f1;opacity:.2;font-family:Georgia,serif;line-height:1;position:absolute;top:0;left:8px;">"</div>
-              <div style="font-size:10px;color:#334155;font-style:italic;padding-left:10px;line-height:1.4;">Texto de cita aquí</div>
-            </div>
-          </div>
-          <div class="tLabel">Cita</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="callout">
-          <div class="tPreview">
-            <div style="width:100%;border:1.5px solid #6366f1;border-radius:8px;overflow:hidden;">
-              <div style="background:#6366f115;padding:3px 6px;font-size:9px;font-weight:600;color:#6366f1;border-bottom:1px solid #6366f120;">💡 Nota</div>
-              <div style="padding:4px 6px;font-size:9px;color:#1e293b;line-height:1.3;">Contenido del callout</div>
-            </div>
-          </div>
-          <div class="tLabel">Callout</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="callout_tip">
-          <div class="tPreview">
-            <div style="width:100%;border:1.5px solid #22c55e;border-radius:8px;overflow:hidden;">
-              <div style="background:#22c55e15;padding:3px 6px;font-size:9px;font-weight:600;color:#16a34a;border-bottom:1px solid #22c55e20;">✅ Consejo</div>
-              <div style="padding:4px 6px;font-size:9px;color:#1e293b;line-height:1.3;">Tip útil aquí</div>
-            </div>
-          </div>
-          <div class="tLabel">Tip</div>
-        </div>
-
-        <!-- ── Badges y numeración ── -->
-        <div class="sectionLabel" style="grid-column:span 2;margin-top:4px;">Badges</div>
-
-        <div class="toolCard tool" draggable="true" data-type="badge">
-          <div class="tPreview">
-            <div style="padding:5px 14px;border-radius:999px;background:#eef2ff;border:1.5px solid #c7d2fe;font-size:11px;font-weight:600;color:#4f46e5;">Etiqueta</div>
-          </div>
-          <div class="tLabel">Pill</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="badge_solid">
-          <div class="tPreview">
-            <div style="padding:5px 14px;border-radius:8px;background:#6366f1;font-size:11px;font-weight:600;color:#fff;">Etiqueta</div>
-          </div>
-          <div class="tLabel">Sólido</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="number_heading" style="grid-column:span 2;">
-          <div class="tPreview" style="gap:10px;padding:10px 14px 6px;">
-            <span style="font-size:32px;font-weight:600;color:#6366f1;opacity:.25;line-height:1;letter-spacing:-2px;">01</span>
-            <span style="font-size:13px;font-weight:600;color:#0f172a;">Título de sección</span>
-          </div>
-          <div class="tLabel" style="text-align:left;padding-left:14px;">Sección numerada</div>
-        </div>
-
-      </div>
+      {{-- La paleta se genera desde resources/js/builder/catalog.js --}}
+      <div class="toolGrid" id="palette_text"></div>
     </div>
 
     <div id="tab_questions" class="tab" style="display:none;">
-      <div class="toolGrid">
-
-        <div class="questionPreview tool" draggable="true" data-type="q_yesno" style="grid-column:span 2;">
-          <div class="qPreviewBox">
-            <div class="qPreviewLabel">¿Estás de acuerdo?</div>
-            <div style="display:flex;gap:8px;margin-top:8px;">
-              <div style="flex:1;height:28px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ink);background:rgba(34,197,94,.06);">Sí</div>
-              <div style="flex:1;height:28px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ink);background:rgba(239,68,68,.06);">No</div>
-            </div>
-          </div>
-          <div class="styleName">Sí / No</div>
-        </div>
-
-        <div class="questionPreview tool" draggable="true" data-type="q_stars" style="grid-column:span 2;">
-          <div class="qPreviewBox">
-            <div class="qPreviewLabel">Califica tu experiencia</div>
-            <div style="display:flex;gap:4px;margin-top:8px;justify-content:center;">
-              <svg style="width:18px;height:18px;fill:#fbbf24;" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-              <svg style="width:18px;height:18px;fill:#fbbf24;" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-              <svg style="width:18px;height:18px;fill:#fbbf24;" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-              <svg style="width:18px;height:18px;fill:#e5e7eb;" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-              <svg style="width:18px;height:18px;fill:#e5e7eb;" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            </div>
-          </div>
-          <div class="styleName">Estrellas</div>
-        </div>
-
-        <div class="questionPreview tool" draggable="true" data-type="q_numeric" style="grid-column:span 2;">
-          <div class="qPreviewBox">
-            <div class="qPreviewLabel">Del 1 al 10</div>
-            <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap;">
-              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.90);">1</div>
-              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.90);">2</div>
-              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.90);">3</div>
-              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">…</div>
-              <div style="width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.90);">10</div>
-            </div>
-          </div>
-          <div class="styleName">Escala 1-10</div>
-        </div>
-
-        <div class="questionPreview tool" draggable="true" data-type="q_text">
-          <div class="qPreviewBox">
-            <div class="qPreviewLabel">¿Cuál es tu nombre?</div>
-            <div class="qPreviewInput"></div>
-          </div>
-          <div class="styleName">Respuesta corta</div>
-        </div>
-
-        <div class="questionPreview tool" draggable="true" data-type="q_radio">
-          <div class="qPreviewBox">
-            <div class="qPreviewLabel">Opción múltiple</div>
-            <div class="qPreviewOption"><div class="qPreviewDot"></div><span>Opción 1</span></div>
-            <div class="qPreviewOption"><div class="qPreviewDot"></div><span>Opción 2</span></div>
-          </div>
-          <div class="styleName">Radio</div>
-        </div>
-
-        <div class="questionPreview tool" draggable="true" data-type="q_check">
-          <div class="qPreviewBox">
-            <div class="qPreviewLabel">Varias opciones</div>
-            <div class="qPreviewOption"><div class="qPreviewCheck"></div><span>Opción A</span></div>
-            <div class="qPreviewOption"><div class="qPreviewCheck"></div><span>Opción B</span></div>
-          </div>
-          <div class="styleName">Checkbox</div>
-        </div>
-
-        <div class="questionPreview tool" draggable="true" data-type="q_select">
-          <div class="qPreviewBox">
-            <div class="qPreviewLabel">Lista desplegable</div>
-            <div class="qPreviewInput" style="padding:5px 8px;font-size:10px;color:var(--muted);">Selecciona…</div>
-          </div>
-          <div class="styleName">Combo</div>
-        </div>
-
-        <div class="questionPreview tool" draggable="true" data-type="q_scale">
-          <div class="qPreviewBox">
-            <div class="qPreviewLabel">Escala 1–5</div>
-            <div style="display:flex;gap:4px;margin-top:6px;">
-              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">1</div>
-              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">2</div>
-              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">3</div>
-              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">4</div>
-              <div style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:600;color:var(--muted);">5</div>
-            </div>
-          </div>
-          <div class="styleName">Escala 1-5</div>
-        </div>
-
-        <div class="questionPreview tool" draggable="true" data-type="q_date">
-          <div class="qPreviewBox">
-            <div class="qPreviewLabel">Fecha</div>
-            <div style="display:flex;gap:4px;margin-top:6px;">
-              <div style="flex:1;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:9px;color:var(--muted);">DD</div>
-              <div style="flex:1;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:9px;color:var(--muted);">MM</div>
-              <div style="flex:1;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:9px;color:var(--muted);">AAAA</div>
-            </div>
-          </div>
-          <div class="styleName">Fecha</div>
-        </div>
-
-      </div>
+      {{-- La paleta se genera desde resources/js/builder/catalog.js --}}
+      <div class="toolGrid" id="palette_questions"></div>
     </div>
 
     <div id="tab_media" class="tab" style="display:none;">
-      <div class="toolGrid">
-        <div class="toolCard tool" draggable="true" data-type="img" style="grid-column:span 2;min-height:90px;">
-          <div class="tPreview" style="flex-direction:column;gap:6px;padding:14px 14px 8px;">
-            <div style="width:40px;height:40px;border-radius:10px;background:rgba(47,111,235,.07);display:grid;place-items:center;font-size:22px;">🖼️</div>
-            <div style="font-size:11px;color:var(--muted);font-weight:700;">Arrastra para agregar</div>
-          </div>
-          <div class="tLabel" style="text-align:center;padding-bottom:10px;">Imagen</div>
-        </div>
-      </div>
-      <p class="panelSub" style="margin-top:12px;padding:0 2px;">
-        Haz clic en el bloque de imagen en el canvas para seleccionar un archivo.
-      </p>
-
-      <div class="sectionLabel" style="grid-column:span 2;margin-top:16px;">Formas</div>
-      <div class="toolGrid">
-        <div class="toolCard tool" draggable="true" data-type="shape_rect">
-          <div class="tPreview">
-            <div style="width:50px;height:30px;background:#3f73c9;border-radius:4px;"></div>
-          </div>
-          <div class="tLabel">Rectángulo</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="shape_triangle">
-          <div class="tPreview">
-            <svg width="40" height="35" viewBox="0 0 40 35"><polygon points="20,5 35,30 5,30" fill="#3f73c9"/></svg>
-          </div>
-          <div class="tLabel">Triángulo</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="shape_diagonal" style="grid-column:span 2;">
-          <div class="tPreview" style="padding:10px 14px 6px;">
-            <svg width="80" height="30" viewBox="0 0 80 30" preserveAspectRatio="none"><polygon points="0,0 80,0 80,30" fill="#3f73c9"/></svg>
-          </div>
-          <div class="tLabel">Diagonal</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="header_band" style="grid-column:span 2;">
-          <div class="tPreview" style="padding:10px 14px 6px;">
-            <div style="width:100%;height:24px;background:#3f73c9;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8px;color:#fff;font-weight:600;">ENCABEZADO</div>
-          </div>
-          <div class="tLabel">Banda superior</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="footer_band" style="grid-column:span 2;">
-          <div class="tPreview" style="padding:10px 14px 6px;">
-            <div style="width:100%;height:20px;background:#3f73c9;border-radius:4px;"></div>
-          </div>
-          <div class="tLabel">Banda inferior</div>
-        </div>
-      </div>
-
-      <div class="sectionLabel" style="grid-column:span 2;margin-top:16px;">Campos</div>
-      <div class="toolGrid">
-        <div class="toolCard tool" draggable="true" data-type="field_line" style="grid-column:span 2;">
-          <div class="tPreview" style="padding:10px 14px 6px;flex-direction:column;align-items:flex-start;gap:4px;">
-            <div style="font-size:9px;color:#0f172a;font-weight:600;">Campo:</div>
-            <div style="width:100%;height:1px;background:#0f172a;"></div>
-          </div>
-          <div class="tLabel">Línea de campo</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="field_date_line">
-          <div class="tPreview" style="flex-direction:column;align-items:flex-start;gap:4px;">
-            <div style="font-size:9px;color:#0f172a;font-weight:600;">Fecha:</div>
-            <div style="width:100%;height:1px;background:#0f172a;"></div>
-          </div>
-          <div class="tLabel">Fecha</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="field_signature">
-          <div class="tPreview" style="flex-direction:column;align-items:flex-start;gap:4px;">
-            <div style="font-size:9px;color:#0f172a;font-weight:600;">Firma:</div>
-            <div style="width:100%;height:1px;background:#0f172a;margin-top:8px;"></div>
-          </div>
-          <div class="tLabel">Firma</div>
-        </div>
-
-        <div class="toolCard tool" draggable="true" data-type="document_note" style="grid-column:span 2;">
-          <div class="tPreview" style="padding:10px 14px 6px;">
-            <div style="font-size:8px;color:#64748b;font-style:italic;line-height:1.3;">Nota del documento...</div>
-          </div>
-          <div class="tLabel">Nota</div>
-        </div>
-      </div>
+      {{-- La paleta se genera desde resources/js/builder/catalog.js --}}
+      <div class="toolGrid" id="palette_media"></div>
     </div>
 
     <div id="tab_page" class="tab" style="display:none;">
@@ -2213,58 +1888,7 @@
     }
 
     // Manejar clics en previsualizaciones de estilos
-    document.querySelectorAll('.stylePreview').forEach((preview) => {
-      preview.addEventListener('click', async () => {
-        const style = preview.dataset.style;
-        const paper = document.getElementById('paper');
-        if (!paper) return;
-
-        let blockType = 'title';
-        let props = {};
-
-        // Mapear estilos a configuraciones
-        if (style === 'title-bold') {
-          blockType = 'title';
-          props = { html: 'Título Principal', fontSize: 32, color: '#0f172a', font: 'system' };
-        } else if (style === 'title-elegant') {
-          blockType = 'title';
-          props = { html: 'Título Elegante', fontSize: 28, color: '#1e293b', font: 'merriweather' };
-        } else if (style === 'subtitle') {
-          blockType = 'title';
-          props = { html: 'Subtítulo', fontSize: 20, color: '#475569', font: 'system' };
-        } else if (style === 'text-normal') {
-          blockType = 'text';
-          props = { html: 'Este es un párrafo de texto normal para describir o explicar algo.', fontSize: 14, color: '#64748b' };
-        } else if (style === 'text-small') {
-          blockType = 'text';
-          props = { html: 'Texto pequeño para notas o aclaraciones adicionales.', fontSize: 12, color: '#94a3b8' };
-        }
-
-        // Crear el bloque usando el sistema existente
-        const event = new DragEvent('drop', {
-          clientX: paper.offsetLeft + paper.offsetWidth / 2,
-          clientY: paper.offsetTop + 150,
-          dataTransfer: new DataTransfer()
-        });
-        
-        event.dataTransfer.setData('application/x-builder-block', blockType);
-        paper.dispatchEvent(event);
-
-        // Esperar un momento y aplicar los props personalizados
-        setTimeout(() => {
-          const blocks = paper.querySelectorAll('.block');
-          const lastBlock = blocks[blocks.length - 1];
-          if (lastBlock) {
-            const blockId = lastBlock.dataset.id;
-            if (window.updateBlock) {
-              window.updateBlock(blockId, { props });
-              if (window.renderCanvas) window.renderCanvas();
-              if (window.selectBlockById) window.selectBlockById(blockId);
-            }
-          }
-        }, 100);
-      });
-    });
+    // Los estilos de texto ahora son entradas del catalogo (catalog.js).
 
     // ── Helpers para color chips de nuevos controles ──
     function bindColorChip(inputId, swatchId, textId, propKey, extraFn) {

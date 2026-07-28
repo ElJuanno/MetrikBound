@@ -158,6 +158,11 @@ class BuilderController extends Controller
             'select' => 'q_select',
             'scale' => 'q_scale',
             'date' => 'q_date',
+            'textarea' => 'q_textarea',
+            'email' => 'q_email',
+            'phone' => 'q_phone',
+            'number' => 'q_numeric',
+            'rating' => 'q_stars',
             default => 'text',
         };
     }
@@ -415,6 +420,48 @@ class BuilderController extends Controller
                 'block_kind' => 'question',
                 'block_type' => 'date',
                 'question_type' => 'date',
+            ],
+            // El enum de questions.type ya contemplaba estos tipos; el mapeo
+            // nunca los usaba y caian todos en 'paragraph'.
+            'q_textarea' => [
+                'block_kind' => 'question',
+                'block_type' => 'textarea',
+                'question_type' => 'textarea',
+            ],
+            'q_email' => [
+                'block_kind' => 'question',
+                'block_type' => 'email',
+                'question_type' => 'email',
+            ],
+            'q_phone' => [
+                'block_kind' => 'question',
+                'block_type' => 'phone',
+                'question_type' => 'phone',
+            ],
+            'q_numeric' => [
+                'block_kind' => 'question',
+                'block_type' => 'number',
+                'question_type' => 'number',
+            ],
+            'q_stars' => [
+                'block_kind' => 'question',
+                'block_type' => 'rating',
+                'question_type' => 'rating',
+            ],
+            'q_yesno' => [
+                'block_kind' => 'question',
+                'block_type' => 'radio',
+                'question_type' => 'radio',
+            ],
+            'q_nps' => [
+                'block_kind' => 'question',
+                'block_type' => 'scale',
+                'question_type' => 'scale',
+            ],
+            'q_matrix', 'q_ranking' => [
+                'block_kind' => 'question',
+                'block_type' => 'checkbox',
+                'question_type' => 'checkbox',
             ],
             default => [
                 'block_kind' => 'content',

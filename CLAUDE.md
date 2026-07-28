@@ -107,7 +107,9 @@ The same block kind must be implemented separately in:
 2. `resources/views/surveys/public/show.blade.php` — public respondent view (a long `@if($kind === ...)` chain, absolutely positioned, sorted by y/x while keeping `originalIndex` for input names)
 3. `resources/views/results/show.blade.php` + `ResultsController::show()` — aggregation and charts
 
-Plus the palette entry in `edit.blade.php` and the defaults in `config.js`. Adding a question type means all five. `NUEVOS_TIPOS_PREGUNTAS.md` documents this checklist as it was applied for `q_yesno` / `q_stars` / `q_numeric`.
+Plus the defaults in `config.js` and an entry in `catalog.js`. `NUEVOS_TIPOS_PREGUNTAS.md` documents this checklist as it was applied for `q_yesno` / `q_stars` / `q_numeric`.
+
+**The palette is generated, not hand-written.** `resources/js/builder/catalog.js` is the single list of palette entries (`kind`, `label`, `group`, optional `preset` props, `span`); `renderPalette()` in `main.js` builds each card and draws its thumbnail with the real `renderBlockElement`, so a preview can never drift from the block. Adding a palette entry is one line — do not add tool markup to `edit.blade.php`.
 
 **Style properties are the exception** — they go through twin resolvers that both renderers call: `resources/js/builder/styles.js` and `app/Support/BlockStyles.php`. These two must stay in lockstep; a parity check comparing their output across edge cases is the way to verify that. Adding a style property means: the resolver pair, a row in `STYLE_CONTROLS` (render.js), and a control in the inspector markup.
 

@@ -90,7 +90,61 @@ class ResultsController extends Controller
 
                 // Porcentaje sobre el total de respuestas, no de selecciones
                 $stat['data'] = $this->buildDistribution($options, $counts, $stat['total_responses']);
-            } elseif (in_array($kind, ['q_scale', 'q_numeric', 'q_stars'], true)) {
+            } elseif ($kind === 'q_matrix') {
+                // valor = {indiceDeFila: columnaElegida}
+                $cols = $props['options'] ?? [];
+                $rows = $props['rows'] ?? [];
+                $counts = [];
+
+                foreach ($questionAnswers as $answer) {
+                    $decoded = json_decode($answer['value'], true);
+
+                    if (! is_array($decoded)) {
+                        continue;
+                    }
+
+                    foreach ($decoded as $rowIndex => $col) {
+                        $label = ($rows[$rowIndex] ?? "Fila {$rowIndex}").': '.$col;
+                        $counts[$label] = ($counts[$label] ?? 0) + 1;
+                    }
+                }
+
+                $labels = [];
+                foreach ($rows as $row) {
+                    foreach ($cols as $col) {
+                        $labels[] = $row.': '.$col;
+                    }
+                }
+
+                $stat['data'] = $this->buildDistribution($labels, $counts, $stat['total_responses']);
+            } elseif ($kind === 'q_ranking') {
+                // valor = {indiceDeOpcion: posicion}. Se agrega por conteo de
+                // Borda: la primera posicion suma n puntos, la ultima 1.
+                $options = $props['options'] ?? [];
+                $total = count($options);
+                $points = [];
+
+                foreach ($questionAnswers as $answer) {
+                    $decoded = json_decode($answer['value'], true);
+
+                    if (! is_array($decoded)) {
+                        continue;
+                    }
+
+                    foreach ($decoded as $optIndex => $position) {
+                        $label = $options[$optIndex] ?? "Opción {$optIndex}";
+                        $points[$label] = ($points[$label] ?? 0) + max(0, $total - (int) $position + 1);
+                    }
+                }
+
+                $maxPoints = $points ? max($points) : 0;
+
+                $stat['data'] = array_map(fn ($label) => [
+                    'label' => $label,
+                    'count' => $points[$label] ?? 0,
+                    'percentage' => $maxPoints > 0 ? round((($points[$label] ?? 0) / $maxPoints) * 100, 1) : 0,
+                ], $options);
+            } elseif (in_array($kind, ['q_scale', 'q_numeric', 'q_stars', 'q_nps'], true)) {
                 [$min, $max] = $this->scaleRange($kind, $props);
 
                 $counts = [];
@@ -202,6 +256,7 @@ class ResultsController extends Controller
         return match ($kind) {
             'q_stars' => [1, (int) ($props['stars'] ?? 5)],
             'q_numeric' => [(int) ($props['min'] ?? 1), (int) ($props['max'] ?? 10)],
+            'q_nps' => [0, 10],
             default => [(int) ($props['min'] ?? 1), (int) ($props['max'] ?? 5)],
         };
     }

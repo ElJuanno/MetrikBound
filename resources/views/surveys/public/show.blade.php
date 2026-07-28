@@ -675,6 +675,134 @@
                             </svg>
                         </div>
 
+                    @elseif($kind === 'q_textarea')
+                        <label style="display:block;font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
+                            {{ $html }} @if($required)<span style="color:#b42318">*</span>@endif
+                        </label>
+                        <textarea name="{{ $inputName }}" class="q-input" rows="{{ (int)($props['rows'] ?? 4) }}"
+                                  placeholder="{{ $props['placeholder'] ?? 'Escribí tu respuesta' }}"
+                                  style="resize:vertical;" {{ $required ? 'required' : '' }}></textarea>
+
+                    @elseif($kind === 'q_email' || $kind === 'q_phone')
+                        <label style="display:block;font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
+                            {{ $html }} @if($required)<span style="color:#b42318">*</span>@endif
+                        </label>
+                        <input type="{{ $kind === 'q_email' ? 'email' : 'tel' }}" name="{{ $inputName }}" class="q-input"
+                               placeholder="{{ $props['placeholder'] ?? ($kind === 'q_email' ? 'nombre@correo.com' : '+54 11 1234 5678') }}"
+                               {{ $required ? 'required' : '' }}>
+
+                    @elseif($kind === 'q_nps')
+                        <label style="display:block;font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
+                            {{ $html }} @if($required)<span style="color:#b42318">*</span>@endif
+                        </label>
+                        <div style="display:flex;gap:4px;margin-top:8px;">
+                            @for($n = 0; $n <= 10; $n++)
+                                <label class="scale-label" style="flex:1;min-width:0;">
+                                    <input type="radio" name="{{ $inputName }}" value="{{ $n }}" style="display:none;" {{ $required ? 'required' : '' }}>
+                                    <span>{{ $n }}</span>
+                                </label>
+                            @endfor
+                        </div>
+                        <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:#767e88;">
+                            <span>{{ $props['labelLow'] ?? 'Nada probable' }}</span>
+                            <span>{{ $props['labelHigh'] ?? 'Muy probable' }}</span>
+                        </div>
+
+                    @elseif($kind === 'q_matrix')
+                        @php
+                            $cols = $props['options'] ?? [];
+                            $matrixRows = $props['rows'] ?? [];
+                        @endphp
+                        <label style="display:block;font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
+                            {{ $html }} @if($required)<span style="color:#b42318">*</span>@endif
+                        </label>
+                        <table style="width:100%;border-collapse:collapse;">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    @foreach($cols as $col)
+                                        <th style="padding:6px 4px;font-size:11px;font-weight:600;color:#5b636d;text-align:center;">{{ $col }}</th>
+                                    @endforeach
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($matrixRows as $rowIndex => $rowLabel)
+                                    <tr>
+                                        <td style="padding:8px 8px 8px 0;font-size:{{ $fontSize }}px;">{{ $rowLabel }}</td>
+                                        @foreach($cols as $col)
+                                            <td style="text-align:center;padding:8px 4px;">
+                                                {{-- una respuesta por fila: el nombre lleva el indice de fila --}}
+                                                <input type="radio" name="{{ $inputName }}[{{ $rowIndex }}]" value="{{ $col }}"
+                                                       {{ $required ? 'required' : '' }}>
+                                            </td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+
+                    @elseif($kind === 'q_ranking')
+                        <label style="display:block;font-weight:600;font-size:{{ $fontSize * 1.15 }}px;margin-bottom:10px;color:{{ $color }};">
+                            {{ $html }} @if($required)<span style="color:#b42318">*</span>@endif
+                        </label>
+                        <div style="display:flex;flex-direction:column;gap:8px;">
+                            @foreach(($props['options'] ?? []) as $optIndex => $opt)
+                                <div style="display:flex;align-items:center;gap:10px;border:1px solid #e3e6e9;border-radius:8px;padding:8px 10px;">
+                                    <select name="{{ $inputName }}[{{ $optIndex }}]" class="q-select" style="width:64px;padding:6px 8px;">
+                                        @for($pos = 1; $pos <= count($props['options'] ?? []); $pos++)
+                                            <option value="{{ $pos }}" {{ $pos === $optIndex + 1 ? 'selected' : '' }}>{{ $pos }}</option>
+                                        @endfor
+                                    </select>
+                                    <span style="font-size:{{ $fontSize }}px;">{{ $opt }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+
+                    @elseif($kind === 'list')
+                        @php $numbered = ($props['listVariant'] ?? $node['variant'] ?? '') === 'number'; @endphp
+                        <div style="display:flex;flex-direction:column;gap:7px;">
+                            @foreach(($props['options'] ?? []) as $i => $item)
+                                <div style="display:flex;align-items:flex-start;gap:10px;">
+                                    @if($numbered)
+                                        <span style="font-size:{{ $fontSize }}px;font-weight:600;color:{{ $props['markerColor'] ?? '#2f6feb' }};min-width:18px;">{{ $i + 1 }}.</span>
+                                    @else
+                                        <span style="width:6px;height:6px;border-radius:50%;background:{{ $props['markerColor'] ?? '#2f6feb' }};margin-top:{{ round($fontSize * 0.45) }}px;flex-shrink:0;"></span>
+                                    @endif
+                                    <span style="font-size:{{ $fontSize }}px;color:{{ $color }};line-height:1.55;">{{ $item }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+
+                    @elseif($kind === 'table')
+                        @php $cols = $props['options'] ?? []; $tableRows = $props['rows'] ?? []; @endphp
+                        <table style="width:100%;border-collapse:collapse;font-size:{{ $fontSize }}px;color:{{ $color }};">
+                            <thead>
+                                <tr>
+                                    @foreach($cols as $col)
+                                        <th style="text-align:left;padding:7px 10px;border:1px solid #cfd4d9;background:#f7f8f9;font-weight:600;">{{ $col }}</th>
+                                    @endforeach
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($tableRows as $row)
+                                    <tr>
+                                        @foreach($cols as $ci => $col)
+                                            <td style="padding:7px 10px;border:1px solid #cfd4d9;">{{ $row[$ci] ?? '' }}</td>
+                                        @endforeach
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+
+                    @elseif($kind === 'kpi')
+                        <div style="font-size:{{ round($fontSize * 2.6) }}px;font-weight:600;line-height:1.05;color:{{ $props['kpiColor'] ?? '#14171a' }};">
+                            {{ $props['kpiValue'] ?? '0' }}
+                        </div>
+                        <div style="margin-top:4px;font-size:{{ $fontSize }}px;color:{{ $color }};">{{ $html }}</div>
+
+                    @elseif($kind === 'spacer')
+                        {{-- separacion vertical: no dibuja nada --}}
+
                     @endif
                 </div>
             @endforeach
