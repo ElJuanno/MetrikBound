@@ -1769,9 +1769,6 @@
   window.__SURVEY_ID__ = @json($survey->id);
   window.__BUILDER_STATE__ = @json($builderState);
   window.__AUTOSAVE_URL__ = @json(route('builder.autosave', ['survey' => $survey->id]));
-  window.__BLOCK_CREATE_URL__ = @json(route('builder.blocks.store', ['survey' => $survey->id]));
-  window.__BLOCK_UPDATE_URL_TEMPLATE__ = @json(url('/builder/'.$survey->id.'/blocks/__BLOCK_ID__'));
-  window.__BLOCK_DELETE_URL_TEMPLATE__ = @json(url('/builder/'.$survey->id.'/blocks/__BLOCK_ID__'));
   window.__BUILDER_TEMPLATES_URL__ = @json(route('builder.templates'));
   window.__CSRF__ = @json(csrf_token());
 

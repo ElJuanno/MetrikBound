@@ -480,7 +480,7 @@ export const BLOCK_DEFAULTS = {
       visualStyle: 'modern',
     },
   },
-    q_select: {
+  q_select: {
     kind: 'q_select',
     variant: null,
     w: 360,

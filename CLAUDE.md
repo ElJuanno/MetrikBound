@@ -68,20 +68,20 @@ Custom artisan command: `php artisan surveys:generate-tokens` backfills `share_t
 
 `BuilderController::edit()` still reconstructs state from the projection when `builder_state.blocks` is empty, which only happens for surveys predating the JSON blob.
 
-### Answers are keyed by block index, not question ID
+### Answers are keyed by the block's stable id
 
-`answers.question_id` is written as `null`. The public form names inputs `answers[<index into builder_state.blocks>]` (`surveys/public/show.blade.php`) and `PublicSurveyController::submit()` inserts one `Answer` row per answered question block, storing that index in `answers.block_index`.
+`answers.question_id` is always `null`. The public form names inputs `answers[<index into builder_state.blocks>]`, but on submit `PublicSurveyController` stores the block's **stable `id`** in `answers.block_id` alongside the index.
 
-`ResultsController::groupAnswersByBlock()` maps answers back to blocks by `block_index`, falling back to **ordinal position among question blocks** for legacy rows written before that column existed. The ordinal fallback is only approximate: it drifts as soon as a respondent skipped an optional question, since skipped questions produce no row. New code must always write `block_index`.
+`ResultsController::groupAnswersByBlock()` resolves in three tiers: `block_id` first, then `block_index`, then ordinal position among question blocks. Only the first survives reordering — the other two are legacy fallbacks. **New code must write `block_id`.**
 
-Reordering or deleting a question block in an already-answered survey still re-points historical answers, because the index is positional. Preserve block order when editing these code paths.
+A backfill migration converted existing `block_index` values into `block_id`, so reordering a question no longer re-points historical answers.
 
 ### Builder frontend (`resources/js/builder/`)
 
 Vanilla ES modules, no framework. The builder is its own Vite entry (`resources/js/builder.js`), loaded only by `layouts/builder.blade.php`; `app.js` is Alpine + bootstrap and is what public pages get. Don't import builder modules from `app.js` — that puts the whole editor on the respondent's page.
 
 - `config.js` — `BLOCK_DEFAULTS` keyed by block *kind*, plus fonts, sizes, page presets, `DEFAULT_PAGE_STATE`. **Every block type starts here.**
-- `blocks.js` — `createBlockModel(kind, x, y)` clones defaults into a runtime block (`id` local, `dbId`/`questionId`/`optionIds` filled after the server round-trip).
+- `blocks.js` — `createBlockModel(kind, x, y)` clones defaults into a runtime block. `id` is generated once and is what answers reference — never regenerate it for an existing block.
 - `store.js` — plain mutable singleton `BuilderStore`, plus `migrateBuilderState()` (v1→v2) and `exportStateSnapshot()` used by autosave.
 - `render.js` — DOM rendering per kind, canvas rendering, and the inspector/properties panel bindings.
 - `main.js` — drag/drop, selection, resize, snapping + alignment guides, zoom, keyboard shortcuts, autosave. Exposes `window.builderAutosave`, `window.builderPersistBlock`, `window.renderCanvas` etc. because `edit.blade.php` inline scripts call them.
@@ -92,9 +92,7 @@ Vanilla ES modules, no framework. The builder is its own Vite entry (`resources/
 
 **Undo/redo**: history lives in `store.js`. Call `pushHistory(label)` *before* mutating; same-label pushes within 600ms coalesce into one step. For continuous gestures, push on first actual movement, not on mousedown, or a plain click adds a no-op step.
 
-The Blade view `resources/views/builder/edit.blade.php` (~2400 lines) holds the whole builder chrome, the tool palette (`.tool[data-type=...]`), and inline styles/scripts. It bootstraps the JS via globals: `window.__BUILDER_STATE__`, `__AUTOSAVE_URL__`, `__BLOCK_CREATE_URL__`, `__BLOCK_UPDATE_URL_TEMPLATE__` / `__BLOCK_DELETE_URL_TEMPLATE__` (with a `__BLOCK_ID__` placeholder), `__CSRF__`.
-
-`resources/views/builder/builder.js` is a dead pre-refactor prototype — not loaded by Vite.
+The Blade view `resources/views/builder/edit.blade.php` (~1900 lines) holds the whole builder chrome, the tool palette (`.tool[data-type=...]`), and inline styles/scripts. It bootstraps the JS via globals: `window.__BUILDER_STATE__`, `__AUTOSAVE_URL__`, `__BUILDER_TEMPLATES_URL__`, `__CSRF__`.
 
 ### Rendering happens three times
 
