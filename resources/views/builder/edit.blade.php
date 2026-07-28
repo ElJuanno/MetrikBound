@@ -561,7 +561,8 @@
     position:absolute;
     left:80px;
     top:120px;
-    min-width:220px;
+    min-width:96px;
+    min-height:40px;
     border-radius:8px;
     border:1px solid transparent;
     background:transparent;
@@ -614,6 +615,7 @@
     border-color: #6366f1;
     box-shadow: 0 0 0 1px rgba(99,102,241,.20);
     background: rgba(99,102,241,.02);
+    z-index:10000 !important;
   }
 
   .block.dragging{
@@ -621,6 +623,19 @@
     opacity: 0.95;
     cursor: grabbing;
     background: rgba(255,255,255,.95);
+    z-index:10001 !important;
+    transition:none;
+  }
+
+  .blockContent{
+    position:relative;
+    width:100%;
+    transform-origin:top left;
+    transition:transform .08s ease;
+  }
+
+  .blockContent > *{
+    max-width:100%;
   }
 
   /* Vista limpia - sin bloques visuales */

@@ -145,6 +145,24 @@ export function applyAlpha(el, alpha) {
   el.style.opacity = (a / 100).toFixed(2);
 }
 
+function applyContentScale(el, block) {
+  const content = el.querySelector('.blockContent');
+  if (!content) return;
+
+  const baseW = Number(block.props?.fitBaseW || block.w || el.offsetWidth || 1);
+  const baseH = Number(block.props?.fitBaseH || block.h || el.offsetHeight || 1);
+  const currentW = Number(block.w || el.offsetWidth || baseW);
+  const currentH = Number(block.h || el.offsetHeight || baseH);
+
+  const widthScale = baseW > 0 ? currentW / baseW : 1;
+  const heightScale = block.h && baseH > 0 ? currentH / baseH : 1;
+  const scale = Math.max(0.35, Math.min(1, widthScale, heightScale));
+
+  content.style.transform = `scale(${scale})`;
+  content.style.width = scale < 1 ? `${100 / scale}%` : '100%';
+  content.style.height = scale < 1 && block.h ? `${100 / scale}%` : '';
+}
+
 export function applyOptionsColor(el, hex) {
   if (!hex) {
     el.style.removeProperty('--optColor');
@@ -726,14 +744,10 @@ export function renderBlockElement(block) {
   el.style.top = `${block.y}px`;
   el.style.width = `${block.w}px`;
 
-  // Bloques que necesitan altura fija
   const fixedHeightKinds = ['shape_rect', 'shape_triangle', 'shape_diagonal', 'header_band', 'footer_band', 'field_signature'];
-  const autoHeightKinds = ['q_radio', 'q_check', 'q_select'];
   
   if (fixedHeightKinds.includes(block.kind)) {
     el.style.height = `${block.h || 200}px`;
-  } else if (autoHeightKinds.includes(block.kind)) {
-    el.style.height = 'auto';
   } else {
     el.style.height = block.h ? `${block.h}px` : 'auto';
   }
@@ -761,7 +775,12 @@ export function renderBlockElement(block) {
       <div class="rotateHandle" title="Rotar"></div>
     `;
   } else {
-    el.innerHTML = `${buildBlockInnerHtml(block)}<div class="resizer" title="Redimensionar"></div>`;
+    el.innerHTML = `
+      <div class="blockContent">
+        ${buildBlockInnerHtml(block)}
+      </div>
+      <div class="resizer" title="Redimensionar"></div>
+    `;
   }
 
   if (block.locked) {
@@ -785,6 +804,7 @@ export function renderBlockElement(block) {
   applyFont(el, block.props.font || 'system');
   applyFontSize(el, block);
   applyAlpha(el, block.props.alpha ?? 100);
+  applyContentScale(el, block);
   toggleRequiredUI(el, block);
 
   if (block.kind === 'q_radio' || block.kind === 'q_check') {
@@ -879,7 +899,12 @@ export function rebuildBlock(id) {
     `;
   } else {
     // Reconstruir innerHTML preservando el elemento
-    el.innerHTML = `${buildBlockInnerHtml(block)}<div class="resizer" title="Redimensionar"></div>`;
+    el.innerHTML = `
+      <div class="blockContent">
+        ${buildBlockInnerHtml(block)}
+      </div>
+      <div class="resizer" title="Redimensionar"></div>
+    `;
   }
 
   // Re-aplicar todos los estilos
@@ -889,14 +914,10 @@ export function rebuildBlock(id) {
   el.style.zIndex = String(block.z || 1);
   el.style.textAlign = block.props.align || 'left';
 
-  // Bloques que necesitan altura fija
   const fixedHeightKinds = ['shape_rect', 'shape_triangle', 'shape_diagonal', 'header_band', 'footer_band', 'field_signature'];
-  const autoHeightKinds = ['q_radio', 'q_check', 'q_select'];
   
   if (fixedHeightKinds.includes(block.kind)) {
     el.style.height = `${block.h || 200}px`;
-  } else if (autoHeightKinds.includes(block.kind)) {
-    el.style.height = 'auto';
   } else {
     el.style.height = block.h ? `${block.h}px` : 'auto';
   }
@@ -916,6 +937,7 @@ export function rebuildBlock(id) {
   applyFont(el, block.props.font || 'system');
   applyFontSize(el, block);
   applyAlpha(el, block.props.alpha ?? 100);
+  applyContentScale(el, block);
   toggleRequiredUI(el, block);
 
   if (block.kind === 'q_radio' || block.kind === 'q_check') {
@@ -945,14 +967,10 @@ function _patchBlockEl(el, block) {
   el.style.zIndex = String(block.z || 1);
   el.style.textAlign = block.props.align || 'left';
 
-  // Bloques que necesitan altura fija
   const fixedHeightKinds = ['shape_rect', 'shape_triangle', 'shape_diagonal', 'header_band', 'footer_band', 'field_signature'];
-  const autoHeightKinds = ['q_radio', 'q_check', 'q_select'];
   
   if (fixedHeightKinds.includes(block.kind)) {
     el.style.height = `${block.h || 200}px`;
-  } else if (autoHeightKinds.includes(block.kind)) {
-    el.style.height = 'auto';
   } else {
     el.style.height = block.h ? `${block.h}px` : 'auto';
   }
@@ -972,6 +990,7 @@ function _patchBlockEl(el, block) {
   applyFont(el, block.props.font || 'system');
   applyFontSize(el, block);
   applyAlpha(el, block.props.alpha ?? 100);
+  applyContentScale(el, block);
   toggleRequiredUI(el, block);
 
   if (block.kind === 'q_radio' || block.kind === 'q_check') {

@@ -465,6 +465,26 @@ function bindBlockInteractions() {
   let rafId = null;
   let currentX = 0;
   let currentY = 0;
+  let startFitBaseW = 0;
+  let startFitBaseH = 0;
+
+  function setInteractionLock(locked) {
+    document.body.style.userSelect = locked ? 'none' : '';
+    document.body.style.cursor = locked ? (mode === 'resize' ? 'nwse-resize' : 'grabbing') : '';
+  }
+
+  function applyLiveContentScale(blockEl, width, height) {
+    const content = blockEl?.querySelector('.blockContent');
+    if (!content) return;
+
+    const widthScale = startFitBaseW > 0 ? width / startFitBaseW : 1;
+    const heightScale = height && startFitBaseH > 0 ? height / startFitBaseH : 1;
+    const scale = Math.max(0.35, Math.min(1, widthScale, heightScale));
+
+    content.style.transform = `scale(${scale})`;
+    content.style.width = scale < 1 ? `${100 / scale}%` : '100%';
+    content.style.height = scale < 1 && height ? `${100 / scale}%` : '';
+  }
 
   function onMove(e) {
     if (!activeId || !mode) return;
@@ -505,12 +525,20 @@ function bindBlockInteractions() {
       }
 
       if (mode === 'resize') {
-        const newW = Math.max(220, startWidth + dx);
-        const newH = block.kind === 'divider' ? null : Math.max(70, startHeight + dy);
+        const newW = Math.max(96, startWidth + dx);
+        const newH = block.kind === 'divider' ? null : Math.max(40, startHeight + dy);
 
-        updateBlock(activeId, { w: newW, h: newH });
+        updateBlock(activeId, {
+          w: newW,
+          h: newH,
+          props: {
+            fitBaseW: startFitBaseW,
+            fitBaseH: startFitBaseH,
+          },
+        });
         blockEl.style.width = `${newW}px`;
         blockEl.style.height = newH ? `${newH}px` : 'auto';
+        applyLiveContentScale(blockEl, newW, newH);
       }
     });
   }
@@ -523,7 +551,7 @@ function bindBlockInteractions() {
 
     if (activeId) {
       const blockEl = dom.paper.querySelector(`.block[data-id="${activeId}"]`);
-      if (blockEl && mode === 'move') {
+      if (blockEl) {
         blockEl.classList.remove('dragging');
       }
       
@@ -533,6 +561,7 @@ function bindBlockInteractions() {
 
     activeId = null;
     mode = null;
+    setInteractionLock(false);
     document.removeEventListener('mousemove', onMove);
     document.removeEventListener('mouseup', onUp);
   }
@@ -562,9 +591,13 @@ function bindBlockInteractions() {
       startY = e.clientY;
       startWidth = block.w || blockEl.offsetWidth;
       startHeight = block.h || blockEl.offsetHeight;
+      startFitBaseW = block.props?.fitBaseW || startWidth;
+      startFitBaseH = block.props?.fitBaseH || startHeight;
 
       setSelectedId(id);
       selectBlockById(id);
+      blockEl.classList.add('dragging');
+      setInteractionLock(true);
 
       document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);
@@ -639,6 +672,8 @@ function bindBlockInteractions() {
 
     setSelectedId(id);
     selectBlockById(id);
+    blockEl.classList.add('dragging');
+    setInteractionLock(true);
 
     document.addEventListener('mousemove', onMove);
     document.addEventListener('mouseup', onUp);
