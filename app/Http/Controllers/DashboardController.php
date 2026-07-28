@@ -2,32 +2,33 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Survey;
 use App\Models\Response;
-use Illuminate\Http\Request;
+use App\Models\Survey;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        $user = auth()->user();
+        $userId = auth()->id();
 
-        $surveysCount = Survey::where('user_id', $user->id)->count();
+        // Una sola pasada en lugar de tres COUNT independientes
+        $counts = Survey::where('user_id', $userId)
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) as published")
+            ->selectRaw("SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) as draft")
+            ->first();
 
-        $publishedCount = Survey::where('user_id', $user->id)
-            ->where('status', 'published')
-            ->count();
+        $surveysCount = (int) ($counts->total ?? 0);
+        $publishedCount = (int) ($counts->published ?? 0);
+        $draftCount = (int) ($counts->draft ?? 0);
 
-        $draftCount = Survey::where('user_id', $user->id)
-            ->where('status', 'draft')
-            ->count();
-
-        $responsesCount = Response::whereHas('survey', function ($query) use ($user) {
-            $query->where('user_id', $user->id);
-        })->count();
+        $responsesCount = Response::whereIn(
+            'survey_id',
+            Survey::where('user_id', $userId)->select('id')
+        )->count();
 
         $recentSurveys = Survey::withCount('responses')
-            ->where('user_id', $user->id)
+            ->where('user_id', $userId)
             ->latest()
             ->take(5)
             ->get();

@@ -14,6 +14,9 @@ class Response extends Model
     protected $fillable = [
         'survey_id',
         'user_id',
+        'anonymous_token',
+        'ip_hash',
+        'user_agent',
         'completed_at',
         'meta_json',
     ];

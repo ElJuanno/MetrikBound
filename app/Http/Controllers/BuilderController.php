@@ -2,251 +2,277 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use App\Models\Survey;
-use App\Models\SurveyBlock;
 use App\Models\Question;
 use App\Models\QuestionOption;
+use App\Models\Survey;
+use App\Models\SurveyBlock;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BuilderController extends Controller
 {
-public function edit(Survey $survey)
-{
-    // Generar token si no existe
-    if (empty($survey->share_token)) {
-        $survey->share_token = \Illuminate\Support\Str::uuid()->toString();
-        $survey->save();
+    /**
+     * El builder solo puede leer o modificar encuestas propias. Sin esto
+     * cualquier usuario autenticado podia editar la encuesta de otro
+     * simplemente cambiando el id de la URL.
+     */
+    private function authorizeSurvey(Survey $survey): void
+    {
+        abort_unless((int) $survey->user_id === (int) auth()->id(), 403);
     }
 
-    // Priorizar builder_state si existe y tiene bloques
-    $savedState = is_array($survey->builder_state) 
-        ? $survey->builder_state 
-        : json_decode($survey->builder_state ?? '{}', true);
+    private function authorizeBlock(Survey $survey, SurveyBlock $block): void
+    {
+        $this->authorizeSurvey($survey);
 
-    if (!empty($savedState['blocks'])) {
-        // Usar el estado guardado directamente
+        abort_unless((int) $block->survey_id === (int) $survey->id, 404);
+    }
+
+    public function edit(Survey $survey)
+    {
+        $this->authorizeSurvey($survey);
+
+        // Generar token si no existe
+        if (empty($survey->share_token)) {
+            $survey->share_token = \Illuminate\Support\Str::uuid()->toString();
+            $survey->save();
+        }
+
+        // Priorizar builder_state si existe y tiene bloques
+        $savedState = is_array($survey->builder_state)
+            ? $survey->builder_state
+            : json_decode($survey->builder_state ?? '{}', true);
+
+        if (! empty($savedState['blocks'])) {
+            // Usar el estado guardado directamente
+            $builderState = [
+                'v' => $savedState['v'] ?? 2,
+                'page' => $savedState['page'] ?? null,
+                'blocks' => $savedState['blocks'],
+            ];
+
+            return view('builder.edit', compact('survey', 'builderState'));
+        }
+
+        // Si no hay builder_state, cargar desde bloques individuales
+        $survey->load([
+            'blocks.question.options',
+        ]);
+
+        $blocks = $survey->blocks
+            ->sortBy('position')
+            ->map(function ($block) {
+                $props = $block->props_json ?? [];
+
+                $kind = $this->mapDbTypeToBuilderKind(
+                    $block->type,
+                    $block->question?->type
+                );
+
+                // Priorizar el texto guardado en props_json
+                $html = $props['text']
+                    ?? $props['label']
+                    ?? $props['html']
+                    ?? $block->question?->title
+                    ?? $this->getDefaultText($kind);
+
+                $options = $props['options']
+                    ?? ($block->question
+                        ? $block->question->options->pluck('label')->values()->all()
+                        : null);
+
+                return [
+                    'id' => 'db_'.$block->id,
+                    'dbId' => $block->id,
+                    'questionId' => $block->question_id,
+                    'optionIds' => $block->question
+                        ? $block->question->options->pluck('id')->values()->all()
+                        : [],
+                    'kind' => $kind,
+                    'variant' => null,
+                    'x' => (int) ($block->x ?? 80),
+                    'y' => (int) ($block->y ?? 120),
+                    'w' => (int) ($block->width ?? 360),
+                    'h' => $block->height ? (int) $block->height : null,
+                    'locked' => false,
+                    'z' => (int) ($block->position ?? 1),
+                    'props' => [
+                        'html' => $html,
+                        'align' => $props['textAlign'] ?? $props['align'] ?? 'left',
+                        'required' => (bool) ($props['required'] ?? $block->question?->is_required ?? false),
+                        'options' => $options,
+                        'font' => $props['font'] ?? 'system',
+                        'fontSize' => (int) ($props['fontSize'] ?? 14),
+                        'color' => $props['color'] ?? '',
+                        'bg' => $props['backgroundColor'] ?? $props['bg'] ?? '',
+                        'alpha' => (int) ($props['alpha'] ?? 100),
+                        'optColor' => $props['optionColor'] ?? $props['optColor'] ?? '',
+                        'img' => $props['src'] ?? $props['img'] ?? null,
+                        'min' => (int) ($props['min'] ?? 1),
+                        'max' => (int) ($props['max'] ?? ($kind === 'q_numeric' ? 10 : 5)),
+                        'stars' => (int) ($props['stars'] ?? 5),
+                    ],
+                ];
+            })
+            ->values()
+            ->all();
+
         $builderState = [
-            'v' => $savedState['v'] ?? 2,
-            'page' => $savedState['page'] ?? null,
-            'blocks' => $savedState['blocks'],
+            'v' => 2,
+            'page' => null,
+            'blocks' => $blocks,
         ];
 
         return view('builder.edit', compact('survey', 'builderState'));
     }
 
-    // Si no hay builder_state, cargar desde bloques individuales
-    $survey->load([
-        'blocks.question.options',
-    ]);
-
-    $blocks = $survey->blocks
-        ->sortBy('position')
-        ->map(function ($block) {
-            $props = $block->props_json ?? [];
-
-            $kind = $this->mapDbTypeToBuilderKind(
-                $block->type,
-                $block->question?->type
-            );
-
-            // Priorizar el texto guardado en props_json
-            $html = $props['text'] 
-                ?? $props['label']
-                ?? $props['html']
-                ?? $block->question?->title
-                ?? $this->getDefaultText($kind);
-
-            $options = $props['options']
-                ?? ($block->question
-                    ? $block->question->options->pluck('label')->values()->all()
-                    : null);
-
-            return [
-                'id' => 'db_' . $block->id,
-                'dbId' => $block->id,
-                'questionId' => $block->question_id,
-                'optionIds' => $block->question
-                    ? $block->question->options->pluck('id')->values()->all()
-                    : [],
-                'kind' => $kind,
-                'variant' => null,
-                'x' => (int) ($block->x ?? 80),
-                'y' => (int) ($block->y ?? 120),
-                'w' => (int) ($block->width ?? 360),
-                'h' => $block->height ? (int) $block->height : null,
-                'locked' => false,
-                'z' => (int) ($block->position ?? 1),
-                'props' => [
-                    'html' => $html,
-                    'align' => $props['textAlign'] ?? $props['align'] ?? 'left',
-                    'required' => (bool) ($props['required'] ?? $block->question?->is_required ?? false),
-                    'options' => $options,
-                    'font' => $props['font'] ?? 'system',
-                    'fontSize' => (int) ($props['fontSize'] ?? 14),
-                    'color' => $props['color'] ?? '',
-                    'bg' => $props['backgroundColor'] ?? $props['bg'] ?? '',
-                    'alpha' => (int) ($props['alpha'] ?? 100),
-                    'optColor' => $props['optionColor'] ?? $props['optColor'] ?? '',
-                    'img' => $props['src'] ?? $props['img'] ?? null,
-                    'min' => (int) ($props['min'] ?? 1),
-                    'max' => (int) ($props['max'] ?? ($kind === 'q_numeric' ? 10 : 5)),
-                    'stars' => (int) ($props['stars'] ?? 5),
-                ],
-            ];
-        })
-        ->values()
-        ->all();
-
-    $builderState = [
-        'v' => 2,
-        'page' => null,
-        'blocks' => $blocks,
-    ];
-
-    return view('builder.edit', compact('survey', 'builderState'));
-}
-
-private function getDefaultText($kind): string
-{
-    return match ($kind) {
-        'title' => 'Título',
-        'text' => 'Texto',
-        'q_text' => 'Pregunta',
-        'q_radio' => 'Pregunta de opción múltiple',
-        'q_check' => 'Pregunta de checkbox',
-        'q_select' => 'Pregunta de selección',
-        'q_scale' => 'Escala 1-5',
-        'q_date' => 'Fecha',
-        'q_yesno' => '¿Estás de acuerdo?',
-        'q_stars' => 'Califica tu experiencia',
-        'q_numeric' => 'Del 1 al 10',
-        default => 'Bloque',
-    };
-}
-private function mapDbTypeToBuilderKind(?string $blockType, ?string $questionType = null): string
-{
-    return match ($questionType ?: $blockType) {
-        'title' => 'title',
-        'paragraph' => 'text',
-        'divider' => 'divider',
-        'image' => 'img',
-        'text' => 'q_text',
-        'radio' => 'q_radio',
-        'checkbox' => 'q_check',
-        'select' => 'q_select',
-        'scale' => 'q_scale',
-        'date' => 'q_date',
-        default => 'text',
-    };
-}
-public function updateBlock(Request $request, Survey $survey, SurveyBlock $block)
-{
-    if ((int) $block->survey_id !== (int) $survey->id) {
-        abort(404);
+    private function getDefaultText($kind): string
+    {
+        return match ($kind) {
+            'title' => 'Título',
+            'text' => 'Texto',
+            'q_text' => 'Pregunta',
+            'q_radio' => 'Pregunta de opción múltiple',
+            'q_check' => 'Pregunta de checkbox',
+            'q_select' => 'Pregunta de selección',
+            'q_scale' => 'Escala 1-5',
+            'q_date' => 'Fecha',
+            'q_yesno' => '¿Estás de acuerdo?',
+            'q_stars' => 'Califica tu experiencia',
+            'q_numeric' => 'Del 1 al 10',
+            default => 'Bloque',
+        };
     }
 
-    $data = $request->validate([
-        'type' => ['required', 'string'],
-        'x' => ['required', 'integer'],
-        'y' => ['required', 'integer'],
-        'width' => ['nullable', 'integer'],
-        'height' => ['nullable', 'integer'],
-        'content' => ['nullable', 'string'],
-        'required' => ['nullable', 'boolean'],
-        'options' => ['nullable', 'array'],
-        'options.*' => ['nullable', 'string'],
-        'props_json' => ['nullable', 'array'],
-    ]);
+    private function mapDbTypeToBuilderKind(?string $blockType, ?string $questionType = null): string
+    {
+        return match ($questionType ?: $blockType) {
+            'title' => 'title',
+            'paragraph' => 'text',
+            'divider' => 'divider',
+            'image' => 'img',
+            'text' => 'q_text',
+            'radio' => 'q_radio',
+            'checkbox' => 'q_check',
+            'select' => 'q_select',
+            'scale' => 'q_scale',
+            'date' => 'q_date',
+            default => 'text',
+        };
+    }
 
-    return DB::transaction(function () use ($data, $block) {
-        $mapped = $this->mapBuilderType($data['type']);
+    public function updateBlock(Request $request, Survey $survey, SurveyBlock $block)
+    {
+        $this->authorizeBlock($survey, $block);
 
-        $block->update([
-            'type' => $mapped['block_type'],
-            'x' => $data['x'],
-            'y' => $data['y'],
-            'width' => $data['width'] ?? 360,
-            'height' => $data['height'] ?? null,
-            'props_json' => $data['props_json'] ?? $this->defaultBlockProps($data['type'], $data),
+        $data = $request->validate([
+            'type' => ['required', 'string'],
+            'x' => ['required', 'integer'],
+            'y' => ['required', 'integer'],
+            'width' => ['nullable', 'integer'],
+            'height' => ['nullable', 'integer'],
+            'content' => ['nullable', 'string'],
+            'required' => ['nullable', 'boolean'],
+            'options' => ['nullable', 'array'],
+            'options.*' => ['nullable', 'string'],
+            'props_json' => ['nullable', 'array'],
         ]);
 
-        if ($block->question && $mapped['block_kind'] === 'question') {
-            $block->question->update([
-                'type' => $mapped['question_type'],
-                'title' => !empty($data['content']) ? $data['content'] : $this->defaultQuestionLabel($data['type']),
-                'is_required' => (bool) ($data['required'] ?? false),
-                'position' => $block->position,
-                'config_json' => $this->defaultQuestionConfig($data['type'], $data),
-                'validation_json' => [],
+        return DB::transaction(function () use ($data, $block) {
+            $mapped = $this->mapBuilderType($data['type']);
+
+            $block->update([
+                'type' => $mapped['block_type'],
+                'x' => $data['x'],
+                'y' => $data['y'],
+                'width' => $data['width'] ?? 360,
+                'height' => $data['height'] ?? null,
+                'props_json' => $data['props_json'] ?? $this->defaultBlockProps($data['type'], $data),
             ]);
 
-            if (in_array($data['type'], ['q_radio', 'q_check', 'q_select'], true)) {
-                $block->question->options()->delete();
+            if ($block->question && $mapped['block_kind'] === 'question') {
+                $block->question->update([
+                    'type' => $mapped['question_type'],
+                    'title' => ! empty($data['content']) ? $data['content'] : $this->defaultQuestionLabel($data['type']),
+                    'is_required' => (bool) ($data['required'] ?? false),
+                    'position' => $block->position,
+                    'config_json' => $this->defaultQuestionConfig($data['type'], $data),
+                    'validation_json' => [],
+                ]);
 
-                $options = $data['options'] ?? $this->defaultOptionsForType($data['type']);
+                if (in_array($data['type'], ['q_radio', 'q_check', 'q_select'], true)) {
+                    $block->question->options()->delete();
 
-                foreach ($options as $index => $optionLabel) {
-                    $optionLabel = trim((string) $optionLabel);
+                    $options = $data['options'] ?? $this->defaultOptionsForType($data['type']);
 
-                    if ($optionLabel === '') {
-                        continue;
+                    foreach ($options as $index => $optionLabel) {
+                        $optionLabel = trim((string) $optionLabel);
+
+                        if ($optionLabel === '') {
+                            continue;
+                        }
+
+                        QuestionOption::create([
+                            'question_id' => $block->question->id,
+                            'label' => $optionLabel,
+                            'value' => $optionLabel,
+                            'position' => $index + 1,
+                        ]);
                     }
-
-                    QuestionOption::create([
-                        'question_id' => $block->question->id,
-                        'label' => $optionLabel,
-                        'value' => $optionLabel,
-                        'position' => $index + 1,
-                    ]);
                 }
             }
-        }
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Bloque actualizado correctamente.',
+            ]);
+        });
+    }
+
+    public function deleteBlock(Survey $survey, SurveyBlock $block)
+    {
+        $this->authorizeBlock($survey, $block);
+
+        DB::transaction(function () use ($block) {
+            if ($block->question) {
+                $block->question->options()->delete();
+                $block->question->delete();
+            }
+
+            $block->delete();
+        });
 
         return response()->json([
             'ok' => true,
-            'message' => 'Bloque actualizado correctamente.',
+            'message' => 'Bloque eliminado correctamente.',
         ]);
-    });
-}
-
-public function deleteBlock(Survey $survey, SurveyBlock $block)
-{
-    if ((int) $block->survey_id !== (int) $survey->id) {
-        abort(404);
     }
 
-    DB::transaction(function () use ($block) {
-        if ($block->question) {
-            $block->question->options()->delete();
-            $block->question->delete();
-        }
-
-        $block->delete();
-    });
-
-    return response()->json([
-        'ok' => true,
-        'message' => 'Bloque eliminado correctamente.',
-    ]);
-}
     public function autosave(Request $request, Survey $survey)
     {
+        $this->authorizeSurvey($survey);
+
+        // 'required': una peticion malformada no debe vaciar la encuesta
         $data = $request->validate([
-            'builder_state' => ['nullable', 'array'],
+            'builder_state' => ['required', 'array'],
+            'builder_state.blocks' => ['present', 'array'],
         ]);
 
-        $survey->builder_state = $data['builder_state'] ?? [];
+        $survey->builder_state = $data['builder_state'];
+        $survey->last_saved_at = now();
         $survey->save();
 
         return response()->json([
             'ok' => true,
             'message' => 'Guardado automático correcto.',
+            'saved_at' => $survey->last_saved_at->format('H:i'),
         ]);
     }
 
     public function storeBlock(Request $request, Survey $survey)
     {
+        $this->authorizeSurvey($survey);
+
         $data = $request->validate([
             'type' => ['required', 'string'],
             'x' => ['required', 'integer'],
@@ -285,7 +311,7 @@ public function deleteBlock(Survey $survey, SurveyBlock $block)
                     'section_id' => null,
                     'block_kind' => 'question',
                     'type' => $mapped['question_type'],
-                    'title' => !empty($data['content']) ? $data['content'] : $this->defaultQuestionLabel($data['type']),
+                    'title' => ! empty($data['content']) ? $data['content'] : $this->defaultQuestionLabel($data['type']),
                     'description' => null,
                     'is_required' => (bool) ($data['required'] ?? false),
                     'position' => $nextPosition,

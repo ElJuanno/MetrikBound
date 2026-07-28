@@ -14,7 +14,12 @@ class Answer extends Model
     protected $fillable = [
         'response_id',
         'question_id',
+        'block_index',
         'value',
+    ];
+
+    protected $casts = [
+        'block_index' => 'integer',
     ];
 
     public function response()

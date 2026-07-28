@@ -52,6 +52,7 @@ class Survey extends Model
     {
         $this->share_token = Str::uuid()->toString();
         $this->save();
+
         return $this->share_token;
     }
 

@@ -34,7 +34,5 @@ export function createBlockModel(kind, x = 80, y = 120) {
     props: deepClone(model.props || {}),
   };
 
-  console.log('🔧 createBlockModel:', kind, newBlock);
-  
   return newBlock;
 }
