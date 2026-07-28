@@ -223,6 +223,12 @@ function getPaperDropPosition(clientX, clientY, blockEl = null) {
 // Distancia en px a la que un borde se "pega" a otro.
 const SNAP_TOLERANCE = 6;
 
+// Miniaturas de la paleta
+const THUMB_HEIGHT = 104;
+const THUMB_PADDING = 8;
+const THUMB_MIN_SCALE = 0.3;
+const THUMB_TARGET_SCALE = 0.55;
+
 function clearSnapGuides() {
   dom.paper?.querySelectorAll('.snapGuide').forEach((g) => g.remove());
 }
@@ -517,6 +523,7 @@ function buildToolThumb(entry) {
 
   // Es una miniatura: sin interacción, sin controles de bloque
   node.style.position = 'static';
+  // El ancho de render se fija despues, cuando se conoce el de la tarjeta
   node.style.width = `${model.w || 360}px`;
   node.style.height = model.h ? `${model.h}px` : 'auto';
   node.style.pointerEvents = 'none';
@@ -529,14 +536,45 @@ function buildToolThumb(entry) {
   stage.appendChild(node);
   thumb.appendChild(stage);
 
-  // La escala definitiva depende del alto real, que solo se sabe ya en el DOM
-  requestAnimationFrame(() => {
-    const w = node.offsetWidth || 1;
-    const h = node.offsetHeight || 1;
-    const scale = Math.min(thumb.clientWidth / w, 96 / h, 1);
+  // La escala depende del ancho real de la tarjeta, que no se conoce hasta que
+  // el panel tiene layout. Medir una sola vez en un rAF daba 0 en las pestanas
+  // todavia ocultas y la miniatura quedaba en scale(0), es decir invisible.
+  // Con ResizeObserver se recalcula en cuanto la tarjeta tiene ancho de verdad.
+  const ajustar = () => {
+    const disponible = thumb.clientWidth - THUMB_PADDING * 2;
+    const alto = THUMB_HEIGHT - THUMB_PADDING * 2;
+
+    if (disponible <= 0) return false;
+
+    // Se renderiza mas angosto en vez de encoger un bloque ancho: asi el texto
+    // envuelve y llena la miniatura. Escalar 360px a 121 dejaba los parrafos
+    // en 5px de alto, tecnicamente visibles pero ilegibles.
+    const anchoRender = Math.max(160, Math.min(model.w || 360, disponible / THUMB_TARGET_SCALE));
+    node.style.width = `${Math.round(anchoRender)}px`;
+
+    const w = node.offsetWidth || anchoRender;
+    const h = node.offsetHeight || model.h || 80;
+
+    // Piso de escala: por debajo de esto el bloque se vuelve ilegible. Los
+    // bloques muy anchos (document_note mide 700px) se recortan a la derecha
+    // en vez de encogerse hasta desaparecer.
+    const scale = Math.max(THUMB_MIN_SCALE, Math.min(disponible / w, alto / h, 1));
+
     stage.style.transform = `scale(${scale})`;
+    stage.style.width = `${w * scale}px`;
     stage.style.height = `${h * scale}px`;
-  });
+
+    return true;
+  };
+
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(() => {
+      if (ajustar()) observer.disconnect();
+    });
+    observer.observe(thumb);
+  }
+
+  requestAnimationFrame(ajustar);
 
   return thumb;
 }

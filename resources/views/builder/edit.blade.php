@@ -48,7 +48,7 @@
   .builderApp{
     height:calc(100vh - 78px);
     display:grid;
-    grid-template-columns: 78px 290px 1fr 330px;
+    grid-template-columns: 92px 290px 1fr 330px;
     gap:0;
     overflow:hidden;
     background:rgba(47,111,235,.07);
@@ -133,7 +133,8 @@
   }
 
   .railLabel{
-    font-size:12px;
+    font-size:10.5px;
+    width:100%;
     font-weight:600;
     letter-spacing:.1px;
     color:var(--muted);
@@ -197,7 +198,9 @@
   }
 
   .toolThumbStage{
-    transform-origin:center center;
+    /* top left: con origen centrado, fijar el alto escalado descolocaba el contenido */
+    transform-origin:top left;
+    overflow:hidden;
     pointer-events:none;
     display:flex;
     align-items:center;
@@ -1335,7 +1338,7 @@
 
   @media (max-width: 1360px){
     .builderApp{
-      grid-template-columns: 78px 290px 1fr;
+      grid-template-columns: 92px 290px 1fr;
     }
     .rightPanel{
       display:none;
@@ -1344,7 +1347,7 @@
 
   @media (max-width: 980px){
     .builderApp{
-      grid-template-columns: 78px 1fr;
+      grid-template-columns: 92px 1fr;
     }
     .leftPanel{
       display:none;
