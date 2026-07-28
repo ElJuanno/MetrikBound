@@ -17,6 +17,12 @@
         'q_numeric' => 'Numero',
         'q_stars' => 'Estrellas',
         'q_date' => 'Fecha',
+        'q_textarea' => 'Texto largo',
+        'q_email' => 'Correo',
+        'q_phone' => 'Telefono',
+        'q_nps' => 'NPS 0-10',
+        'q_matrix' => 'Matriz',
+        'q_ranking' => 'Ranking',
     ];
 @endphp
 
@@ -122,8 +128,10 @@
                 @php
                     $typeLabel = $questionTypes[$stat['kind']] ?? $stat['kind'];
                     $topOption = collect($stat['data'] ?? [])->sortByDesc('count')->first();
-                    $isChoice = in_array($stat['kind'], ['q_radio', 'q_check', 'q_select', 'q_yesno'], true);
-                    $isNumber = in_array($stat['kind'], ['q_scale', 'q_numeric', 'q_stars'], true);
+                    // Los tipos que producen barras label/count/percentage van
+                    // por isChoice; los que ademas tienen promedio, por isNumber.
+                    $isChoice = in_array($stat['kind'], ['q_radio', 'q_check', 'q_select', 'q_yesno', 'q_matrix', 'q_ranking'], true);
+                    $isNumber = in_array($stat['kind'], ['q_scale', 'q_numeric', 'q_stars', 'q_nps'], true);
                 @endphp
 
                 <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -186,6 +194,11 @@
                                 </div>
                             </div>
                         @else
+                            @if($stat['truncated'] ?? false)
+                                <p class="mb-3 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                                    Se muestran las primeras {{ count($stat['data']) }} de {{ $stat['total_responses'] }} respuestas.
+                                </p>
+                            @endif
                             <div class="grid gap-3">
                                 @forelse($stat['data'] as $answer)
                                     <article class="rounded-lg border border-slate-200 bg-slate-50 p-4">
