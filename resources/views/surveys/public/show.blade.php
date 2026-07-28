@@ -6,6 +6,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $survey->title }} — MetrikBound</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    {{-- Mismas fuentes que el builder para que la encuesta se vea igual --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="{{ \App\Support\BuilderFonts::googleFontsUrl() }}" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; }
 
@@ -315,6 +320,7 @@
                     $fontSize = $props['fontSize'] ?? 14;
                     $align = $props['align'] ?? 'left';
                     $color = $props['color'] ?? '#0f172a';
+                    $fontFamily = \App\Support\BuilderFonts::cssStack($props['font'] ?? null);
                 @endphp
 
                 @php
@@ -342,6 +348,7 @@
                     padding:16px;
                     @endif
                     overflow:visible;
+                    font-family: {{ $fontFamily }};
                 ">
                     @if($kind === 'title')
                         <div style="

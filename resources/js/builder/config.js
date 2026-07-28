@@ -1,28 +1,16 @@
 export const SNAP = 8;
 export const SAVE_DEBOUNCE = 650;
 
-export const FONT_LIST = [
+// El catalogo real vive en config/builder.php y lo inyecta el layout del
+// builder. Esta lista solo es el respaldo si la vista no lo expuso.
+const FALLBACK_FONTS = [
   { k: 'system', n: 'Sistema', css: 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial' },
-  { k: 'inter', n: 'Inter', css: 'Inter, ui-sans-serif, system-ui' },
-  { k: 'poppins', n: 'Poppins', css: 'Poppins, ui-sans-serif' },
-  { k: 'montserrat', n: 'Montserrat', css: 'Montserrat, ui-sans-serif' },
-  { k: 'roboto', n: 'Roboto', css: 'Roboto, ui-sans-serif' },
-  { k: 'opensans', n: 'Open Sans', css: '"Open Sans", ui-sans-serif' },
-  { k: 'lato', n: 'Lato', css: 'Lato, ui-sans-serif' },
-  { k: 'nunito', n: 'Nunito', css: 'Nunito, ui-sans-serif' },
-  { k: 'raleway', n: 'Raleway', css: 'Raleway, ui-sans-serif' },
-  { k: 'worksans', n: 'Work Sans', css: '"Work Sans", ui-sans-serif' },
-  { k: 'dmsans', n: 'DM Sans', css: '"DM Sans", ui-sans-serif' },
-  { k: 'manrope', n: 'Manrope', css: 'Manrope, ui-sans-serif' },
-  { k: 'sourcesans', n: 'Source Sans 3', css: '"Source Sans 3", ui-sans-serif' },
-  { k: 'mulish', n: 'Mulish', css: 'Mulish, ui-sans-serif' },
-  { k: 'rubik', n: 'Rubik', css: 'Rubik, ui-sans-serif' },
-  { k: 'merriweather', n: 'Merriweather', css: 'Merriweather, ui-serif, Georgia' },
-  { k: 'playfair', n: 'Playfair Display', css: '"Playfair Display", ui-serif, Georgia' },
-  { k: 'ptserif', n: 'PT Serif', css: '"PT Serif", ui-serif, Georgia' },
-  { k: 'jetbrains', n: 'JetBrains Mono', css: '"JetBrains Mono", ui-monospace' },
-  { k: 'firacode', n: 'Fira Code', css: '"Fira Code", ui-monospace' },
 ];
+
+export const FONT_LIST =
+  Array.isArray(window.__BUILDER_FONTS__) && window.__BUILDER_FONTS__.length
+    ? window.__BUILDER_FONTS__
+    : FALLBACK_FONTS;
 
 export const SIZE_LIST = [6,7,8,9,10,11,12,14,16,18,20,22,24,26,28,32,36,40,44,48,54,60,66,72];
 

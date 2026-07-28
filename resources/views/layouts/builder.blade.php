@@ -8,11 +8,14 @@
   <title>@yield('title', config('app.name').' — Builder')</title>
   <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
 
-  @vite(['resources/css/app.css', 'resources/js/app.js'])
-
+  {{-- Fuentes: catalogo unico en config/builder.php.
+       El script va antes de @vite: config.js lee __BUILDER_FONTS__ al evaluarse. --}}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=Montserrat:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&family=Open+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Raleway:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ \App\Support\BuilderFonts::googleFontsUrl() }}" rel="stylesheet">
+  <script>window.__BUILDER_FONTS__ = @json(\App\Support\BuilderFonts::forJavascript());</script>
+
+  @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/builder.js'])
 
   <style>
     :root{
