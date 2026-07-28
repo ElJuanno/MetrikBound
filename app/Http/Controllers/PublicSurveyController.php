@@ -107,6 +107,8 @@ class PublicSurveyController extends Controller
                 $rows[] = [
                     'response_id' => $response->id,
                     'question_id' => null,
+                    // id estable del bloque; block_index queda por compatibilidad
+                    'block_id' => $block['id'] ?? null,
                     'block_index' => $blockIndex,
                     'value' => $value,
                     'created_at' => $now,

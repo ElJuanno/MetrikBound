@@ -14,6 +14,7 @@ class Answer extends Model
     protected $fillable = [
         'response_id',
         'question_id',
+        'block_id',
         'block_index',
         'value',
     ];

@@ -36,17 +36,24 @@ class ResultsController extends Controller
 
         $blocks = $builderState['blocks'] ?? [];
 
-        // Indices de los bloques que son preguntas, en orden
+        // Indices de los bloques que son preguntas, en orden, y su id estable
         $questionBlockIndexes = [];
+        $indexByBlockId = [];
 
         foreach ($blocks as $blockIndex => $block) {
-            if (str_starts_with($block['kind'] ?? '', 'q_')) {
-                $questionBlockIndexes[] = $blockIndex;
+            if (! str_starts_with($block['kind'] ?? '', 'q_')) {
+                continue;
+            }
+
+            $questionBlockIndexes[] = $blockIndex;
+
+            if (! empty($block['id'])) {
+                $indexByBlockId[$block['id']] = $blockIndex;
             }
         }
 
         // Agrupar las respuestas por indice de bloque una sola vez
-        $answersByBlock = $this->groupAnswersByBlock($responses, $questionBlockIndexes);
+        $answersByBlock = $this->groupAnswersByBlock($responses, $questionBlockIndexes, $indexByBlockId);
 
         $questions = collect($blocks)
             ->filter(fn ($block) => str_starts_with($block['kind'] ?? '', 'q_'))
@@ -182,11 +189,13 @@ class ResultsController extends Controller
     /**
      * Relaciona cada respuesta con su bloque de pregunta.
      *
-     * Las respuestas nuevas guardan block_index. Las anteriores a esa columna
-     * solo pueden mapearse por posicion ordinal, que es lo que hacia el codigo
-     * original; se mantiene como respaldo para no perder el historico.
+     * Tres niveles, del mas confiable al menos:
+     *   1. block_id  - id estable del bloque; sobrevive a reordenar y borrar.
+     *   2. block_index - posicional: se rompe si se reordenan preguntas.
+     *   3. ordinal   - respuestas viejas sin ninguna de las dos columnas; solo
+     *      aproximado, porque una pregunta salteada no genera fila.
      */
-    private function groupAnswersByBlock($responses, array $questionBlockIndexes): array
+    private function groupAnswersByBlock($responses, array $questionBlockIndexes, array $indexByBlockId): array
     {
         $grouped = [];
 
@@ -194,7 +203,11 @@ class ResultsController extends Controller
             $ordinal = 0;
 
             foreach ($response->answers as $answer) {
-                if ($answer->block_index !== null) {
+                $blockIndex = null;
+
+                if ($answer->block_id !== null && isset($indexByBlockId[$answer->block_id])) {
+                    $blockIndex = $indexByBlockId[$answer->block_id];
+                } elseif ($answer->block_index !== null) {
                     $blockIndex = $answer->block_index;
                 } else {
                     $blockIndex = $questionBlockIndexes[$ordinal] ?? null;
