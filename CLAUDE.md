@@ -102,7 +102,7 @@ Vanilla ES modules, no framework. The builder is its own Vite entry (`resources/
 
 **Undo/redo**: history lives in `store.js`. Call `pushHistory(label)` *before* mutating; same-label pushes within 600ms coalesce into one step. For continuous gestures, push on first actual movement, not on mousedown, or a plain click adds a no-op step.
 
-The Blade view `resources/views/builder/edit.blade.php` (~1900 lines) holds the whole builder chrome, the tool palette (`.tool[data-type=...]`), and inline styles/scripts. It bootstraps the JS via globals: `window.__BUILDER_STATE__`, `__AUTOSAVE_URL__`, `__BUILDER_TEMPLATES_URL__`, `__CSRF__`.
+The Blade view `resources/views/builder/edit.blade.php` holds the builder chrome and inline scripts. **Its CSS lives in `resources/css/builder.css`** together with the layout's — one file, loaded after `app.css` because its tokens override Tailwind's. Don't put `<style>` back in the views. It bootstraps the JS via globals: `window.__BUILDER_STATE__`, `__AUTOSAVE_URL__`, `__BUILDER_TEMPLATES_URL__`, `__CSRF__`.
 
 ### Rendering happens three times
 

@@ -8,6 +8,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/builder.js',
+                'resources/css/builder.css',
             ],
             refresh: true,
         }),
