@@ -30,10 +30,18 @@ class AnswerValidator
     {
         $errores = [];
 
+        // Una pregunta escondida por una condicion no puede exigirse: si no,
+        // su 'required' bloquearia el envio para siempre.
+        $respuestasPorId = ConditionEvaluator::respuestasPorBlockId($blocks, $answers);
+
         foreach ($blocks as $index => $block) {
             $kind = $block['kind'] ?? '';
 
             if (! str_starts_with($kind, 'q_')) {
+                continue;
+            }
+
+            if (! ConditionEvaluator::evaluate($block['props']['condition'] ?? null, $respuestasPorId)) {
                 continue;
             }
 

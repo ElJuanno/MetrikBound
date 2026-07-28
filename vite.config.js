@@ -9,6 +9,7 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/builder.js',
                 'resources/css/builder.css',
+                'resources/js/survey.js',
             ],
             refresh: true,
         }),

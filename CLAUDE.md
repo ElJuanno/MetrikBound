@@ -97,10 +97,13 @@ Vanilla ES modules, no framework. The builder is its own Vite entry (`resources/
 - `main.js` — drag/drop, selection, resize, snapping + alignment guides, zoom, keyboard shortcuts, autosave. Exposes `window.builderAutosave`, `window.builderPersistBlock`, `window.renderCanvas` etc. because `edit.blade.php` inline scripts call them.
 - `styles.js` — style resolver, twin of `App\Support\BlockStyles`.
 - `align.js` — pure align/distribute maths. Takes blocks, returns only the ones that move, touches neither store nor DOM.
+- `conditions.js` — condition evaluator, twin of `App\Support\ConditionEvaluator`. A block's `props.condition` (`{blockId, operator, value}`) decides whether it shows. There are no sections in this product, so branching is show/hide, not jump-to-section.
 - `resize.js` — pure 8-handle resize maths (`resizeBox(handle, start, dx, dy, opts)`). Same idea: the arithmetic is testable without a browser.
 - `templates.js` — one local canvas template plus the server catalog, fetched lazily from `GET /builder/templates` when the Plantillas tab is opened.
 
 **Zoom**: the canvas is scaled with a CSS transform, so `getBoundingClientRect()` returns scaled values. Any new pointer maths must route deltas through `toPaperUnits()` — the model stores unscaled paper coordinates.
+
+**Conditional logic runs in three places and must agree**: `conditions.js` in the editor, `resources/js/survey.js` live on the public page, and `ConditionEvaluator` server-side. The server one is not decoration — it is what stops a hidden `required` question from blocking submission forever, and what keeps answers to hidden questions out of the database. `tests/fixtures/conditions.json` is asserted by both languages.
 
 **Selection is a list.** `store.selectedIds` is the real selection; `selectedId` is the last one touched and exists because the inspector edits one block at a time. Anything acting on "the selection" must read `getSelectedBlocks()`, not `getSelectedBlock()`.
 

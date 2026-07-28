@@ -1,0 +1,278 @@
+[
+  {
+    "condicion": null,
+    "respuestas": {},
+    "visible": true,
+    "caso": "sin condicion"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "desconocido",
+      "value": "x"
+    },
+    "respuestas": {
+      "q1": "a"
+    },
+    "visible": true,
+    "caso": "operador desconocido no esconde"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "answered"
+    },
+    "respuestas": {
+      "q1": "algo"
+    },
+    "visible": true,
+    "caso": "answered con valor"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "answered"
+    },
+    "respuestas": {
+      "q1": ""
+    },
+    "visible": false,
+    "caso": "answered vacio"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "answered"
+    },
+    "respuestas": {},
+    "visible": false,
+    "caso": "answered sin clave"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "answered"
+    },
+    "respuestas": {
+      "q1": []
+    },
+    "visible": false,
+    "caso": "answered lista vacia"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "empty"
+    },
+    "respuestas": {
+      "q1": ""
+    },
+    "visible": true,
+    "caso": "empty con vacio"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "empty"
+    },
+    "respuestas": {
+      "q1": "algo"
+    },
+    "visible": false,
+    "caso": "empty con valor"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "equals",
+      "value": "Si"
+    },
+    "respuestas": {
+      "q1": "Si"
+    },
+    "visible": true,
+    "caso": "equals exacto"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "equals",
+      "value": "Si"
+    },
+    "respuestas": {
+      "q1": "No"
+    },
+    "visible": false,
+    "caso": "equals distinto"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "equals",
+      "value": "Si"
+    },
+    "respuestas": {},
+    "visible": false,
+    "caso": "equals sin responder"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "equals",
+      "value": "B"
+    },
+    "respuestas": {
+      "q1": [
+        "A",
+        "B"
+      ]
+    },
+    "visible": true,
+    "caso": "equals dentro de lista"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "equals",
+      "value": "C"
+    },
+    "respuestas": {
+      "q1": [
+        "A",
+        "B"
+      ]
+    },
+    "visible": false,
+    "caso": "equals fuera de lista"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "equals",
+      "value": "B"
+    },
+    "respuestas": {
+      "q1": "[\"A\",\"B\"]"
+    },
+    "visible": true,
+    "caso": "equals sobre json de casillas"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "not_equals",
+      "value": "Si"
+    },
+    "respuestas": {
+      "q1": "No"
+    },
+    "visible": true,
+    "caso": "not_equals distinto"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "not_equals",
+      "value": "Si"
+    },
+    "respuestas": {
+      "q1": "Si"
+    },
+    "visible": false,
+    "caso": "not_equals igual"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "not_equals",
+      "value": "Si"
+    },
+    "respuestas": {},
+    "visible": true,
+    "caso": "not_equals sin responder se muestra"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "contains",
+      "value": "cal"
+    },
+    "respuestas": {
+      "q1": "Calidad"
+    },
+    "visible": true,
+    "caso": "contains sin distinguir mayusculas"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "contains",
+      "value": "zzz"
+    },
+    "respuestas": {
+      "q1": "Calidad"
+    },
+    "visible": false,
+    "caso": "contains sin coincidencia"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "greater",
+      "value": "5"
+    },
+    "respuestas": {
+      "q1": "8"
+    },
+    "visible": true,
+    "caso": "greater"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "greater",
+      "value": "5"
+    },
+    "respuestas": {
+      "q1": "5"
+    },
+    "visible": false,
+    "caso": "greater no incluye el limite"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "less",
+      "value": "5"
+    },
+    "respuestas": {
+      "q1": "2"
+    },
+    "visible": true,
+    "caso": "less"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "less",
+      "value": "5"
+    },
+    "respuestas": {
+      "q1": ""
+    },
+    "visible": false,
+    "caso": "less sin responder"
+  },
+  {
+    "condicion": {
+      "blockId": "q1",
+      "operator": "greater",
+      "value": "0"
+    },
+    "respuestas": {
+      "q1": "0"
+    },
+    "visible": false,
+    "caso": "cero no es mayor que cero"
+  }
+]

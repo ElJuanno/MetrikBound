@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Support\BlockStyles;
+use App\Support\ConditionEvaluator;
 use App\Support\PageStyles;
 use PHPUnit\Framework\TestCase;
 
@@ -41,6 +42,23 @@ class ResolverParityTest extends TestCase
                 "Caso {$i}: BlockStyles difiere de la fixture. Si el cambio es a "
                 .'proposito, actualizar tests/fixtures/block-styles.json y revisar '
                 .'resources/js/builder/styles.js.'
+            );
+        }
+    }
+
+    public function test_conditions_match_the_shared_fixture(): void
+    {
+        $casos = $this->fixture('conditions.json');
+
+        $this->assertGreaterThan(15, count($casos));
+
+        foreach ($casos as $caso) {
+            $this->assertSame(
+                $caso['visible'],
+                ConditionEvaluator::evaluate($caso['condicion'], $caso['respuestas']),
+                "Caso «{$caso['caso']}»: ConditionEvaluator difiere de la fixture. "
+                .'Si el cambio es a proposito, actualizar tests/fixtures/conditions.json '
+                .'y revisar resources/js/builder/conditions.js.'
             );
         }
     }

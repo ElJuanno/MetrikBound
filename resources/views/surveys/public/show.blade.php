@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $survey->title }} — MetrikBound</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/survey.js'])
 
     {{-- Mismas fuentes que el builder para que la encuesta se vea igual --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -296,6 +296,9 @@
 
         .s-block.s-flush { padding: 0; }
 
+        /* Bloque escondido por una condicion */
+        .s-block.is-hidden { display: none !important; }
+
         /* Error de validacion bajo la pregunta */
         .q-error {
             margin: 8px 0 0;
@@ -478,6 +481,11 @@
                     $decorativo = str_starts_with($kind, 'shape_');
                 @endphp
                 <div class="s-block{{ $noPadding ? ' s-flush' : '' }}{{ $decorativo ? ' s-decor' : '' }}"
+                     data-block-id="{{ $node['id'] ?? '' }}"
+                     @if(!empty($props['condition']))
+                        data-condition="{{ json_encode($props['condition']) }}"
+                     @endif
+                     @if(str_starts_with($kind, 'q_'))data-question="{{ $originalIndex }}"@endif
                      style="
                     --x: {{ $x }}px;
                     --y: {{ $y }}px;
@@ -1087,5 +1095,6 @@ document.querySelectorAll('.rank-list').forEach((list) => {
     });
 });
 </script>
+
 </body>
 </html>

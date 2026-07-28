@@ -6,6 +6,7 @@ use App\Models\Answer;
 use App\Models\Response;
 use App\Models\Survey;
 use App\Support\AnswerValidator;
+use App\Support\ConditionEvaluator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -76,7 +77,11 @@ class PublicSurveyController extends Controller
             return back()->withErrors($errores)->withInput();
         }
 
-        DB::transaction(function () use ($survey, $request, $answersInput, $blocks, $ipHash) {
+        // Lo escondido no se guarda: si alguien responde y luego cambia la
+        // condicion, esas respuestas ya no corresponden a lo que vio.
+        $respuestasPorId = ConditionEvaluator::respuestasPorBlockId($blocks, $answersInput);
+
+        DB::transaction(function () use ($survey, $request, $answersInput, $blocks, $ipHash, $respuestasPorId) {
             $meta = [];
 
             if (auth()->check()) {
@@ -104,6 +109,10 @@ class PublicSurveyController extends Controller
                 }
 
                 if (! array_key_exists($blockIndex, $answersInput)) {
+                    continue;
+                }
+
+                if (! ConditionEvaluator::evaluate($block['props']['condition'] ?? null, $respuestasPorId)) {
                     continue;
                 }
 
