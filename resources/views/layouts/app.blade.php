@@ -4,7 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'MetrikBound')</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-metrikbound.svg') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo-metrikbound.svg') }}">
+    <meta name="theme-color" content="#2f6feb">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen text-slate-950 antialiased">
@@ -12,7 +14,7 @@
         <aside class="fixed inset-y-0 left-0 z-50 hidden w-[280px] border-r border-slate-200 bg-white lg:flex lg:flex-col">
             <div class="border-b border-slate-100 px-6 py-5">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-3">
-                    <img src="{{ asset('images/Logos.png') }}" alt="MetrikBound" class="w-40">
+                    <x-logo nombre class="w-40" />
                 </a>
             </div>
 
@@ -59,7 +61,7 @@
                 <div class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10">
                     <div class="flex min-w-0 items-center gap-3">
                         <a href="{{ route('dashboard') }}" class="lg:hidden">
-                            <img src="{{ asset('images/Logos.png') }}" alt="MetrikBound" class="w-32">
+                            <x-logo nombre class="w-32" />
                         </a>
                         <div class="hidden min-w-0 lg:block">
                             <p class="truncate text-sm font-semibold text-slate-950">@yield('title', 'Panel')</p>

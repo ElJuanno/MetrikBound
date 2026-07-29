@@ -11,7 +11,7 @@
     <main class="flex min-h-screen items-center justify-center px-4 py-10">
         <div class="w-full max-w-md">
             <a href="{{ route('welcome') }}" class="mb-8 flex justify-center">
-                <img src="{{ asset('images/Logos.png') }}" alt="MetrikBound" class="w-44">
+                <x-logo nombre class="w-44" />
             </a>
 
             <div class="card p-6 sm:p-8">

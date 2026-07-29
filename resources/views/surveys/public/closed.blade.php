@@ -4,14 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $survey->title }} — MetrikBound</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-metrikbound.svg') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo-metrikbound.svg') }}">
+    <meta name="theme-color" content="#2f6feb">
     @vite(['resources/css/app.css'])
 </head>
 {{-- Sin fondo propio: el body ya toma --surface-muted del sistema. Antes esta
      pagina traia su propio gris, parecido pero no igual al del resto. --}}
 <body class="grid min-h-screen place-items-center p-6 text-slate-950 antialiased">
     <main class="card w-full max-w-md p-8 text-center">
-        <img src="{{ asset('images/Logo.png') }}" alt="MetrikBound" class="mx-auto h-7 w-auto">
+        <x-logo class="mx-auto h-7 w-auto" />
 
         {{-- Un tilde diria "listo, saliste bien". Quien llega tarde no completo
              nada: el simbolo tiene que ser neutro. --}}

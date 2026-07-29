@@ -57,7 +57,7 @@
 
             <div class="divide-y divide-slate-100">
                 @foreach($surveys as $survey)
-                    <a href="{{ route('results.show', $survey) }}" class="group block p-5 transition hover:bg-slate-50 sm:p-6">
+                    <a href="{{ route('results.show', $survey) }}" class="group entra block p-5 transition hover:bg-slate-50 sm:p-6" style="--i: {{ $loop->index }}">
                         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_150px_120px] lg:items-center">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">

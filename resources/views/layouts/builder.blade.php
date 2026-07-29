@@ -6,7 +6,9 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
 
   <title>@yield('title', config('app.name').' — Builder')</title>
-  <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-metrikbound.svg') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo-metrikbound.svg') }}">
+    <meta name="theme-color" content="#2f6feb">
 
   {{-- Fuentes: catalogo unico en config/builder.php.
        El script va antes de @vite: config.js lee __BUILDER_FONTS__ al evaluarse. --}}

@@ -21,7 +21,7 @@
 
         <div class="divide-y divide-slate-100">
             @forelse($surveys as $s)
-                <article class="grid gap-4 px-6 py-5 lg:grid-cols-[minmax(0,1fr)_120px_120px_260px] lg:items-center">
+                <article class="entra grid gap-4 px-6 py-5 transition-colors hover:bg-slate-50 lg:grid-cols-[minmax(0,1fr)_120px_120px_260px] lg:items-center" style="--i: {{ $loop->index }}">
                     <div class="min-w-0">
                         <h2 class="truncate text-base font-semibold text-slate-950">{{ $s->title }}</h2>
                         <p class="mt-1 text-sm text-slate-600">{{ Str::limit($s->description ?: 'Sin descripcion. Agrega contexto en el builder para que sea clara.', 130) }}</p>

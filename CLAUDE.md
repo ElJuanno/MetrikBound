@@ -180,6 +180,16 @@ Grepping for `$kind === '...'` undercounts: some branches use `str_starts_with` 
 
 `SurveyTemplates::estimatedHeight()` is the single height table, and its numbers come from **measuring the rendered blocks in a browser**, not from estimating. The previous values were short by 32–62px each because none of them counted the 16px of padding `.block` puts above and below — which is why the numbered heading used to overlap its own question. `tests/Unit/PlantillasEncajanTest.php` asserts nothing falls off a sheet, nothing overlaps within a page, and the sheet stays A4; it calls the production function rather than keeping a second copy of the table.
 
+### The brand lives in one component
+
+`resources/views/components/logo.blade.php` holds both lockups as **inline SVG**, not `<img>`, so the four selection handles can animate — the mark is a block selected on a canvas, and making the handles pulse in turn says what the product does. It is the only thing in the interface that moves on its own, and it stops under `prefers-reduced-motion` along with `.entra` and `.alza`.
+
+`<x-logo />` sizes by height (`h-7`), `<x-logo nombre />` by width (`w-40`); each leaves the other axis free.
+
+Before this, `images/Logo.png` and `images/logo.png` were referenced by the favicon of **every page** plus the auth screens, the closed-survey page and the builder — and neither file was ever in the repository. A broken favicon breaks nothing visible, so it had been 404ing from the start. `tests/Unit/AssetsExistenTest.php` walks every `asset('…')` in the views and fails when the file is not on disk.
+
+`.page-shell` widens to 1400px at `2xl`. Capped at `max-w-6xl` it left about 240px of dead air per side on a 1920px screen.
+
 ### Two unrelated "template" systems
 
 - `SurveyController::templateCatalog()` (PHP) — 10 server-side survey templates; `POST /surveys/from-template` builds a full `builder_state` from them. Covered by `tests/Feature/TemplateCreationTest.php`, which asserts every catalog entry produces a builder-ready survey.

@@ -63,8 +63,11 @@
 }
 
 @layer components {
+  /* Hasta 1152px de contenido en un portatil, y hasta 1400 en un monitor
+     grande. Con el tope fijo en max-w-6xl, una pantalla de 1920 dejaba 250px
+     de aire muerto a cada lado y el panel se veia vacio. */
   .page-shell {
-    @apply mx-auto w-full max-w-6xl space-y-8;
+    @apply mx-auto w-full max-w-6xl space-y-8 2xl:max-w-[1400px];
   }
 
   .page-kicker {
@@ -180,7 +183,107 @@
   }
 }
 
+@layer components {
+  /* ---------------------------------------------------------------
+     La marca.
+
+     El logo es un bloque seleccionado sobre un lienzo, asi que los
+     tiradores laten por turnos: dice lo que hace el producto sin
+     escribirlo. Es lo unico que se mueve solo en toda la interfaz.
+     --------------------------------------------------------------- */
+
+  .mb-logo {
+    @apply inline-flex items-center;
+  }
+
+  /* La marca sola se dimensiona por alto (h-7, h-12); el bloque con el
+     nombre, por ancho (w-40). Cada uno deja libre el otro eje. */
+  .mb-logo svg {
+    display: block;
+    overflow: visible;
+    height: 100%;
+    width: auto;
+  }
+
+  .mb-logo-nombre {
+    display: inline-block;
+  }
+
+  .mb-logo-nombre svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .mb-logo-tirador,
+  .mb-logo-hoja {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .mb-logo.esAnimado .mb-logo-tirador {
+    animation: mbTirador 3.2s ease-in-out infinite;
+  }
+
+  /* Por turnos y no a la vez: a la vez parece un parpadeo de error */
+  .mb-logo.esAnimado .t2 { animation-delay: .18s; }
+  .mb-logo.esAnimado .t3 { animation-delay: .54s; }
+  .mb-logo.esAnimado .t4 { animation-delay: .36s; }
+
+  @keyframes mbTirador {
+    0%, 62%, 100% { transform: scale(1); }
+    72%           { transform: scale(1.45); }
+    82%           { transform: scale(1); }
+  }
+
+  /* Al pasar el raton, la hoja se asienta como un bloque recien soltado */
+  .mb-logo:hover .mb-logo-hoja {
+    animation: mbHoja .5s cubic-bezier(.34, 1.56, .64, 1);
+  }
+
+  @keyframes mbHoja {
+    0%   { transform: translateY(0) scale(1); }
+    35%  { transform: translateY(-3px) scale(1.04); }
+    100% { transform: translateY(0) scale(1); }
+  }
+}
+
 @layer utilities {
+  /* Entrada escalonada de una lista o rejilla de tarjetas. El retraso lo
+     pone cada elemento con --i, para no escribir una regla por posicion. */
+  .entra {
+    animation: entraArriba .34s cubic-bezier(.22, 1, .36, 1) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+
+  @keyframes entraArriba {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* Levanta la tarjeta bajo el cursor: es la unica sombra que decora, y
+     solo existe mientras el raton esta encima. */
+  .alza {
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+  }
+
+  .alza:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgb(20 23 26 / 0.08);
+    @apply border-slate-200;
+  }
+
+  /* Quien pidio menos movimiento no ve ninguno. Va al final para ganarle
+     a todo lo de arriba. */
+  @media (prefers-reduced-motion: reduce) {
+    .mb-logo.esAnimado .mb-logo-tirador,
+    .mb-logo:hover .mb-logo-hoja,
+    .entra {
+      animation: none !important;
+    }
+
+    .alza:hover { transform: none; }
+  }
+
   .animate-fade-in {
     animation: fadeIn 0.15s ease-out;
   }

@@ -519,7 +519,7 @@
   window.__CSRF__ = @json(csrf_token());
 
   window.addEventListener('DOMContentLoaded', () => {
-    const myLogoUrl = @json(asset('images/logo.png'));
+    const myLogoUrl = @json(asset('images/logo-metrikbound.svg'));
     window.dispatchEvent(new CustomEvent('builder:setLogo', { detail: { dataUrl: myLogoUrl } }));
 
     const propColor = document.getElementById('propColor');

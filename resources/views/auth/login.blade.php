@@ -9,7 +9,7 @@
 <body class="min-h-screen text-slate-950 antialiased">
     <main class="grid min-h-screen xl:grid-cols-[minmax(0,1fr)_560px]">
         <section class="hidden bg-slate-950 p-12 text-white xl:flex xl:flex-col xl:justify-between">
-            <a href="{{ route('welcome') }}"><img src="{{ asset('images/logo.png') }}" alt="MetrikBound" class="h-12 w-auto brightness-0 invert"></a>
+            <a href="{{ route('welcome') }}"><x-logo class="h-12 w-auto brightness-0 invert" /></a>
             <div>
                 <p class="text-sm font-semibold uppercase tracking-wide text-teal-300">Tu espacio de encuestas</p>
                 <h1 class="display-title mt-4 text-white">Vuelve a tus preguntas, respuestas y decisiones.</h1>
@@ -25,7 +25,7 @@
         <section class="flex items-center justify-center px-4 py-10 sm:px-6 lg:py-14">
             <div class="w-full max-w-md">
                 <div class="mb-8 xl:hidden">
-                    <a href="{{ route('welcome') }}"><img src="{{ asset('images/Logos.png') }}" alt="MetrikBound" class="w-40"></a>
+                    <a href="{{ route('welcome') }}"><x-logo nombre class="w-40" /></a>
                 </div>
 
                 <div class="card p-6 sm:p-9">

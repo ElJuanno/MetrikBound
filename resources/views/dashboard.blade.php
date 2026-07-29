@@ -35,7 +35,7 @@
     {{-- Respuestas va aparte y mas grande: es la unica cifra que se mueve
          sola. Las otras tres cambian solo cuando el usuario hace algo. --}}
     <section class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2fr)]">
-        <div class="card flex flex-col justify-between">
+        <div class="card entra flex flex-col justify-between">
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <p class="label-eyebrow">Respuestas</p>
@@ -70,14 +70,14 @@
                 ['Publicadas', $publishedCount, $surveysCount > 0 ? $publishedPercent.'% del total' : null, 'publicada'],
                 ['Borradores', $draftCount, null, 'borrador'],
             ] as [$etiqueta, $valor, $pie, $icono])
-                <div class="card flex flex-col justify-between">
+                <div class="card entra flex flex-col justify-between" style="--i: {{ $loop->index + 1 }}">
                     <div class="flex items-start justify-between gap-3">
                         <p class="label-eyebrow">{{ $etiqueta }}</p>
                         <span class="icon-chip h-8 w-8"><x-icono :nombre="$icono" class="h-4 w-4" /></span>
                     </div>
-                    <div class="mt-4">
-                        <p class="text-3xl font-semibold tabular-nums tracking-[-0.02em] text-slate-950">{{ $valor }}</p>
-                        <p class="mt-1 h-4 text-xs text-slate-500">{{ $pie }}</p>
+                    <div class="mt-5">
+                        <p class="text-4xl font-semibold tabular-nums tracking-[-0.02em] text-slate-950">{{ $valor }}</p>
+                        <p class="mt-1.5 h-4 text-xs text-slate-500">{{ $pie }}</p>
                     </div>
                 </div>
             @endforeach
@@ -86,7 +86,7 @@
 
     {{-- El corte estaba en 2xl (1536px): en un portatil de 1280 el lateral
          caia debajo y dejaba media pantalla vacia. --}}
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
         <section class="card-flush">
             <div class="flex flex-col gap-3 border-b border-slate-100 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <div>

@@ -17,7 +17,7 @@
 
     <div class="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
         @foreach($templates as $id => $template)
-            <article class="flex min-h-[260px] flex-col card p-6">
+            <article class="card alza entra flex min-h-[260px] flex-col p-6" style="--i: {{ $loop->index }}">
                 <div class="flex items-start justify-between gap-3">
                     <div class="flex h-12 w-12 items-center justify-center rounded-lg text-sm font-semibold text-white" style="background: {{ $template['accent'] ?? '#0f766e' }}">
                         {{ $template['icon'] ?? str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}
