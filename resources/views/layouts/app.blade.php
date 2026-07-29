@@ -27,7 +27,7 @@
                 @php
                     $links = [
                         ['route' => 'dashboard', 'active' => 'dashboard', 'label' => 'Panel', 'dot' => 'bg-accent-600'],
-                        ['route' => 'surveys.index', 'active' => 'surveys.*', 'label' => 'Encuestas', 'dot' => 'bg-sky-500'],
+                        ['route' => 'surveys.index', 'active' => 'surveys.*', 'label' => 'Encuestas', 'dot' => 'bg-slate-400'],
                         ['route' => 'templates.index', 'active' => 'templates.*', 'label' => 'Plantillas', 'dot' => 'bg-amber-500'],
                         ['route' => 'results.index', 'active' => 'results.*', 'label' => 'Resultados', 'dot' => 'bg-emerald-500'],
                         ['route' => 'profile.edit', 'active' => 'profile.*', 'label' => 'Cuenta', 'dot' => 'bg-slate-500'],
@@ -35,7 +35,7 @@
                 @endphp
 
                 @foreach($links as $link)
-                    <a href="{{ route($link['route']) }}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition {{ request()->routeIs($link['active']) ? 'bg-slate-950 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950' }}">
+                    <a href="{{ route($link['route']) }}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition {{ request()->routeIs($link['active']) ? 'bg-slate-950 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950' }}">
                         <span class="h-2.5 w-2.5 rounded-full {{ $link['dot'] }}"></span>
                         {{ $link['label'] }}
                     </a>
@@ -59,7 +59,7 @@
 
                     <div class="flex items-center gap-2">
                         @auth
-                            <div class="hidden items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm sm:flex">
+                            <div class="hidden items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 sm:flex">
                                 <div class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
                                     {{ strtoupper(substr(auth()->user()->name ?? auth()->user()->email ?? 'U', 0, 1)) }}
                                 </div>

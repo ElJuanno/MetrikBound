@@ -35,7 +35,7 @@
                     </div>
 
                     <div>
-                        <span class="rounded-full {{ $s->is_public ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-600' }} px-3 py-1 text-xs font-semibold">
+                        <span class="rounded-full {{ $s->is_public ? 'bg-slate-50 text-slate-700' : 'bg-slate-100 text-slate-600' }} px-3 py-1 text-xs font-semibold">
                             {{ $s->is_public ? 'Publica' : 'Privada' }}
                         </span>
                     </div>

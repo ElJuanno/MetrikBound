@@ -14,7 +14,7 @@
                 <img src="{{ asset('images/Logos.png') }}" alt="MetrikBound" class="w-44">
             </a>
 
-            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <div class="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
                 {{ $slot }}
             </div>
         </div>

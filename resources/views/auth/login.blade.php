@@ -15,7 +15,7 @@
                 <h1 class="mt-4 max-w-2xl text-5xl font-bold leading-tight tracking-tight">Vuelve a tus preguntas, respuestas y decisiones.</h1>
                 <div class="mt-8 grid max-w-xl grid-cols-3 gap-3">
                     @foreach(['Crear', 'Publicar', 'Analizar'] as $item)
-                        <div class="rounded-xl border border-white/10 bg-white/5 p-4 text-sm font-semibold">{{ $item }}</div>
+                        <div class="rounded-lg border border-white/10 bg-white/5 p-4 text-sm font-semibold">{{ $item }}</div>
                     @endforeach
                 </div>
             </div>
@@ -28,7 +28,7 @@
                     <a href="{{ route('welcome') }}"><img src="{{ asset('images/Logos.png') }}" alt="MetrikBound" class="w-40"></a>
                 </div>
 
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
+                <div class="rounded-lg border border-slate-200 bg-white p-6 sm:p-9">
                     <div class="page-kicker">Acceso seguro</div>
                     <h1 class="page-title text-3xl sm:text-4xl">Iniciar sesion</h1>
                     <p class="page-subtitle">Entra para crear encuestas, compartir enlaces y revisar respuestas.</p>
@@ -59,11 +59,11 @@
 
                         <div class="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                             <label class="inline-flex items-center gap-2 font-medium text-slate-600">
-                                <input type="checkbox" name="remember" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+                                <input type="checkbox" name="remember" class="rounded border-slate-300 text-slate-600 focus:ring-slate-300">
                                 Recordarme
                             </label>
                             @if (Route::has('password.request'))
-                                <a href="{{ route('password.request') }}" class="font-semibold text-teal-700 hover:text-teal-800">Olvide mi contrasena</a>
+                                <a href="{{ route('password.request') }}" class="font-semibold text-slate-700 hover:text-slate-800">Olvide mi contrasena</a>
                             @endif
                         </div>
 
@@ -74,7 +74,7 @@
 
                     <p class="mt-6 text-center text-sm text-slate-600">
                         No tienes cuenta?
-                        <a href="{{ route('register') }}" class="font-semibold text-teal-700">Crear cuenta</a>
+                        <a href="{{ route('register') }}" class="font-semibold text-slate-700">Crear cuenta</a>
                     </p>
                 </div>
             </div>

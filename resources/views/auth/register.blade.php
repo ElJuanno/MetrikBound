@@ -15,7 +15,7 @@
                 <h1 class="mt-4 max-w-2xl text-5xl font-bold leading-tight tracking-tight">Crea un espacio para preguntar y medir.</h1>
                 <div class="mt-8 grid max-w-xl grid-cols-2 gap-3">
                     @foreach(['Encuestas publicas', 'Registro opcional', 'Resultados claros', 'Plantillas listas'] as $item)
-                        <div class="rounded-xl border border-white/10 bg-white/5 p-4 text-sm font-semibold">{{ $item }}</div>
+                        <div class="rounded-lg border border-white/10 bg-white/5 p-4 text-sm font-semibold">{{ $item }}</div>
                     @endforeach
                 </div>
             </div>
@@ -28,7 +28,7 @@
                     <a href="{{ route('welcome') }}"><img src="{{ asset('images/Logos.png') }}" alt="MetrikBound" class="w-40"></a>
                 </div>
 
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
+                <div class="rounded-lg border border-slate-200 bg-white p-6 sm:p-9">
                     <div class="page-kicker">Registro</div>
                     <h1 class="page-title text-3xl sm:text-4xl">Crear cuenta</h1>
                     <p class="page-subtitle">
@@ -76,7 +76,7 @@
 
                     <p class="mt-6 text-center text-sm text-slate-600">
                         Ya tienes cuenta?
-                        <a href="{{ route('login') }}" class="font-semibold text-teal-700">Iniciar sesion</a>
+                        <a href="{{ route('login') }}" class="font-semibold text-slate-700">Iniciar sesion</a>
                     </p>
                 </div>
             </div>

@@ -10,15 +10,15 @@
     </div>
 
     <div class="grid gap-5">
-        <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section class="rounded-lg border border-slate-200 bg-white p-6">
             @include('profile.partials.update-profile-information-form')
         </section>
 
-        <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section class="rounded-lg border border-slate-200 bg-white p-6">
             @include('profile.partials.update-password-form')
         </section>
 
-        <section class="rounded-xl border border-red-200 bg-white p-6 shadow-sm">
+        <section class="rounded-lg border border-red-200 bg-white p-6">
             @include('profile.partials.delete-user-form')
         </section>
     </div>

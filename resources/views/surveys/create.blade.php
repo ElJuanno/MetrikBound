@@ -9,7 +9,7 @@
             <h1 class="page-title">Dale nombre a la encuesta.</h1>
             <p class="page-subtitle">Primero define el objetivo. Despues abriras el builder para agregar preguntas, diseno y opciones de publicacion.</p>
 
-            <form method="POST" action="{{ route('surveys.store') }}" class="mt-7 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <form method="POST" action="{{ route('surveys.store') }}" class="mt-7 rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
                 @csrf
 
                 <div class="space-y-5">
@@ -29,8 +29,8 @@
                         @enderror
                     </div>
 
-                    <label class="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                        <input type="checkbox" name="is_public" value="1" checked class="mt-1 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+                    <label class="flex gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                        <input type="checkbox" name="is_public" value="1" checked class="mt-1 h-4 w-4 rounded border-slate-300 text-slate-600 focus:ring-slate-300">
                         <span>
                             <span class="block text-sm font-semibold text-slate-900">Preparar para compartir con enlace</span>
                             <span class="mt-1 block text-sm text-slate-600">Podras publicar o ajustar el acceso antes de enviarla.</span>
@@ -45,8 +45,8 @@
             </form>
         </section>
 
-        <aside class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <p class="text-xs font-semibold uppercase tracking-wide text-teal-700">Checklist</p>
+        <aside class="rounded-lg border border-slate-200 bg-white p-6">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-700">Checklist</p>
             <div class="mt-5 space-y-4">
                 @foreach([
                     ['title' => 'Objetivo', 'desc' => 'Que necesitas aprender?'],
@@ -54,7 +54,7 @@
                     ['title' => 'Accion', 'desc' => 'Que haras con los datos?'],
                 ] as $item)
                     <div class="flex gap-3">
-                        <span class="mt-1 h-2.5 w-2.5 rounded-full bg-teal-500"></span>
+                        <span class="mt-1 h-2.5 w-2.5 rounded-full bg-slate-400"></span>
                         <div>
                             <p class="text-sm font-semibold text-slate-950">{{ $item['title'] }}</p>
                             <p class="mt-1 text-sm text-slate-600">{{ $item['desc'] }}</p>

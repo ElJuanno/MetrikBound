@@ -60,7 +60,7 @@
 
             <div class="p-6">
                 @if($recentSurveys->isEmpty())
-                    <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+                    <div class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
                         <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
                             <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5h6M9 9h6M9 13h3M7 3h10a2 2 0 012 2v14l-4-2-4 2-4-2-4 2V5a2 2 0 012-2z"/>
@@ -144,7 +144,7 @@
 </div>
 
 <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl">
+    <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-2xl">
         <div class="flex items-start gap-4">
             <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-600">
                 <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
