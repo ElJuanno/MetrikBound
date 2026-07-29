@@ -30,13 +30,14 @@
             <div class="flex flex-col justify-center">
                 <div class="page-kicker w-fit">
                     <span class="h-2 w-2 rounded-full bg-slate-400"></span>
-                    Plataforma para encuestas
+                    Encuestas con diseño propio
                 </div>
-                <h1 class="mt-5 max-w-4xl text-5xl font-bold tracking-tight text-slate-950 sm:text-6xl">
-                    Pregunta mejor, comparte rapido y entiende las respuestas.
+                <h1 class="mt-5 max-w-3xl text-4xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-5xl">
+                    Una encuesta que no parece un formulario.
                 </h1>
-                <p class="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
-                    MetrikBound te ayuda a crear encuestas, publicarlas con enlace y revisar resultados sin perderte en herramientas genericas.
+                <p class="mt-5 max-w-xl text-base leading-7 text-slate-600">
+                    Acomodá cada bloque donde quieras sobre la hoja, elegí tamaño y márgenes,
+                    y compartí un enlace. Lo que armás es lo que ve quien responde.
                 </p>
                 <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                     <a href="{{ route('register') }}" class="btn-primary">Crear mi primera encuesta</a>
@@ -49,7 +50,7 @@
                     <div class="flex items-center justify-between border-b border-slate-200 pb-3">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Encuesta activa</p>
-                            <p class="mt-1 font-bold text-slate-950">Satisfaccion del cliente</p>
+                            <p class="mt-1 font-semibold text-slate-950">Satisfaccion del cliente</p>
                         </div>
                         <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">Publicada</span>
                     </div>
@@ -58,7 +59,7 @@
                         <p class="text-sm font-semibold text-slate-900">1. Que tan facil fue completar tu compra?</p>
                         <div class="grid grid-cols-5 gap-2">
                             @foreach([1,2,3,4,5] as $score)
-                                <div class="flex h-10 items-center justify-center rounded-lg border {{ $score === 4 ? 'border-slate-300 bg-slate-50 text-slate-700' : 'border-slate-200 bg-white text-slate-500' }} text-sm font-bold">{{ $score }}</div>
+                                <div class="flex h-10 items-center justify-center rounded-lg border {{ $score === 4 ? 'border-slate-300 bg-slate-50 text-slate-700' : 'border-slate-200 bg-white text-slate-500' }} text-sm font-semibold">{{ $score }}</div>
                             @endforeach
                         </div>
                         <p class="pt-3 text-sm font-semibold text-slate-900">2. Que deberiamos mejorar?</p>
@@ -68,15 +69,15 @@
                     <div class="mt-4 grid grid-cols-3 gap-3">
                         <div class="rounded-lg bg-white p-3">
                             <p class="text-xs text-slate-500">Respuestas</p>
-                            <p class="mt-1 text-2xl font-bold">128</p>
+                            <p class="mt-1 text-2xl font-semibold">128</p>
                         </div>
                         <div class="rounded-lg bg-white p-3">
                             <p class="text-xs text-slate-500">Promedio</p>
-                            <p class="mt-1 text-2xl font-bold">4.6</p>
+                            <p class="mt-1 text-2xl font-semibold">4.6</p>
                         </div>
                         <div class="rounded-lg bg-white p-3">
                             <p class="text-xs text-slate-500">Tiempo</p>
-                            <p class="mt-1 text-2xl font-bold">3m</p>
+                            <p class="mt-1 text-2xl font-semibold">3m</p>
                         </div>
                     </div>
                 </div>
@@ -92,7 +93,7 @@
             <div class="grid gap-8 lg:grid-cols-[430px_minmax(0,1fr)] lg:items-start">
                 <div class="lg:sticky lg:top-24">
                     <div class="page-kicker">Plantillas personalizadas</div>
-                    <h2 class="mt-4 text-4xl font-bold leading-tight tracking-tight text-slate-950 sm:text-5xl">
+                    <h2 class="mt-4 text-3xl font-semibold leading-tight tracking-[-0.02em] text-slate-950 sm:text-4xl">
                         Prueba nuestras plantillas listas para adaptar.
                     </h2>
                     <p class="mt-4 text-base leading-8 text-slate-600">
@@ -107,15 +108,15 @@
                         <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Incluyen</p>
                         <div class="mt-4 grid grid-cols-3 gap-3">
                             <div>
-                                <p class="text-2xl font-bold text-slate-950">10</p>
+                                <p class="text-2xl font-semibold text-slate-950">10</p>
                                 <p class="mt-1 text-xs font-semibold text-slate-500">plantillas</p>
                             </div>
                             <div>
-                                <p class="text-2xl font-bold text-slate-950">60+</p>
+                                <p class="text-2xl font-semibold text-slate-950">60+</p>
                                 <p class="mt-1 text-xs font-semibold text-slate-500">preguntas</p>
                             </div>
                             <div>
-                                <p class="text-2xl font-bold text-slate-950">1 clic</p>
+                                <p class="text-2xl font-semibold text-slate-950">1 clic</p>
                                 <p class="mt-1 text-xs font-semibold text-slate-500">para crear</p>
                             </div>
                         </div>
@@ -128,7 +129,7 @@
                             <div class="absolute right-0 top-0 h-24 w-24 rounded-bl-[48px] opacity-10" style="background: {{ $template['accent'] ?? '#0f766e' }}"></div>
                             <div class="relative">
                                 <div class="flex items-start justify-between gap-4">
-                                    <div class="flex h-12 w-12 items-center justify-center rounded-lg text-sm font-bold text-white" style="background: {{ $template['accent'] ?? '#0f766e' }}">
+                                    <div class="flex h-12 w-12 items-center justify-center rounded-lg text-sm font-semibold text-white" style="background: {{ $template['accent'] ?? '#0f766e' }}">
                                         {{ $template['icon'] }}
                                     </div>
                                     <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
@@ -136,12 +137,12 @@
                                     </span>
                                 </div>
 
-                                <h3 class="mt-6 text-xl font-bold text-slate-950">{{ $template['title'] }}</h3>
+                                <h3 class="mt-6 text-base font-semibold text-slate-950">{{ $template['title'] }}</h3>
                                 <p class="mt-3 text-sm leading-7 text-slate-600">{{ $template['description'] }}</p>
 
                                 <div class="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
                                     <span class="text-sm font-semibold text-slate-500">{{ count($template['questions']) }} preguntas</span>
-                                    <span class="text-sm font-bold text-slate-700 transition group-hover:translate-x-1">Probar</span>
+                                    <span class="text-sm font-semibold text-slate-700 transition group-hover:translate-x-1">Probar</span>
                                 </div>
                             </div>
                         </article>
@@ -153,12 +154,12 @@
         <section id="producto" class="border-y border-slate-200 bg-white">
             <div class="mx-auto grid max-w-7xl gap-4 px-4 py-12 sm:px-6 md:grid-cols-3 lg:px-8">
                 @foreach([
-                    ['title' => 'Crea formularios', 'desc' => 'Arma preguntas, secciones y campos para recopilar la informacion correcta.'],
-                    ['title' => 'Comparte enlaces', 'desc' => 'Publica encuestas anonimas o con registro segun el tipo de respuesta que necesitas.'],
-                    ['title' => 'Lee resultados', 'desc' => 'Consulta respuestas, promedios y opciones elegidas desde un panel claro.'],
+                    ['title' => 'Lienzo, no formulario', 'desc' => 'Posicionás cada bloque libremente sobre una hoja A4, A3, carta u oficio. Deshacer, alinear, distribuir y zoom, como en un editor de diseño.'],
+                    ['title' => '45 tipos de bloque', 'desc' => 'Texto largo, matriz, ranking, NPS, estrellas, archivos, tablas y listas. Con lógica condicional para mostrar preguntas según lo que respondan.'],
+                    ['title' => 'Exámenes y resultados', 'desc' => 'Puntaje automático con corrección, promedio y aprobados. Exportás todo a CSV y compartís los resultados sin dar acceso a editar.'],
                 ] as $item)
                     <article class="rounded-lg border border-slate-200 bg-slate-50 p-6">
-                        <h2 class="text-lg font-bold text-slate-950">{{ $item['title'] }}</h2>
+                        <h2 class="text-base font-semibold text-slate-950">{{ $item['title'] }}</h2>
                         <p class="mt-2 text-sm leading-6 text-slate-600">{{ $item['desc'] }}</p>
                     </article>
                 @endforeach
@@ -170,7 +171,7 @@
                 <div class="grid gap-10 lg:grid-cols-[420px_minmax(0,1fr)] lg:items-center">
                     <div>
                         <p class="text-sm font-semibold uppercase tracking-wide text-teal-300">Flujo simple</p>
-                        <h2 class="mt-4 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
+                        <h2 class="mt-4 text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">
                             De una idea a respuestas listas para decidir.
                         </h2>
                         <p class="mt-5 text-base leading-8 text-slate-300">
@@ -194,12 +195,12 @@
                                         {{ $step['num'] }}
                                     </div>
                                     <div>
-                                        <h3 class="text-xl font-bold">{{ $step['title'] }}</h3>
+                                        <h3 class="text-base font-semibold">{{ $step['title'] }}</h3>
                                         <p class="mt-2 text-sm leading-6 text-slate-300">{{ $step['desc'] }}</p>
                                     </div>
                                     <div class="rounded-lg border border-white/10 bg-slate-950/50 p-4">
                                         <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Salida</p>
-                                        <p class="mt-2 text-sm font-bold text-teal-200">{{ $step['meta'] }}</p>
+                                        <p class="mt-2 text-sm font-semibold text-teal-200">{{ $step['meta'] }}</p>
                                     </div>
                                 </article>
                             @endforeach
