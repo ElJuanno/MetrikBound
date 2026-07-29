@@ -67,7 +67,7 @@
      grande. Con el tope fijo en max-w-6xl, una pantalla de 1920 dejaba 250px
      de aire muerto a cada lado y el panel se veia vacio. */
   .page-shell {
-    @apply mx-auto w-full max-w-6xl space-y-8 2xl:max-w-[1400px];
+    @apply mx-auto w-full max-w-6xl space-y-8 2xl:max-w-[1520px];
   }
 
   .page-kicker {

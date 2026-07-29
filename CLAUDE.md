@@ -196,7 +196,11 @@ iOS ignores SVG for `apple-touch-icon`, which is why the 180px PNG exists at all
 python tools/generar-favicons.py
 ```
 
-`.page-shell` widens to 1400px at `2xl`. Capped at `max-w-6xl` it left about 240px of dead air per side on a 1920px screen.
+`.page-shell` widens to 1520px at `2xl`. Capped at `max-w-6xl` it left about 240px of dead air per side on a 1920px screen; it is now around 50.
+
+**There is no desktop top bar.** It used to repeat `@yield('title')` — the same words as the page's own `<h1>` — under a marketing subtitle, and carried the user chip. Removing it returns about 70px of height and takes the noise off the top; the header now only renders below `lg`, where it holds the logo and the logout button. The user block and *Cuenta* live at the foot of the sidebar (`mt-auto`), which also fills the empty half it used to have.
+
+The sidebar exists only on desktop, so anything that lives *only* in it becomes unreachable on a phone. `$links` feeds both navigations and `$linksPie` only the sidebar, so the mobile pill nav renders `array_merge($links, $linksPie)`. `tests/Feature/NavegacionAlcanzableTest.php` asserts every section appears in **both** navigations — moving *Cuenta* to the sidebar footer silently removed it from mobile until that test existed.
 
 ### Two unrelated "template" systems
 

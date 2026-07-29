@@ -42,6 +42,11 @@
                         ['route' => 'surveys.index', 'active' => 'surveys.*', 'label' => 'Encuestas', 'icono' => 'encuestas', 'contador' => $navBorradores ?? null],
                         ['route' => 'templates.index', 'active' => 'templates.*', 'label' => 'Plantillas', 'icono' => 'plantillas'],
                         ['route' => 'results.index', 'active' => 'results.*', 'label' => 'Resultados', 'icono' => 'resultados'],
+                    ];
+
+                    // Cuenta va abajo del todo: no es una seccion de trabajo,
+                    // y arriba dejaba media barra lateral en blanco.
+                    $linksPie = [
                         ['route' => 'profile.edit', 'active' => 'profile.*', 'label' => 'Cuenta', 'icono' => 'cuenta'],
                     ];
                 @endphp
@@ -58,45 +63,60 @@
                 @endforeach
             </nav>
 
+            {{-- El bloque de usuario estaba arriba a la derecha, en una barra
+                 que ademas repetia el titulo de la pagina. Aqui llena el hueco
+                 de la barra lateral y deja limpia la parte de arriba. --}}
+            <div class="mt-auto border-t border-slate-100 p-3">
+                @foreach($linksPie as $link)
+                    @php($activo = request()->routeIs($link['active']))
+                    <a href="{{ route($link['route']) }}" class="{{ $activo ? 'nav-link-active' : 'nav-link-inactive' }}" @if($activo) aria-current="page" @endif>
+                        <x-icono :nombre="$link['icono']" class="h-[18px] w-[18px] shrink-0" />
+                        <span class="flex-1">{{ $link['label'] }}</span>
+                    </a>
+                @endforeach
+
+                @auth
+                    <div class="mt-2 flex items-center gap-3 rounded-lg px-3 py-2">
+                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
+                            {{ strtoupper(substr(auth()->user()->name ?? auth()->user()->email ?? 'U', 0, 1)) }}
+                        </div>
+                        <div class="min-w-0 flex-1 leading-tight">
+                            <p class="truncate text-sm font-semibold text-slate-950">{{ auth()->user()->name ?? 'Usuario' }}</p>
+                            <p class="truncate text-xs capitalize text-slate-500">{{ auth()->user()->plan ?? 'free' }}</p>
+                        </div>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="btn-ghost px-2 text-xs" title="Cerrar sesión">Salir</button>
+                        </form>
+                    </div>
+                @endauth
+            </div>
         </aside>
 
         <div class="min-w-0">
-            <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
-                <div class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10">
-                    <div class="flex min-w-0 items-center gap-3">
-                        <a href="{{ route('dashboard') }}" class="lg:hidden">
-                            <x-logo nombre class="w-32" />
-                        </a>
-                        <div class="hidden min-w-0 lg:block">
-                            <p class="truncate text-sm font-semibold text-slate-950">@yield('title', 'Panel')</p>
-                            <p class="text-xs text-slate-500">Encuestas, respuestas y decisiones en un solo lugar</p>
-                        </div>
-                    </div>
+            {{-- Solo en movil. En escritorio esta barra repetia el titulo de
+                 la pagina, que ya esta en el <h1>, mas una bajada de folleto;
+                 quitarla devuelve ~70px de alto y saca ruido de arriba. --}}
+            <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur lg:hidden">
+                <div class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
+                    <a href="{{ route('dashboard') }}">
+                        <x-logo nombre class="w-32" />
+                    </a>
 
-                    <div class="flex items-center gap-2">
-                        @auth
-                            <div class="card-flush hidden items-center gap-3 px-3 py-2 sm:flex">
-                                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
-                                    {{ strtoupper(substr(auth()->user()->name ?? auth()->user()->email ?? 'U', 0, 1)) }}
-                                </div>
-                                <div class="leading-tight">
-                                    <p class="max-w-[150px] truncate text-sm font-semibold text-slate-950">{{ auth()->user()->name ?? 'Usuario' }}</p>
-                                    <p class="text-xs capitalize text-slate-500">{{ auth()->user()->plan ?? 'free' }}</p>
-                                </div>
-                            </div>
-
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit" class="btn-secondary px-4 py-2">Salir</button>
-                            </form>
-                        @endauth
-                    </div>
+                    @auth
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="btn-secondary px-4 py-2">Salir</button>
+                        </form>
+                    @endauth
                 </div>
 
                 {{-- Envuelve en vez de recortar: son cinco enlaces cortos y la barra con
                      scroll horizontal se cortaba sin ningun indicio de que seguia. --}}
+                {{-- En movil no hay barra lateral, asi que Cuenta tiene que
+                     venir aqui: si no, no habria forma de llegar a ella. --}}
                 <nav class="flex flex-wrap gap-2 border-t border-slate-100 px-4 py-2 sm:px-6 lg:hidden">
-                    @foreach($links ?? [] as $link)
+                    @foreach(array_merge($links ?? [], $linksPie ?? []) as $link)
                         <a href="{{ route($link['route']) }}" class="rounded-full px-3 py-1.5 text-xs font-semibold {{ request()->routeIs($link['active']) ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-600' }}">
                             {{ $link['label'] }}
                         </a>
@@ -104,7 +124,7 @@
                 </nav>
             </header>
 
-            <main class="px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
+            <main class="px-4 py-8 sm:px-6 lg:px-8 lg:py-9 2xl:px-10">
                 @isset($slot)
                     {{ $slot }}
                 @else
