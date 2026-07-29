@@ -936,9 +936,16 @@ export function renderBlockElement(block) {
   const fixedHeightKinds = ['shape_rect', 'shape_triangle', 'shape_diagonal', 'header_band', 'footer_band', 'field_signature'];
   
   if (fixedHeightKinds.includes(block.kind)) {
+    // En una forma o una banda el alto es la geometria, no una caja alrededor
     el.style.height = `${block.h || 200}px`;
+    el.style.minHeight = '';
   } else {
-    el.style.height = block.h ? `${block.h}px` : 'auto';
+    // Minimo, no fijo. Con alto fijo el contenido que no entraba seguia
+    // pintandose fuera de la caja y quedaba encima del bloque de abajo: una
+    // pregunta de 120px con cuatro opciones necesita 284 y se comia a la
+    // siguiente. El alto declarado sigue mandando el tamano minimo.
+    el.style.height = 'auto';
+    el.style.minHeight = block.h ? `${block.h}px` : '';
   }
 
   el.style.zIndex = String(block.z || 1);
@@ -1108,9 +1115,16 @@ export function rebuildBlock(id) {
   const fixedHeightKinds = ['shape_rect', 'shape_triangle', 'shape_diagonal', 'header_band', 'footer_band', 'field_signature'];
   
   if (fixedHeightKinds.includes(block.kind)) {
+    // En una forma o una banda el alto es la geometria, no una caja alrededor
     el.style.height = `${block.h || 200}px`;
+    el.style.minHeight = '';
   } else {
-    el.style.height = block.h ? `${block.h}px` : 'auto';
+    // Minimo, no fijo. Con alto fijo el contenido que no entraba seguia
+    // pintandose fuera de la caja y quedaba encima del bloque de abajo: una
+    // pregunta de 120px con cuatro opciones necesita 284 y se comia a la
+    // siguiente. El alto declarado sigue mandando el tamano minimo.
+    el.style.height = 'auto';
+    el.style.minHeight = block.h ? `${block.h}px` : '';
   }
 
   if (block.props.color) {
@@ -1158,9 +1172,16 @@ function _patchBlockEl(el, block) {
   const fixedHeightKinds = ['shape_rect', 'shape_triangle', 'shape_diagonal', 'header_band', 'footer_band', 'field_signature'];
   
   if (fixedHeightKinds.includes(block.kind)) {
+    // En una forma o una banda el alto es la geometria, no una caja alrededor
     el.style.height = `${block.h || 200}px`;
+    el.style.minHeight = '';
   } else {
-    el.style.height = block.h ? `${block.h}px` : 'auto';
+    // Minimo, no fijo. Con alto fijo el contenido que no entraba seguia
+    // pintandose fuera de la caja y quedaba encima del bloque de abajo: una
+    // pregunta de 120px con cuatro opciones necesita 284 y se comia a la
+    // siguiente. El alto declarado sigue mandando el tamano minimo.
+    el.style.height = 'auto';
+    el.style.minHeight = block.h ? `${block.h}px` : '';
   }
 
   if (block.props.color) {
@@ -1195,6 +1216,9 @@ export function clearSelectionUI() {
 
   if (dom.props) dom.props.style.display = 'none';
   if (dom.propHint) dom.propHint.textContent = 'Selecciona un bloque para editar.';
+
+  // En pantallas angostas el panel es un cajon: sin seleccion, se retira
+  document.querySelector('.builderApp')?.classList.remove('editandoBloque');
 }
 
 export function selectBlockById(id) {
@@ -1210,6 +1234,8 @@ export function selectBlockById(id) {
 
   if (dom.props) dom.props.style.display = 'block';
   if (dom.propHint) dom.propHint.textContent = 'Edita el bloque seleccionado.';
+
+  document.querySelector('.builderApp')?.classList.add('editandoBloque');
 
   if (dom.propText) dom.propText.value = block.props.html || '';
   if (dom.propFont) dom.propFont.value = block.props.font || 'system';

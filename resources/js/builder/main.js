@@ -237,8 +237,12 @@ const SNAP_TOLERANCE = 6;
 // Miniaturas de la paleta
 const THUMB_HEIGHT = 104;
 const THUMB_PADDING = 8;
-const THUMB_MIN_SCALE = 0.3;
-const THUMB_TARGET_SCALE = 0.55;
+// Escala a la que se apunta. Cuanto mas alta, mas angosto se dibuja el bloque
+// y menos hay que encogerlo: el texto queda legible en vez de diminuto.
+const THUMB_TARGET_SCALE = 0.8;
+// Piso del ancho de render. Con 160 el bloque no entraba en una tarjeta de
+// ~100px y habia que bajarlo a 0.55, que es donde el texto deja de leerse.
+const THUMB_MIN_RENDER_WIDTH = 118;
 
 function clearSnapGuides() {
   dom.paper?.querySelectorAll('.snapGuide').forEach((g) => g.remove());
@@ -560,20 +564,36 @@ function buildToolThumb(entry) {
     // Se renderiza mas angosto en vez de encoger un bloque ancho: asi el texto
     // envuelve y llena la miniatura. Escalar 360px a 121 dejaba los parrafos
     // en 5px de alto, tecnicamente visibles pero ilegibles.
-    const anchoRender = Math.max(160, Math.min(model.w || 360, disponible / THUMB_TARGET_SCALE));
+    const anchoRender = Math.max(THUMB_MIN_RENDER_WIDTH, Math.min(model.w || 360, disponible / THUMB_TARGET_SCALE));
     node.style.width = `${Math.round(anchoRender)}px`;
 
-    const w = node.offsetWidth || anchoRender;
-    const h = node.offsetHeight || model.h || 80;
+    // scrollWidth, no offsetWidth: un titulo que no envuelve pinta mas ancho
+    // que su propia caja, y encajar por offsetWidth lo cortaba igual
+    // ("Subtitulo" quedaba en "Subtitu").
+    const w = Math.max(node.offsetWidth, node.scrollWidth) || anchoRender;
+    const h = Math.max(node.offsetHeight, node.scrollHeight) || model.h || 80;
 
-    // Piso de escala: por debajo de esto el bloque se vuelve ilegible. Los
-    // bloques muy anchos (document_note mide 700px) se recortan a la derecha
-    // en vez de encogerse hasta desaparecer.
-    const scale = Math.max(THUMB_MIN_SCALE, Math.min(disponible / w, alto / h, 1));
+    // El ancho encaja exacto y no se amplia nunca.
+    //
+    // Antes habia un piso de escala: cuando el encaje natural quedaba por
+    // debajo ganaba el piso, el bloque se dibujaba mas grande que su caja y
+    // overflow:hidden lo cortaba. Centrado, ademas, cortaba por los dos
+    // lados: "Titulo principal" se leia "Titulo princip". Una palabra
+    // partida a la mitad no se lee como recorte, se lee como error.
+    const scale = Math.min(disponible / w, 1);
 
+    // Ojo: transform no afecta al layout, asi que la caja del escenario va en
+    // unidades SIN escalar. Ponerla ya escalada la encogia y despues la
+    // transform la reducia otra vez: el texto se salia de su propia caja y
+    // overflow:hidden lo cortaba ("Subtitulo" quedaba en "Subtitu").
     stage.style.transform = `scale(${scale})`;
-    stage.style.width = `${w * scale}px`;
-    stage.style.height = `${h * scale}px`;
+    stage.style.width = `${w}px`;
+
+    // El recorte vertical tambien en unidades sin escalar
+    const altoDisponibleSinEscalar = alto / scale;
+    const recortado = h > altoDisponibleSinEscalar + 1;
+    stage.style.height = `${Math.min(h, altoDisponibleSinEscalar)}px`;
+    thumb.classList.toggle('isCropped', recortado);
 
     return true;
   };
@@ -881,7 +901,7 @@ function renderPageTabs() {
     const tab = document.createElement('button');
     tab.type = 'button';
     tab.className = `pageTab${i === paginaActual ? ' active' : ''}`;
-    tab.innerHTML = `Página ${i + 1} <span class="pageCount">${blocksOfPage(bloques, i).length}</span>`;
+    tab.innerHTML = `<span>Página ${i + 1}</span><span class="pageCount">${blocksOfPage(bloques, i).length}</span>`;
     tab.addEventListener('click', () => irAPagina(i));
     cont.appendChild(tab);
   }

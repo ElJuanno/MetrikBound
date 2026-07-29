@@ -42,6 +42,7 @@ class VistaSnapshotTest extends TestCase
             'resultados-detalle' => route('results.show', $encuestas['conRespuestas']),
             'resultados-vacio' => route('results.show', $encuestas['borrador']),
             'perfil' => route('profile.edit'),
+            'builder' => route('builder.edit', $encuestas['conRespuestas']),
         ];
 
         foreach ($pantallas as $nombre => $url) {
@@ -67,7 +68,7 @@ class VistaSnapshotTest extends TestCase
             file_put_contents("$destino/$nombre.html", $this->absolutizar($html));
         }
 
-        $this->assertCount(13, glob("$destino/*.html"));
+        $this->assertCount(14, glob("$destino/*.html"));
     }
 
     /** En pruebas APP_URL no lleva puerto; el volcado se sirve desde el
@@ -80,10 +81,13 @@ class VistaSnapshotTest extends TestCase
     private function sembrarEncuestas(User $user): array
     {
         $bloques = [
+            // Posiciones con aire real: con los bloques a 140px uno de otro,
+            // una pregunta de cuatro opciones (que necesita ~300) tapaba a la
+            // siguiente y el banco mostraba un problema que no era del codigo.
             ['id' => 'b1', 'kind' => 'text', 'x' => 40, 'y' => 30, 'w' => 500, 'h' => 60, 'props' => ['html' => 'Encuesta de satisfaccion']],
-            ['id' => 'b2', 'kind' => 'q_radio', 'x' => 40, 'y' => 110, 'w' => 500, 'h' => 120, 'props' => ['html' => '¿Como calificarias el servicio?', 'options' => ['Excelente', 'Bueno', 'Regular', 'Malo'], 'required' => true]],
-            ['id' => 'b3', 'kind' => 'q_scale', 'x' => 40, 'y' => 250, 'w' => 500, 'h' => 90, 'props' => ['html' => 'Del 1 al 10, ¿nos recomendarias?', 'min' => 1, 'max' => 10]],
-            ['id' => 'b4', 'kind' => 'q_text', 'x' => 40, 'y' => 360, 'w' => 500, 'h' => 80, 'props' => ['html' => '¿Que mejorarias?']],
+            ['id' => 'b2', 'kind' => 'q_radio', 'x' => 40, 'y' => 120, 'w' => 500, 'h' => 300, 'props' => ['html' => '¿Como calificarias el servicio?', 'options' => ['Excelente', 'Bueno', 'Regular', 'Malo'], 'required' => true]],
+            ['id' => 'b3', 'kind' => 'q_scale', 'x' => 40, 'y' => 450, 'w' => 500, 'h' => 110, 'props' => ['html' => 'Del 1 al 10, ¿nos recomendarias?', 'min' => 1, 'max' => 10]],
+            ['id' => 'b4', 'kind' => 'q_text', 'x' => 40, 'y' => 590, 'w' => 500, 'h' => 120, 'props' => ['html' => '¿Que mejorarias?']],
         ];
 
         $base = [

@@ -250,7 +250,35 @@
       display:block;
     }
 
-    .shareMenuTitle{
+    .shareWarn{
+    margin-top:10px;
+    padding:10px 11px;
+    border-radius:8px;
+    border:1px solid #f2d8a8;
+    background:#fdf7ea;
+    color:#7a5a12;
+    font-size:11.5px;
+    line-height:1.5;
+  }
+
+  .shareWarn strong{ display:block; color:#5f460c; }
+
+  .shareWarnBtn{
+    margin-top:8px;
+    width:100%;
+    padding:7px 10px;
+    border-radius:7px;
+    border:1px solid #e0be7e;
+    background:#fff;
+    color:#5f460c;
+    font-size:11.5px;
+    font-weight:600;
+    cursor:pointer;
+  }
+
+  .shareWarnBtn:hover{ background:#fbf3e3; }
+
+  .shareMenuTitle{
       font-size:14px;
       font-weight:600;
       color:var(--ink);
@@ -568,8 +596,22 @@
     border:1px solid var(--line);
     overflow:hidden;
     display:grid;
-    place-items:center;
+    /* Arriba e izquierda: la miniatura es una vista del comienzo del bloque */
+    place-items:start;
     padding:8px;
+    position:relative;
+  }
+
+  /* Cuando el bloque no entra a lo alto, el degradado dice que sigue.
+     Un corte a filo se lee como que la miniatura esta rota. */
+  .toolThumb.isCropped::after{
+    content:'';
+    position:absolute;
+    left:1px; right:1px; bottom:1px;
+    height:26px;
+    border-radius:0 0 7px 7px;
+    background:linear-gradient(to bottom, transparent, var(--soft));
+    pointer-events:none;
   }
 
   .toolThumbStage{
@@ -578,8 +620,10 @@
     overflow:hidden;
     pointer-events:none;
     display:flex;
-    align-items:center;
-    justify-content:center;
+    /* Arriba, no centrado: si el bloque es mas alto que la miniatura, lo que
+       queda a la vista es su principio y no una franja del medio. */
+    align-items:flex-start;
+    justify-content:flex-start;
   }
 
   .toolThumbStage .block.isThumb{
@@ -1462,7 +1506,13 @@
     opacity:1 !important;
   }
 
+  /* Nada dentro del inspector puede provocar scroll horizontal */
+  .rightPanel select,
+  .rightPanel input,
+  .rightPanel textarea{ max-width:100%; }
+
   .rightPanel{
+    overflow-x:hidden;
     border-left:1px solid var(--line);
     background:#fafafa;
     padding:16px;
@@ -1559,6 +1609,14 @@
     gap:10px;
   }
 
+  /* Sin esto los hijos conservan min-width:auto y se niegan a encogerse:
+     el campo "Fondo bloque" sobresalia 20px del panel y cortaba el valor. */
+  .row2 > *{ min-width:0; }
+
+  /* Un selector de color no entra en media columna de 330px: el hex quedaba
+     en "#1...". A ancho completo se lee, y cuesta una fila mas. */
+  .row2:has(.colorChip){ grid-template-columns:1fr; }
+
   .seg{
     display:flex;
     border:1px solid color-mix(in oklab, var(--line) 75%, transparent);
@@ -1614,6 +1672,7 @@
 
   .colorChip{
     width:100%;
+    min-width:0;
     display:flex;
     align-items:center;
     gap:10px;
@@ -1637,6 +1696,10 @@
     font-size:12px;
     color:var(--muted);
     user-select:none;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
   }
 
   .colorNative{
@@ -1717,12 +1780,30 @@
     color:#fecaca;
   }
 
+  /* Debajo de 1360px el inspector estaba en display:none. Seleccionabas un
+     bloque y no habia ninguna forma de editarlo: en un portatil de 1366, o
+     con la ventana sin maximizar, el editor quedaba inservible. Ahora se
+     retira a un cajon y entra cuando hay algo seleccionado. */
   @media (max-width: 1360px){
     .builderApp{
       grid-template-columns: 92px 290px 1fr;
     }
+
     .rightPanel{
-      display:none;
+      position:fixed;
+      top:78px;
+      right:0;
+      bottom:0;
+      width:min(330px, 88vw);
+      z-index:90;
+      border-left:1px solid var(--line);
+      box-shadow:-8px 0 28px rgba(15,23,42,.10);
+      transform:translateX(101%);
+      transition:transform .18s ease;
+    }
+
+    .builderApp.editandoBloque .rightPanel{
+      transform:translateX(0);
     }
   }
 
@@ -1848,9 +1929,25 @@
 }
 
 .pageTab .pageCount{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:17px;
+  height:17px;
+  padding:0 5px;
+  border-radius:9px;
+  background:var(--soft);
+  border:1px solid var(--line);
   font-size:10.5px;
-  font-weight:500;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+  line-height:1;
   color:var(--muted);
+}
+
+.pageTab.active .pageCount{
+  background:var(--bg);
+  color:var(--ink);
 }
 
 .pageTabAdd{

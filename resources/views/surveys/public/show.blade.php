@@ -287,14 +287,35 @@
             left: var(--x);
             top: var(--y);
             width: var(--w);
-            height: var(--h, auto);
+            /* Minimo, no fijo: con height la pregunta que no entraba en su
+               caja se dibujaba encima de la siguiente, tambien para quien
+               responde. El alto del editor sigue siendo el piso. */
+            min-height: var(--h, 0);
+            height: auto;
             padding: 16px;
             background: transparent;
             border: none;
             overflow: visible;
         }
 
+        /* Las formas decorativas si tienen alto exacto: ahi el alto es la
+           figura y no una caja de contenido. */
+        .s-block.s-decor { height: var(--h, auto); min-height: 0; }
+
         .s-block.s-flush { padding: 0; }
+
+        .empty-survey {
+            margin: 28px auto 0;
+            max-width: 420px;
+            padding: 28px 24px;
+            border: 1px solid #e3e6e9;
+            border-radius: 14px;
+            background: #fff;
+            text-align: center;
+        }
+
+        .empty-survey-title { margin: 0; font-size: 15px; font-weight: 600; color: #14171a; }
+        .empty-survey-text { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: #656d77; }
 
         /* Pasos */
         .survey-page[hidden] { display: none; }
@@ -1174,12 +1195,24 @@
             </div>
         @endif
 
-        <div class="submit-wrap">
-            <button type="submit" class="submit-btn">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                Enviar respuestas
-            </button>
-        </div>
+        {{-- Una encuesta recien creada no tiene bloques. Antes esto abria una
+             hoja en blanco con un boton de enviar debajo: parecia que la vista
+             previa estaba rota, cuando lo que faltaban eran preguntas. --}}
+        @if(count($nodes) === 0)
+            <div class="empty-survey">
+                <p class="empty-survey-title">Esta encuesta todavía no tiene preguntas</p>
+                <p class="empty-survey-text">
+                    Quien la creó todavía la está armando. Volvé a intentar en un rato.
+                </p>
+            </div>
+        @else
+            <div class="submit-wrap">
+                <button type="submit" class="submit-btn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    Enviar respuestas
+                </button>
+            </div>
+        @endif
     </form>
 
     <!-- Marca de agua flotante -->

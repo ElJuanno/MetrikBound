@@ -89,6 +89,25 @@
             <input id="shareLinkOutput" class="shareInput" type="text" readonly>
 
             <button type="button" class="shareCopyBtn" id="copyShareLink">Copiar enlace</button>
+
+            @if(isset($survey) && $survey->status !== 'published')
+              {{-- Al dueno el enlace le abre igual, porque ?mode= saltea el
+                   chequeo de estado. A nadie mas: lo prueba, le funciona, lo
+                   reparte y recien ahi se entera de que no abria. --}}
+              <div class="shareWarn">
+                <strong>Todavía es un borrador.</strong>
+                Este enlace te funciona a vos, pero a nadie más hasta que la publiques.
+                <form method="POST" action="{{ route('surveys.publish', $survey) }}">
+                  @csrf
+                  <button type="submit" class="shareWarnBtn">Publicar ahora</button>
+                </form>
+              </div>
+            @elseif(isset($survey) && ! $survey->isAcceptingResponses())
+              <div class="shareWarn">
+                <strong>{{ $survey->hasClosed() ? 'La encuesta ya cerró.' : 'Todavía no abrió.' }}</strong>
+                Está publicada, pero fuera de su ventana de respuestas no recibe nada.
+              </div>
+            @endif
           </div>
         </div>
       </div>

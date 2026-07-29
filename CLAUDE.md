@@ -148,6 +148,18 @@ Two heading roles cover the product: `.page-title` inside the app, `.display-tit
 
 `config/app.php` sets `locale` to `es`. It was `en`, so every `diffForHumans()` rendered "1 day ago" in the middle of Spanish copy; `tests/Unit/FechasEnEspanolTest.php` asserts it. `fallback_locale` stays `en` because there are no `lang/es` files — translation strings fall back instead of coming out blank.
 
+### The block box is a minimum, not a lid
+
+`.s-block` in the public view and the canvas block in `render.js` both size from the model's `h` with **`min-height`**. With a fixed `height` a question whose content did not fit kept painting outside its box and landed on top of the next one — a four-option radio declared at 120px needs about 300 — and `overflow: visible` meant this happened on the respondent's page too, not only in the editor. Shapes and bands (`fixedHeightKinds` in `render.js`, `.s-decor` in the public view) keep an exact height: there the height *is* the figure.
+
+Palette thumbnails scale with `transform`, which does not affect layout, so **the stage box is sized in unscaled units**. Setting it to `w * scale` shrank it once and then the transform shrank it again, so text spilled out of its own box and `overflow: hidden` cut it ("Subtítulo" rendered as "Subtítu"). The width always fits; only the height crops, from the bottom, with the `.isCropped` fade saying there is more.
+
+`tests/Unit/BuilderLayoutTest.php` guards these, plus two things that made the editor unusable: children of `.row2` need `min-width: 0` or CSS Grid's `min-width: auto` pushes the colour field out of the inspector and gives the whole page a horizontal scrollbar, and **`.rightPanel` may never be `display: none`** — it used to vanish below 1360px, so on a 1366px laptop you could select a block and had no way to edit it. It is a slide-in drawer there now, driven by the `editandoBloque` class that `render.js` toggles with the selection.
+
+### Sharing a draft hands out a link that only works for you
+
+`?mode=anon|registered` bypasses the published check **for the owner only**. The builder's share panel therefore gave the owner a link they could open themselves while everyone else got a 404 — tested, shared, and only then discovered. The panel now says so and offers to publish; `tests/Feature/CompartirBorradorTest.php` pins both halves. A survey with no blocks renders an explicit empty state instead of a blank sheet with a submit button under it (`tests/Feature/EncuestaVaciaTest.php`), which is what made "Vista previa" look broken on a freshly created survey.
+
 ### Two unrelated "template" systems
 
 - `SurveyController::templateCatalog()` (PHP) — 10 server-side survey templates; `POST /surveys/from-template` builds a full `builder_state` from them. Covered by `tests/Feature/TemplateCreationTest.php`, which asserts every catalog entry produces a builder-ready survey.
