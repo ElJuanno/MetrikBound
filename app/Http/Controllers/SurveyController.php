@@ -73,6 +73,40 @@ class SurveyController extends Controller
         return back()->with('success', 'Encuesta publicada correctamente.');
     }
 
+    /**
+     * Duplica una encuesta como borrador nuevo.
+     *
+     * Se copia el contenido, no el historial: las respuestas y el token de
+     * comparticion son de la original. Los ids de bloque SI se conservan,
+     * porque son unicos dentro de una encuesta y no globalmente: regenerarlos
+     * obligaria a reescribir cada condition.blockId y ahi es donde la logica
+     * condicional se romperia sin avisar.
+     */
+    public function duplicate(Survey $survey)
+    {
+        abort_unless($survey->user_id === auth()->id(), 403);
+
+        $copia = Survey::create([
+            'user_id' => $survey->user_id,
+            'title' => Str::limit($survey->title, 190, '').' (copia)',
+            'description' => $survey->description,
+            // Siempre borrador: publicar la copia es una decision de quien copia
+            'status' => 'draft',
+            'response_mode' => $survey->response_mode,
+            'allow_multiple_responses' => $survey->allow_multiple_responses,
+            'is_public' => $survey->is_public,
+            'visibility' => $survey->visibility,
+            'share_token' => Str::uuid()->toString(),
+            'builder_state' => $survey->builder_state,
+            'theme_json' => $survey->theme_json,
+            'settings_json' => $survey->settings_json,
+        ]);
+
+        return redirect()
+            ->route('builder.edit', $copia)
+            ->with('success', 'Copia creada. Estás editando la copia.');
+    }
+
     public function destroy(Survey $survey)
     {
         abort_unless($survey->user_id === auth()->id(), 403);

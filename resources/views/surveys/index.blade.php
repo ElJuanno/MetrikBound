@@ -42,6 +42,10 @@
 
                     <div class="flex flex-wrap justify-start gap-2 lg:justify-end">
                         <a href="{{ route('builder.edit', $s) }}" class="btn-secondary px-4 py-2">Editar</a>
+                        <form method="POST" action="{{ route('surveys.duplicate', $s) }}" class="inline">
+                            @csrf
+                            <button type="submit" class="btn-secondary px-4 py-2">Duplicar</button>
+                        </form>
                         <button onclick="confirmDelete({{ $s->id }}, '{{ addslashes($s->title) }}')" class="rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50" aria-label="Eliminar encuesta">
                             Eliminar
                         </button>
