@@ -156,9 +156,29 @@ Palette thumbnails scale with `transform`, which does not affect layout, so **th
 
 `tests/Unit/BuilderLayoutTest.php` guards these, plus two things that made the editor unusable: children of `.row2` need `min-width: 0` or CSS Grid's `min-width: auto` pushes the colour field out of the inspector and gives the whole page a horizontal scrollbar, and **`.rightPanel` may never be `display: none`** — it used to vanish below 1360px, so on a 1366px laptop you could select a block and had no way to edit it. It is a slide-in drawer there now, driven by the `editandoBloque` class that `render.js` toggles with the selection.
 
+### Absolutely positioned inputs escape the inspector
+
+`.styleToggle input` is a hidden radio at `position:absolute`. Without `position:relative` on its label it resolves against the initial containing block, landing far down the page and stretching the document ~240px past the viewport — a blank strip under the editor. It only became visible once `.rightPanel` stopped being `display:none` below 1360px.
+
+Inspector controls are styled **by element** (`.rightPanel input[type=...]`, `select`, `textarea`), not by class: 21 inputs and 5 selects carried no class at all and rendered as browser defaults beside styled ones. By element, a new control cannot be forgotten.
+
 ### Sharing a draft hands out a link that only works for you
 
 `?mode=anon|registered` bypasses the published check **for the owner only**. The builder's share panel therefore gave the owner a link they could open themselves while everyone else got a 404 — tested, shared, and only then discovered. The panel now says so and offers to publish; `tests/Feature/CompartirBorradorTest.php` pins both halves. A survey with no blocks renders an explicit empty state instead of a blank sheet with a submit button under it (`tests/Feature/EncuestaVaciaTest.php`), which is what made "Vista previa" look broken on a freshly created survey.
+
+### A kind the public view doesn't know about disappears silently
+
+The `@if($kind === ...)` chain in `surveys/public/show.blade.php` has **no default branch**, so a block type it doesn't handle does not error — it renders nothing. Twelve palette kinds were in that state (`badge`, `callout`, `number_heading`, `footer_band`, `highlight_*`, `quote`, `list_numbered`, `field_line`, `field_date_line`, `field_signature`, `document_note`): the author saw them on the canvas, published, and respondents got a page missing its section headings, its instructions and its numbering. `tests/Feature/BloquesLleganAlPublicoTest.php` walks the whole of `catalog.js` and asserts each kind leaves something inside its `.s-block` wrapper. `spacer` and `img` are the documented exceptions — blank space and an image with no image are *supposed* to draw nothing.
+
+Grepping for `$kind === '...'` undercounts: some branches use `str_starts_with` or share a condition. The test is the reliable list.
+
+`divider` had two `@elseif($kind === 'divider')` branches; the first hardcoded the colour and the second — the one that honours `dividerColor`/`dividerThickness`/variant — was unreachable behind it.
+
+### Templates are laid out in A4 pages, not on one long roll
+
+`SurveyTemplates::blocks()` reserves vertical space through a closure that opens a new page (`props.page`) when the next block would cross `ALTO_UTIL`. A question and its `number_heading` are reserved together so the heading never ends up at the foot of one sheet with its options on the next, and `footer_band` is placed on the last page that already has content rather than opening one of its own.
+
+`SurveyTemplates::estimatedHeight()` is the single height table, and its numbers come from **measuring the rendered blocks in a browser**, not from estimating. The previous values were short by 32–62px each because none of them counted the 16px of padding `.block` puts above and below — which is why the numbered heading used to overlap its own question. `tests/Unit/PlantillasEncajanTest.php` asserts nothing falls off a sheet, nothing overlaps within a page, and the sheet stays A4; it calls the production function rather than keeping a second copy of the table.
 
 ### Two unrelated "template" systems
 

@@ -704,7 +704,12 @@
 
   .styleToggle{
     flex:1;
+    position:relative;
     display:flex;
+    /* El texto del boton, centrado y con peso: antes las letras B/I/U
+       quedaban tan tenues que los tres se leian como campos vacios. */
+    font-weight:600;
+    user-select:none;
     align-items:center;
     justify-content:center;
     height:34px;
@@ -717,8 +722,17 @@
     transition:background .15s, border-color .15s, color .15s;
   }
 
+  /* Sin position:relative en el contenedor, este input absoluto se posiciona
+     contra la pagina entera: aparecia muy por debajo del panel y estiraba el
+     documento 240px, dejando una franja vacia bajo el editor. */
+  .styleToggle{ position:relative; }
+
   .styleToggle input{
     position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    margin:0;
     opacity:0;
     pointer-events:none;
   }
@@ -1504,6 +1518,128 @@
   .block[data-kind="header_band"].selected .rotateHandle,
   .block[data-kind="footer_band"].selected .rotateHandle{
     opacity:1 !important;
+  }
+
+  /* ---------------------------------------------------------------
+     Controles del inspector.
+
+     Se estilan por elemento y no por clase: de los 26 campos del panel,
+     21 inputs y 5 selects no llevaban ninguna clase, asi que salian con el
+     aspecto por defecto del navegador al lado de otros ya estilados. Por
+     elemento, un control nuevo no puede quedarse afuera por olvido.
+     --------------------------------------------------------------- */
+
+  .rightPanel input[type="text"],
+  .rightPanel input[type="number"],
+  .rightPanel input[type="url"],
+  .rightPanel input[type="date"],
+  .rightPanel input:not([type]),
+  .rightPanel select,
+  .rightPanel textarea{
+    width:100%;
+    min-width:0;
+    height:36px;
+    padding:0 11px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:var(--card);
+    color:var(--ink);
+    font-family:inherit;
+    font-size:13px;
+    transition:border-color .12s, box-shadow .12s;
+  }
+
+  .rightPanel textarea{
+    height:auto;
+    min-height:78px;
+    padding:9px 11px;
+    line-height:1.55;
+    resize:vertical;
+  }
+
+  /* La flecha propia del sistema no combina con el resto */
+  .rightPanel select{
+    appearance:none;
+    padding-right:30px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b636d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 11px center;
+  }
+
+  .rightPanel input[type="text"]:hover,
+  .rightPanel input[type="number"]:hover,
+  .rightPanel input:not([type]):hover,
+  .rightPanel select:hover,
+  .rightPanel textarea:hover{
+    border-color:var(--line2);
+  }
+
+  .rightPanel input[type="text"]:focus,
+  .rightPanel input[type="number"]:focus,
+  .rightPanel input:not([type]):focus,
+  .rightPanel select:focus,
+  .rightPanel textarea:focus{
+    outline:none;
+    border-color:var(--brand);
+    box-shadow:0 0 0 3px color-mix(in oklab, var(--brand) 18%, transparent);
+  }
+
+  .rightPanel input::placeholder,
+  .rightPanel textarea::placeholder{
+    color:var(--muted);
+    opacity:.75;
+  }
+
+  /* Casilla: mismo canto y mismo acento que el resto.
+     Se excluyen las de .styleToggle, que estan ocultas y cubren el boton. */
+  .rightPanel .styleToggle input[type="checkbox"]{
+    width:100%;
+    height:100%;
+  }
+
+  .rightPanel input[type="checkbox"]:not(.styleToggle input){
+    width:18px;
+    height:18px;
+    flex-shrink:0;
+    accent-color:var(--brand);
+    cursor:pointer;
+  }
+
+  /* Deslizador parejo en Chrome y en Firefox */
+  .rightPanel input[type="range"]{
+    -webkit-appearance:none;
+    appearance:none;
+    width:100%;
+    height:4px;
+    border-radius:999px;
+    background:var(--line);
+    cursor:pointer;
+  }
+
+  .rightPanel input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:15px;
+    height:15px;
+    border-radius:50%;
+    background:var(--brand);
+    border:2px solid var(--card);
+    box-shadow:0 1px 3px rgba(15,23,42,.28);
+  }
+
+  .rightPanel input[type="range"]::-moz-range-thumb{
+    width:15px;
+    height:15px;
+    border:2px solid var(--card);
+    border-radius:50%;
+    background:var(--brand);
+  }
+
+  /* El valor del deslizador, siempre en el mismo sitio y sin bailar de ancho */
+  .rangeRow .mini,
+  .rangeRow > span:last-child{
+    min-width:44px;
+    text-align:right;
+    font-variant-numeric:tabular-nums;
   }
 
   /* Nada dentro del inspector puede provocar scroll horizontal */

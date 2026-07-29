@@ -218,6 +218,24 @@ class SurveyTemplates
      * DESPUES del contenido, no en una y fija: antes se encimaba en cuanto la
      * plantilla tenia muchas preguntas.
      */
+    /** A4 vertical a 96 dpi. */
+    private const ALTO_HOJA = 1123;
+
+    /** Ultimo pixel utilizable: debajo va el pie. */
+    private const ALTO_UTIL = self::ALTO_HOJA - 96;
+
+    /** La primera pagina arranca debajo de la franja del titulo. */
+    private const Y_INICIAL_PRIMERA = 138;
+
+    /** Las siguientes no llevan franja, solo margen. */
+    private const Y_INICIAL_SIGUIENTES = 70;
+
+    /** Alto real del encabezado numerado, medido sobre el render. */
+    private const ALTO_ENCABEZADO = 76;
+
+    /** Separacion entre una pregunta y la siguiente. */
+    private const AIRE_ENTRE_PREGUNTAS = 26;
+
     public static function blocks(array $template): array
     {
         $accent = $template['accent'] ?? '#2f6feb';
@@ -226,10 +244,36 @@ class SurveyTemplates
 
         $blocks = [];
         $z = 1;
+        $pagina = 0;
 
-        $push = function (string $kind, int $x, int $y, int $w, ?int $h, array $props) use (&$blocks, &$z) {
+        $push = function (string $kind, int $x, int $y, int $w, ?int $h, array $props) use (&$blocks, &$z, &$pagina) {
+            $props['page'] = $pagina;
             $blocks[] = self::block($kind, $x, $y, $w, $h, $props, $z);
             $z++;
+        };
+
+        /**
+         * Reserva alto en la hoja actual, o abre una nueva.
+         *
+         * Antes todo iba en una sola columna y defaultPage estiraba la hoja a
+         * la altura que hiciera falta: una encuesta de diez preguntas salia
+         * como un rollo de tres metros. Ahora la hoja es A4 y lo que no entra
+         * pasa a la pagina siguiente.
+         *
+         * Devuelve la y donde colocar el bloque.
+         */
+        $reservar = function (int $alto) use (&$pagina) {
+            static $y = self::Y_INICIAL_PRIMERA;
+
+            if ($y + $alto > self::ALTO_UTIL) {
+                $pagina++;
+                $y = self::Y_INICIAL_SIGUIENTES;
+            }
+
+            $actual = $y;
+            $y += $alto;
+
+            return $actual;
         };
 
         // Franja superior con el titulo
@@ -261,10 +305,8 @@ class SurveyTemplates
             ]);
         }
 
-        $y = 138;
-
         // Bajada
-        $push('text', $margen, $y, $ancho, null, [
+        $push('text', $margen, $reservar(80 + 16), $ancho, null, [
             'html' => $template['description'],
             'fontSize' => 14,
             'color' => '#5b636d',
@@ -272,10 +314,9 @@ class SurveyTemplates
             'align' => 'left',
             'lineHeight' => 1.6,
         ]);
-        $y += 62;
 
         // Instrucciones
-        $push('callout', $margen, $y, $ancho, null, [
+        $push('callout', $margen, $reservar(120 + 16), $ancho, null, [
             'html' => 'Tus respuestas son confidenciales y toma unos pocos minutos completarla.',
             'fontSize' => 13,
             'color' => '#464d56',
@@ -288,18 +329,23 @@ class SurveyTemplates
             'radius' => 8,
             'padding' => 14,
         ]);
-        $y += 96;
 
-        $push('divider', $margen, $y, $ancho, null, [
+        $push('divider', $margen, $reservar(46 + 12), $ancho, null, [
             'dividerVariant' => 'simple',
             'dividerColor' => '#e3e6e9',
             'dividerThickness' => 1,
         ]);
-        $y += 34;
 
         // Preguntas, numeradas
         foreach ($template['questions'] as $i => $question) {
-            $push('number_heading', $margen, $y, $ancho, null, [
+            // El enunciado y su respuesta se reservan juntos: separarlos
+            // dejaria la pregunta al pie de una hoja y las opciones en la
+            // siguiente, que es justo lo que no se quiere ver.
+            $altoPregunta = self::ALTO_ENCABEZADO
+                + self::questionSpacing($question['kind'], count($question['options'] ?? []));
+            $yPregunta = $reservar($altoPregunta);
+
+            $push('number_heading', $margen, $yPregunta, $ancho, null, [
                 'html' => $question['label'],
                 'fontSize' => 15,
                 'color' => '#14171a',
@@ -308,26 +354,22 @@ class SurveyTemplates
                 'sectionNumber' => str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT),
                 'numberColor' => $accent,
             ]);
-            $y += 44;
 
             $props = self::questionProps($question);
             // El enunciado ya va en el encabezado numerado
             $props['html'] = '';
 
-            $push($question['kind'], $margen, $y, $ancho, null, $props);
-            $y += self::questionSpacing($question['kind'], count($question['options'] ?? []));
+            $push($question['kind'], $margen, $yPregunta + self::ALTO_ENCABEZADO, $ancho, null, $props);
         }
 
         // Cierre
-        $y += 10;
-        $push('divider', $margen, $y, $ancho, null, [
+        $push('divider', $margen, $reservar(46 + 18), $ancho, null, [
             'dividerVariant' => 'simple',
             'dividerColor' => '#e3e6e9',
             'dividerThickness' => 1,
         ]);
-        $y += 30;
 
-        $push('text', $margen, $y, $ancho, null, [
+        $push('text', $margen, $reservar(80), $ancho, null, [
             'html' => 'Gracias por tu tiempo.',
             'fontSize' => 15,
             'color' => '#14171a',
@@ -335,10 +377,14 @@ class SurveyTemplates
             'align' => 'center',
             'bold' => true,
         ]);
-        $y += 46;
 
         if ($template['show_footer'] ?? true) {
-            $push('footer_band', 0, $y + 20, 794, 64, [
+            // El pie no abre pagina por su cuenta: si el cierre acaba de saltar
+            // de hoja, la ultima quedaria con una franja de color y nada mas.
+            $pagina = max(array_map(fn ($b) => $b['props']['page'] ?? 0, $blocks));
+
+            // Al pie de la ultima hoja, no flotando detras del contenido
+            $push('footer_band', 0, self::ALTO_HOJA - 64, 794, 64, [
                 'html' => null,
                 'fontSize' => 13,
                 'color' => '#ffffff',
@@ -397,45 +443,45 @@ class SurveyTemplates
             ],
         ];
 
-        if ($blocks === null || $blocks === []) {
-            return $page;
-        }
-
-        $finPx = 0;
-
-        foreach ($blocks as $block) {
-            $finPx = max($finPx, ($block['y'] ?? 0) + ($block['h'] ?? self::estimatedHeight($block)));
-        }
-
-        // 96 dpi, mas un respiro al pie
-        $altoMm = (int) ceil((($finPx + 60) * 25.4) / 96);
-
-        if ($altoMm > 297) {
-            $page['preset'] = 'custom';
-            $page['h'] = $altoMm;
-        }
-
+        // La hoja ya no se estira. Antes crecia hasta donde llegara el ultimo
+        // bloque, asi que una encuesta larga salia como un rollo continuo en
+        // vez de paginas; ahora blocks() reparte en A4 y esto se queda fijo.
         return $page;
     }
 
-    /** Alto aproximado de un bloque sin altura fija, para dimensionar la hoja. */
-    private static function estimatedHeight(array $block): int
+    /**
+     * Alto que ocupa de verdad un bloque en el lienzo.
+     *
+     * Los valores salen de medir el render, no de estimar: la tabla anterior
+     * se quedaba corta entre 32 y 62px en cada tipo porque ninguna cuenta
+     * incluia los 16px de relleno que .block pone arriba y abajo. Con eso, el
+     * encabezado numerado se dibujaba encima de su propia pregunta.
+     */
+    public static function estimatedHeight(array $block): int
     {
+        if (! empty($block['h'])) {
+            return (int) $block['h'];
+        }
+
         $opciones = max(count($block['props']['options'] ?? []), 2);
 
         return match ($block['kind'] ?? '') {
-            'divider' => 4,
-            'badge', 'number_heading' => 26,
-            'text' => 34,
-            'callout' => 78,
-            'q_radio', 'q_check' => $opciones * 52,
-            'q_ranking' => $opciones * 53,
-            'q_matrix' => 40 + ($opciones * 34),
-            'q_textarea' => 96,
-            'q_yesno' => 44,
-            'q_nps' => 56,
-            'q_stars' => 36,
-            default => 40,
+            'divider' => 46,
+            'badge' => 64,
+            'number_heading' => 76,
+            'text' => 80,
+            'callout' => 120,
+            'q_radio', 'q_check' => 52 + ($opciones * 49),
+            'q_select' => 106,
+            'q_ranking' => 52 + ($opciones * 50),
+            'q_matrix' => 72 + ($opciones * 36),
+            'q_textarea' => 140,
+            'q_yesno' => 106,
+            'q_nps' => 112,
+            'q_stars' => 92,
+            'q_scale' => 120,
+            'q_file' => 118,
+            default => 100,
         };
     }
 
@@ -489,23 +535,15 @@ class SurveyTemplates
      * Alto estimado de cada tipo, para que los bloques no se encimen.
      * Enunciado (24) + aire (12) + control + separacion (30).
      */
+    /** Alto del control mas el aire que lo separa de la pregunta siguiente. */
     private static function questionSpacing(string $kind, int $optionCount): int
     {
-        $opciones = max($optionCount, 2);
+        $alto = self::estimatedHeight([
+            'kind' => $kind,
+            'props' => ['options' => array_fill(0, max($optionCount, 2), '')],
+        ]);
 
-        $control = match ($kind) {
-            'q_radio', 'q_check' => $opciones * 52,
-            'q_ranking' => $opciones * 53,
-            'q_matrix' => 40 + ($opciones * 34),
-            'q_textarea' => 96,
-            'q_yesno' => 44,
-            'q_nps' => 56,
-            'q_stars' => 36,
-            'q_scale', 'q_numeric' => 40,
-            default => 40,
-        };
-
-        return $control + 42;
+        return $alto + self::AIRE_ENTRE_PREGUNTAS;
     }
 
     private static function textQuestion(string $label, string $placeholder): array

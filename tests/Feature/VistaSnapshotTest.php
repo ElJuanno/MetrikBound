@@ -43,6 +43,8 @@ class VistaSnapshotTest extends TestCase
             'resultados-vacio' => route('results.show', $encuestas['borrador']),
             'perfil' => route('profile.edit'),
             'builder' => route('builder.edit', $encuestas['conRespuestas']),
+            'builder-plantilla' => route('builder.edit', $encuestas['plantilla']),
+            'encuesta-plantilla' => route('surveys.public.show', $encuestas['plantilla']->share_token),
         ];
 
         foreach ($pantallas as $nombre => $url) {
@@ -68,7 +70,7 @@ class VistaSnapshotTest extends TestCase
             file_put_contents("$destino/$nombre.html", $this->absolutizar($html));
         }
 
-        $this->assertCount(14, glob("$destino/*.html"));
+        $this->assertCount(16, glob("$destino/*.html"));
     }
 
     /** En pruebas APP_URL no lleva puerto; el volcado se sirve desde el
@@ -117,8 +119,26 @@ class VistaSnapshotTest extends TestCase
             ]);
         }
 
+        // Una encuesta armada con una plantilla real, para ver la paginacion
+        $catalogo = \App\Support\SurveyTemplates::catalog();
+        $plantilla = $catalogo[array_key_first($catalogo)];
+
+        $desdePlantilla = Survey::create($base + [
+            'title' => $plantilla['title'],
+            'description' => $plantilla['description'] ?? '',
+            'status' => 'published',
+        ]);
+        $desdePlantilla->update([
+            'builder_state' => [
+                'v' => 2,
+                'page' => \App\Support\SurveyTemplates::defaultPage('#ffffff'),
+                'blocks' => \App\Support\SurveyTemplates::blocks($plantilla),
+            ],
+        ]);
+
         return [
             'conRespuestas' => $conRespuestas,
+            'plantilla' => $desdePlantilla,
             'borrador' => Survey::create($base + ['title' => 'Clima laboral 2026', 'status' => 'draft', 'description' => 'Todavia sin publicar.']),
             'cerrada' => Survey::create($base + ['title' => 'Evento de lanzamiento', 'status' => 'published', 'ends_at' => now()->subDays(2)]),
         ];

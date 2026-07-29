@@ -725,17 +725,12 @@
                             {{ $html }}
                         </div>
 
-                    @elseif($kind === 'divider')
-                        <div style="
-                            height: 2px;
-                            background: #cbd5e1;
-                            border-radius: 999px;
-                            margin: 8px 0;
-                        "></div>
-
-                    @elseif($kind === 'divider')
+                    @elseif(str_starts_with($kind, 'divider'))
                         @php
-                            $variant = $props['dividerVariant'] ?? 'simple';
+                            // El tipo trae la variante en el nombre (divider_dots);
+                            // 'divider' a secas la trae en sus props.
+                            $variant = $props['dividerVariant']
+                                ?? ($kind === 'divider' ? 'simple' : substr($kind, 8));
                             $dividerColor = $props['dividerColor'] ?? '#cbd5e1';
                             $thickness = $props['dividerThickness'] ?? 2;
                         @endphp
@@ -765,6 +760,16 @@
                                 <div style="height: {{ $thickness }}px; background: {{ $dividerColor }}; border-radius: 999px;"></div>
                                 <div style="height: {{ max(1, $thickness - 1) }}px; background: {{ $dividerColor }}; border-radius: 999px; opacity: 0.5; margin-top: 3px;"></div>
                             </div>
+                        @elseif($variant === 'dots')
+                            <div style="margin: 8px 0; border-top: {{ $thickness }}px dotted {{ $dividerColor }};"></div>
+                        @elseif($variant === 'text' && trim(strip_tags((string) $html)) !== '')
+                            <div style="display: flex; align-items: center; gap: 12px; margin: 8px 0;">
+                                <div style="flex: 1; height: {{ $thickness }}px; background: {{ $dividerColor }}; border-radius: 999px;"></div>
+                                <span style="font-size: {{ $fontSize }}px; font-weight: 700; color: {{ $color ?: '#64748b' }};">{!! $html !!}</span>
+                                <div style="flex: 1; height: {{ $thickness }}px; background: {{ $dividerColor }}; border-radius: 999px;"></div>
+                            </div>
+                        @else
+                            <div style="height: {{ $thickness }}px; background: {{ $dividerColor }}; border-radius: 999px; margin: 8px 0;"></div>
                         @endif
 
                     @elseif($kind === 'img')
@@ -951,6 +956,117 @@
                             </div>
                         @endif
 
+                    {{-- Estos cinco se dibujaban en el editor y no aqui, asi que
+                         el autor los veia en su lienzo y quien respondia recibia
+                         una pagina sin titulos de seccion, sin avisos y sin
+                         numeracion. La cadena de @elseif no tiene rama por
+                         defecto: un tipo no contemplado no falla, no pinta. --}}
+                    @elseif(str_starts_with($kind, 'highlight'))
+                        @php
+                            $variantes = [
+                                'highlight_success' => ['✅', '#16a34a', '#14532d', '#f0fdf4'],
+                                'highlight_warning' => ['⚠️', '#d97706', '#78350f', '#fffbeb'],
+                                'highlight_danger' => ['🚨', '#dc2626', '#7f1d1d', '#fef2f2'],
+                            ];
+                            $porTipo = $variantes[$kind] ?? null;
+                            $porProp = ['info' => null, 'success' => $variantes['highlight_success'],
+                                        'warning' => $variantes['highlight_warning'], 'danger' => $variantes['highlight_danger']];
+                            $v = $porTipo ?? ($porProp[$props['boxVariant'] ?? 'info'] ?? null) ?? ['ℹ️', '#3b82f6', '#1e40af', '#eff6ff'];
+                            [$hIcono, $hBorde, $hTexto, $hFondo] = $v;
+                        @endphp
+                        <div style="border-left:4px solid {{ $props['borderColor'] ?? $hBorde }}; background:{{ $props['bg'] ?? $hFondo }}; border-radius:0 10px 10px 0; padding:12px 14px; display:flex; gap:10px; align-items:flex-start;">
+                            <span aria-hidden="true" style="line-height:1.4;">{{ $hIcono }}</span>
+                            <div style="font-size:{{ $fontSize }}px; color:{{ $props['color'] ?? $hTexto }}; line-height:1.6;">{!! $html !!}</div>
+                        </div>
+
+                    @elseif($kind === 'quote')
+                        {{-- La comilla va como columna del flex y no en
+                             position:absolute: la vista publica no puede tener
+                             posicionamiento absoluto suelto, que es lo que le
+                             impide al modo movil recolocar los bloques. --}}
+                        <div style="border-left:4px solid {{ $props['quoteColor'] ?? '#6366f1' }}; padding:12px 18px; display:flex; gap:10px; align-items:flex-start;">
+                            <span aria-hidden="true" style="font-size:34px; line-height:.8; color:{{ $props['quoteColor'] ?? '#6366f1' }}; opacity:.25; flex-shrink:0;">&ldquo;</span>
+                            <span style="font-size:{{ $fontSize }}px; color:{{ $props['color'] ?? '#334155' }}; line-height:1.7; font-style:italic;">{!! $html !!}</span>
+                        </div>
+
+                    @elseif($kind === 'document_note')
+                        <div style="font-size:{{ $fontSize }}px; color:{{ $props['color'] ?? '#64748b' }}; line-height:1.6; font-style:italic;">{!! $html !!}</div>
+
+                    @elseif($kind === 'field_line' || $kind === 'field_date_line')
+                        @php
+                            $lineaColor = $props['lineColor'] ?? '#0f172a';
+                            $lineaGrosor = (int) ($props['lineThickness'] ?? 1);
+                            $lineaAncho = (int) ($props['lineWidth'] ?? 200);
+                        @endphp
+                        <div style="display:flex; align-items:flex-end; gap:10px;">
+                            <span style="font-size:{{ $fontSize }}px; font-weight:600; color:{{ $color }}; white-space:nowrap;">{!! $html !!}</span>
+                            {{-- Linea para escribir a mano: la encuesta tambien se imprime --}}
+                            <span style="flex:0 1 {{ $lineaAncho }}px; border-bottom:{{ $lineaGrosor }}px solid {{ $lineaColor }}; height:{{ round($fontSize * 1.2) }}px;"></span>
+                        </div>
+
+                    @elseif($kind === 'field_signature')
+                        @php
+                            $lineaColor = $props['lineColor'] ?? '#0f172a';
+                            $lineaGrosor = (int) ($props['lineThickness'] ?? 1);
+                        @endphp
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <span style="font-size:{{ $fontSize }}px; font-weight:600; color:{{ $color }};">{!! $html !!}</span>
+                            <span style="display:block; width:100%; border-bottom:{{ $lineaGrosor }}px solid {{ $lineaColor }}; min-height:34px;"></span>
+                        </div>
+
+                    @elseif($kind === 'number_heading')
+                        @php
+                            $num = $props['sectionNumber'] ?? '01';
+                            $numColor = $props['numberColor'] ?? '#6366f1';
+                        @endphp
+                        <div style="display:flex; align-items:center; gap:16px;">
+                            <div style="font-size:42px; font-weight:900; line-height:1; color:{{ $numColor }}; opacity:.25; letter-spacing:-2px; flex-shrink:0; font-variant-numeric:tabular-nums;">{{ $num }}</div>
+                            <div style="font-size:{{ $fontSize }}px; font-weight:800; color:{{ $props['color'] ?? '#0f172a' }};">{!! $html !!}</div>
+                        </div>
+
+                    @elseif($kind === 'callout' || $kind === 'callout_tip')
+                        @php
+                            $icono = $props['calloutIcon'] ?? '💡';
+                            $titulo = $props['calloutTitle'] ?? 'Nota';
+                            $borde = $props['borderColor'] ?? '#6366f1';
+                            $fondo = $props['bg'] ?? '#f8fafc';
+                        @endphp
+                        <div style="border:1.5px solid {{ $borde }}; border-radius:14px; background:{{ $fondo }}; overflow:hidden;">
+                            <div style="display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid {{ $borde }}20; background:{{ $borde }}10;">
+                                <span aria-hidden="true">{{ $icono }}</span>
+                                <strong style="font-size:13px; color:{{ $borde }};">{{ $titulo }}</strong>
+                            </div>
+                            <div style="padding:12px 14px; font-size:{{ $fontSize }}px; color:{{ $props['color'] ?? '#1e293b' }}; line-height:1.6;">{!! $html !!}</div>
+                        </div>
+
+                    @elseif($kind === 'badge' || $kind === 'badge_solid')
+                        @php
+                            $variante = $props['badgeVariant'] ?? ($kind === 'badge_solid' ? 'solid' : 'pill');
+                            $solido = $variante === 'solid';
+                            $borde = $props['borderColor'] ?? '#c7d2fe';
+                        @endphp
+                        <div style="display:flex; justify-content:{{ ($props['align'] ?? 'center') === 'left' ? 'flex-start' : (($props['align'] ?? '') === 'right' ? 'flex-end' : 'center') }};">
+                            <span style="
+                                display:inline-flex; align-items:center; justify-content:center;
+                                padding:6px 14px;
+                                border-radius:{{ $solido ? '10px' : '999px' }};
+                                border:{{ $solido ? 'none' : '1.5px solid '.$borde }};
+                                background:{{ $props['bg'] ?? '#eef2ff' }};
+                                color:{{ $props['color'] ?? '#4f46e5' }};
+                                font-size:{{ $fontSize }}px; font-weight:700; letter-spacing:.02em;
+                            ">{!! $html !!}</span>
+                        </div>
+
+                    @elseif($kind === 'footer_band')
+                        <div style="
+                            width:100%; height:100%;
+                            display:flex; align-items:center; justify-content:center;
+                            padding:16px;
+                            background:{{ $props['bg'] ?? '#3f73c9' }};
+                            color:{{ $props['color'] ?? '#ffffff' }};
+                            font-size:{{ $fontSize }}px; font-weight:700;
+                        ">{!! $html !!}</div>
+
                     @elseif($kind === 'header_band')
                         @php
                             $bgColor = $props['bg'] ?? '#3f73c9';
@@ -1128,8 +1244,8 @@
                             @endforeach
                         </div>
 
-                    @elseif($kind === 'list')
-                        @php $numbered = ($props['listVariant'] ?? $node['variant'] ?? '') === 'number'; @endphp
+                    @elseif($kind === 'list' || $kind === 'list_numbered')
+                        @php $numbered = $kind === 'list_numbered' || ($props['listVariant'] ?? $node['variant'] ?? '') === 'number'; @endphp
                         <div style="display:flex;flex-direction:column;gap:7px;">
                             @foreach(($props['options'] ?? []) as $i => $item)
                                 <div style="display:flex;align-items:flex-start;gap:10px;">
