@@ -293,8 +293,12 @@ class SurveyTemplates
          */
         $y = self::Y_INICIAL_PRIMERA;
 
-        $reservar = function (int $alto) use (&$pagina, &$y) {
-            if ($y + $alto > self::ALTO_UTIL) {
+        // El limite no es el borde de la hoja sino el que reparte parejo: se
+        // calcula mas abajo, cuando ya se sabe cuantas filas hay.
+        $limite = self::ALTO_UTIL;
+
+        $reservar = function (int $alto) use (&$pagina, &$y, &$limite) {
+            if ($y + $alto > $limite) {
                 $pagina++;
                 $y = self::Y_INICIAL_SIGUIENTES;
             }
@@ -390,6 +394,10 @@ class SurveyTemplates
             $push($pregunta['kind'], $x, $y + $altoTitulo, $w, null, $props);
         };
 
+        // Primero se decide que va con que y cuanto mide cada franja; el
+        // reparto entre hojas viene despues, cuando ya se sabe cuanto hay.
+        $filas = [];
+
         while ($i < count($preguntas)) {
             $actual = $preguntas[$i];
             $siguiente = $preguntas[$i + 1] ?? null;
@@ -400,46 +408,70 @@ class SurveyTemplates
 
             if ($pareja) {
                 // La franja mide lo que la mas alta de las dos
-                $alto = max(
-                    self::questionSpacing($actual['kind'], count($actual['options'] ?? [])),
-                    self::questionSpacing($siguiente['kind'], count($siguiente['options'] ?? []))
-                );
-
-                // El cierre se pide junto a la ultima pregunta: si se pidiera
-                // aparte y no cupiera, abriria una hoja para una linea de
-                // agradecimiento y quedaria una pagina al 19%.
-                $conCierre = ($i + 2 >= count($preguntas)) ? self::ALTO_CIERRE : 0;
-
-                // Nombre propio: $y es el cursor de la hoja, y asignarle el
-                // inicio de esta franja lo dejaba clavado ahi. La pregunta
-                // siguiente se dibujaba encima de esta.
                 $encabezado = max(
                     self::altoEncabezado($actual['label'] ?? '', $anchoColumna),
                     self::altoEncabezado($siguiente['label'] ?? '', $anchoColumna)
                 );
 
-                $yFila = $reservar($encabezado + $alto + $conCierre);
+                $control = max(
+                    self::questionSpacing($actual['kind'], count($actual['options'] ?? [])),
+                    self::questionSpacing($siguiente['kind'], count($siguiente['options'] ?? []))
+                );
 
-                $colocar($actual, $i + 1, $margen, $yFila, $anchoColumna);
-                $colocar($siguiente, $i + 2, $margen + $anchoColumna + self::AIRE_COLUMNAS, $yFila, $anchoColumna);
+                $filas[] = [
+                    'alto' => $encabezado + $control,
+                    'columnas' => true,
+                    'preguntas' => [$actual, $siguiente],
+                    'desde' => $i,
+                ];
 
                 $i += 2;
 
                 continue;
             }
 
-            // El enunciado y su respuesta se reservan juntos: separarlos
-            // dejaria la pregunta al pie de una hoja y las opciones en la
-            // siguiente, que es justo lo que no se quiere ver.
-            $alto = self::altoEncabezado($actual['label'] ?? '', $ancho)
-                + self::questionSpacing($actual['kind'], count($actual['options'] ?? []));
+            // El enunciado y su respuesta van juntos: separarlos dejaria la
+            // pregunta al pie de una hoja y las opciones en la siguiente.
+            $filas[] = [
+                'alto' => self::altoEncabezado($actual['label'] ?? '', $ancho)
+                    + self::questionSpacing($actual['kind'], count($actual['options'] ?? [])),
+                'columnas' => false,
+                'preguntas' => [$actual],
+                'desde' => $i,
+            ];
 
-            $conCierre = ($i + 1 >= count($preguntas)) ? self::ALTO_CIERRE : 0;
-
-            // reservar() devuelve el inicio de todo el bloque reservado; la
-            // pregunta va ahi y el cierre queda debajo, en la misma hoja.
-            $colocar($actual, $i + 1, $margen, $reservar($alto + $conCierre), $ancho);
             $i++;
+        }
+
+        // El limite que reparte parejo. Antes se llenaba de arriba abajo y la
+        // ultima hoja se quedaba con las sobras: 89% en la primera y 39% en la
+        // segunda. Se fija cuantas hojas hacen falta y luego se busca la altura
+        // mas baja con la que todo sigue entrando en esas hojas, que es lo
+        // mismo que igualar lo que lleva cada una.
+        $limite = self::limiteEquilibrado($filas, $y);
+
+        // Colocacion, ya con el limite decidido
+        foreach ($filas as $indice => $fila) {
+            // El cierre viaja con la ultima fila para que no abra una hoja
+            // suya con una sola linea de agradecimiento.
+            $conCierre = $indice === count($filas) - 1 ? self::ALTO_CIERRE : 0;
+
+            $yFila = $reservar($fila['alto'] + $conCierre);
+
+            if ($fila['columnas']) {
+                $colocar($fila['preguntas'][0], $fila['desde'] + 1, $margen, $yFila, $anchoColumna);
+                $colocar(
+                    $fila['preguntas'][1],
+                    $fila['desde'] + 2,
+                    $margen + $anchoColumna + self::AIRE_COLUMNAS,
+                    $yFila,
+                    $anchoColumna
+                );
+
+                continue;
+            }
+
+            $colocar($fila['preguntas'][0], $fila['desde'] + 1, $margen, $yFila, $ancho);
         }
 
         // El sitio del cierre ya se pidio junto a la ultima pregunta; se
@@ -620,6 +652,75 @@ class SurveyTemplates
      * Alto estimado de cada tipo, para que los bloques no se encimen.
      * Enunciado (24) + aire (12) + control + separacion (30).
      */
+    /**
+     * Cuantas hojas hacen falta si no se pasa de $limite.
+     *
+     * @param  array<int, array{alto: int}>  $filas
+     */
+    private static function hojasNecesarias(array $filas, int $desdeY, int $limite): int
+    {
+        $pagina = 0;
+        $y = $desdeY;
+
+        foreach ($filas as $indice => $fila) {
+            // El cierre va pegado a la ultima fila, en su misma hoja
+            $alto = $fila['alto'] + ($indice === count($filas) - 1 ? self::ALTO_CIERRE : 0);
+
+            if ($y + $alto > $limite) {
+                $pagina++;
+                $y = self::Y_INICIAL_SIGUIENTES;
+            }
+
+            $y += $alto;
+        }
+
+        return $pagina + 1;
+    }
+
+    /**
+     * Altura por hoja que reparte el contenido parejo.
+     *
+     * Llenando de arriba abajo, la primera hoja acababa al 89% y la ultima al
+     * 39%: se ve como si la encuesta se hubiera quedado a medias. Aqui se fija
+     * cuantas hojas hacen falta como maximo y luego se busca, por biseccion,
+     * la altura mas baja con la que todo sigue entrando en esas mismas hojas.
+     * Bajar el techo sin poder anadir hojas obliga a que todas lleven una
+     * cantidad parecida.
+     *
+     * @param  array<int, array{alto: int}>  $filas
+     */
+    private static function limiteEquilibrado(array $filas, int $desdeY): int
+    {
+        if ($filas === []) {
+            return self::ALTO_UTIL;
+        }
+
+        $hojas = self::hojasNecesarias($filas, $desdeY, self::ALTO_UTIL);
+
+        // Una sola hoja ya esta equilibrada por definicion
+        if ($hojas === 1) {
+            return self::ALTO_UTIL;
+        }
+
+        // El suelo: ninguna fila puede quedar partida
+        $minimo = self::Y_INICIAL_SIGUIENTES + max(array_column($filas, 'alto')) + self::ALTO_CIERRE;
+
+        $bajo = min($minimo, self::ALTO_UTIL);
+        $alto = self::ALTO_UTIL;
+
+        while ($bajo < $alto) {
+            $medio = intdiv($bajo + $alto, 2);
+
+            if (self::hojasNecesarias($filas, $desdeY, $medio) <= $hojas) {
+                $alto = $medio;
+            } else {
+                $bajo = $medio + 1;
+            }
+        }
+
+        return $alto;
+    }
+
     /**
      * Alto del encabezado numerado para un enunciado y un ancho dados.
      *

@@ -239,15 +239,20 @@ class PlantillasEncajanTest extends TestCase
     }
 
     /**
-     * Las hojas que no son la ultima tienen que ir bien llenas.
+     * Las hojas de una misma plantilla tienen que llevar cantidades
+     * parecidas.
      *
-     * Con una pregunta por hoja la plantilla se leia como un borrador mal
-     * armado. El umbral no es cosmetico: por debajo, algo esta reservando
-     * mas espacio del que ocupa.
+     * Llenando de arriba abajo la primera acababa al 89% y la ultima al 39%,
+     * y la encuesta se leia como si se hubiera quedado a medias. El umbral
+     * mide la diferencia entre la hoja mas llena y la mas vacia, no un
+     * minimo: con reparto parejo, que todas vayan al 55% esta bien.
+     *
+     * No baja de aqui porque las filas son gruesas: una pregunta de cinco
+     * opciones ocupa ~350px y no siempre se puede partir mas fino.
      */
-    public function test_pages_before_the_last_one_are_well_filled(): void
+    public function test_the_pages_carry_similar_amounts(): void
     {
-        $flojas = [];
+        $desiguales = [];
 
         foreach ($this->todas() as $titulo => $bloques) {
             $finPorPagina = [];
@@ -265,25 +270,28 @@ class PlantillasEncajanTest extends TestCase
                 );
             }
 
-            ksort($finPorPagina);
-            $ultima = array_key_last($finPorPagina);
+            if (count($finPorPagina) < 2) {
+                continue;
+            }
 
-            foreach ($finPorPagina as $pagina => $fin) {
-                if ($pagina === $ultima) {
-                    continue;
-                }
+            $llenados = array_map(
+                fn ($fin) => (int) round($fin / self::ALTO_HOJA * 100),
+                $finPorPagina
+            );
 
-                $llenado = (int) round($fin / self::ALTO_HOJA * 100);
+            $diferencia = max($llenados) - min($llenados);
 
-                if ($llenado < 65) {
-                    $flojas[] = "$titulo: la pagina $pagina solo usa el $llenado% de la hoja";
-                }
+            if ($diferencia > 30) {
+                $desiguales[] = sprintf(
+                    '%s: entre la hoja mas llena y la mas vacia hay %d puntos (%s)',
+                    $titulo, $diferencia, implode('% ', $llenados).'%'
+                );
             }
         }
 
-        $this->assertSame([], $flojas, '
+        $this->assertSame([], $desiguales, '
 '.implode('
-', $flojas));
+', $desiguales));
     }
 
     /** La hoja se queda en A4: ya no se estira para que entre todo. */
