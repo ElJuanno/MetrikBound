@@ -12,7 +12,7 @@
         <a href="{{ route('surveys.create') }}" class="btn-primary">Nueva encuesta</a>
     </div>
 
-    <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
+    <section class="rounded-lg border border-slate-200 bg-white">
         <div class="grid grid-cols-1 border-b border-slate-100 text-sm font-semibold text-slate-500 lg:grid-cols-[minmax(0,1fr)_140px_140px_220px]">
             <div class="px-6 py-4">Encuesta</div>
             <div class="hidden px-6 py-4 lg:block">Estado</div>
@@ -29,7 +29,7 @@
                     </div>
 
                     <div>
-                        <span class="rounded-full {{ $s->status === 'published' ? 'bg-teal-50 text-teal-700' : 'bg-slate-100 text-slate-600' }} px-3 py-1 text-xs font-semibold">
+                        <span class="rounded-full {{ $s->status === 'published' ? 'bg-slate-100 text-slate-700' : 'bg-slate-100 text-slate-600' }} px-3 py-1 text-xs font-semibold">
                             {{ $s->status === 'published' ? 'Publicada' : 'Borrador' }}
                         </span>
                     </div>
@@ -41,19 +41,19 @@
                     </div>
 
                     <div class="flex flex-wrap justify-start gap-2 lg:justify-end">
-                        <a href="{{ route('builder.edit', $s) }}" class="btn-secondary px-4 py-2">Editar</a>
+                        <a href="{{ route('builder.edit', $s) }}" class="btn-secondary">Editar</a>
                         <form method="POST" action="{{ route('surveys.duplicate', $s) }}" class="inline">
                             @csrf
-                            <button type="submit" class="btn-secondary px-4 py-2">Duplicar</button>
+                            <button type="submit" class="btn-secondary">Duplicar</button>
                         </form>
-                        <button onclick="confirmDelete({{ $s->id }}, '{{ addslashes($s->title) }}')" class="rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50" aria-label="Eliminar encuesta">
+                        <button onclick="confirmDelete({{ $s->id }}, '{{ addslashes($s->title) }}')" class="rounded-md px-3 py-2 text-sm font-medium text-slate-500 transition hover:bg-red-50 hover:text-red-600" aria-label="Eliminar encuesta">
                             Eliminar
                         </button>
                     </div>
                 </article>
             @empty
                 <div class="p-10 text-center">
-                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-teal-50 text-2xl font-bold text-teal-700">+</div>
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-slate-100 text-2xl font-semibold text-slate-500">+</div>
                     <h2 class="mt-4 text-xl font-bold text-slate-950">Todavia no tienes encuestas</h2>
                     <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">Crea la primera y abre el builder para agregar preguntas.</p>
                     <a href="{{ route('surveys.create') }}" class="btn-primary mt-5">Crear primera encuesta</a>
@@ -70,7 +70,7 @@
 </div>
 
 <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl">
+    <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-2xl">
         <h3 class="text-lg font-bold text-slate-950">Eliminar encuesta</h3>
         <p class="mt-2 text-sm leading-6 text-slate-600">Vas a eliminar "<span id="deleteSurveyTitle" class="font-semibold"></span>". Esta accion no se puede deshacer.</p>
         <div class="mt-6 flex gap-3">

@@ -10,120 +10,58 @@
 @endphp
 
 <div class="page-shell">
-    <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div class="grid gap-0 xl:grid-cols-[minmax(0,1fr)_380px]">
-            <div class="p-6 sm:p-8 lg:p-10">
-                <div class="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-teal-700">
-                    <span class="h-2 w-2 rounded-full bg-teal-500"></span>
-                    Panel de encuestas
-                </div>
-
-                <div class="mt-5 max-w-3xl">
-                    <h1 class="text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
-                        Crea preguntas, comparte el enlace y revisa lo que respondieron.
-                    </h1>
-                    <p class="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                        Este es tu lugar de trabajo para convertir una idea en una encuesta activa: borradores, publicaciones y respuestas en un solo flujo.
-                    </p>
-                </div>
-
-                <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-                    <a href="{{ route('surveys.create') }}" class="btn-primary rounded-lg bg-teal-600 shadow-none hover:bg-teal-700 hover:shadow-none">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m7-7H5"/>
-                        </svg>
-                        Nueva encuesta
-                    </a>
-                    <a href="{{ route('surveys.index') }}" class="btn-secondary rounded-lg">
-                        Mis encuestas
-                    </a>
-                </div>
-            </div>
-
-            <div class="border-t border-slate-200 bg-slate-50 p-6 sm:p-8 xl:border-l xl:border-t-0">
-                <div class="rounded-xl border border-slate-200 bg-white p-5">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Estado del workspace</p>
-                            <p class="mt-1 text-sm font-semibold text-slate-900">Listo para recolectar datos</p>
-                        </div>
-                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-teal-100 text-teal-700">
-                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z"/>
-                            </svg>
-                        </div>
-                    </div>
-
-                    <div class="mt-4 space-y-3">
-                        <div>
-                            <div class="flex items-center justify-between text-sm">
-                                <span class="font-medium text-slate-700">Encuestas publicadas</span>
-                                <span class="font-semibold text-slate-950">{{ $publishedPercent }}%</span>
-                            </div>
-                            <div class="mt-2 h-2 rounded-full bg-slate-100">
-                                <div class="h-2 rounded-full bg-teal-500" style="width: {{ $publishedPercent }}%"></div>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-3 pt-2">
-                            <div class="rounded-lg bg-slate-50 p-3">
-                                <p class="text-xs text-slate-500">Borradores</p>
-                                <p class="mt-1 text-2xl font-bold text-slate-950">{{ $draftCount }}</p>
-                            </div>
-                            <div class="rounded-lg bg-slate-50 p-3">
-                                <p class="text-xs text-slate-500">Promedio resp.</p>
-                                <p class="mt-1 text-2xl font-bold text-slate-950">{{ $responseRateHint }}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="grid grid-cols-1 gap-5 md:grid-cols-3">
-        <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-medium text-slate-600">Encuestas creadas</p>
-                <span class="rounded-md bg-teal-50 px-2 py-1 text-xs font-semibold text-teal-700">Total</span>
-            </div>
-            <p class="mt-3 text-3xl font-bold text-slate-950">{{ $surveysCount }}</p>
-            <p class="mt-1 text-sm text-slate-500">Formularios disponibles para editar o publicar.</p>
+    {{-- Encabezado compacto: un panel de trabajo se corre del camino.
+         Antes habia un hero con copy de landing y un recuadro "Estado del
+         workspace" que no informaba nada. --}}
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-semibold tracking-[-0.01em] text-slate-950">Panel</h1>
+            <p class="mt-1 text-sm text-slate-500">
+                @if($surveysCount === 0)
+                    Creá tu primera encuesta para empezar.
+                @else
+                    {{ $surveysCount }} {{ $surveysCount === 1 ? 'encuesta' : 'encuestas' }},
+                    {{ $totalResponses }} {{ $totalResponses === 1 ? 'respuesta' : 'respuestas' }} recibidas.
+                @endif
+            </p>
         </div>
 
-        <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-medium text-slate-600">Respuestas recibidas</p>
-                <span class="rounded-md bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-700">Datos</span>
-            </div>
-            <p class="mt-3 text-3xl font-bold text-slate-950">{{ $totalResponses }}</p>
-            <p class="mt-1 text-sm text-slate-500">Participaciones acumuladas en tus encuestas.</p>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('templates.index') }}" class="btn-secondary">Desde plantilla</a>
+            <a href="{{ route('surveys.create') }}" class="btn-primary">Nueva encuesta</a>
         </div>
+    </div>
 
-        <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-medium text-slate-600">Publicadas</p>
-                <span class="rounded-md bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700">En linea</span>
+    {{-- Los numeros solos, sin una frase debajo que los repita --}}
+    <section class="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4">
+        @foreach([
+            ['Encuestas', $surveysCount, null],
+            ['Publicadas', $publishedCount, $surveysCount > 0 ? $publishedPercent.'% del total' : null],
+            ['Borradores', $draftCount, null],
+            ['Respuestas', $totalResponses, $surveysCount > 0 ? $responseRateHint.' por encuesta' : null],
+        ] as [$etiqueta, $valor, $pie])
+            <div class="bg-white px-5 py-4">
+                <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">{{ $etiqueta }}</p>
+                <p class="mt-2 text-2xl font-semibold tabular-nums text-slate-950">{{ $valor }}</p>
+                <p class="mt-1 h-4 text-xs text-slate-400">{{ $pie }}</p>
             </div>
-            <p class="mt-3 text-3xl font-bold text-slate-950">{{ $publishedCount }}</p>
-            <p class="mt-1 text-sm text-slate-500">Encuestas listas para compartir con participantes.</p>
-        </div>
+        @endforeach
     </section>
 
     <div class="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <section class="rounded-lg border border-slate-200 bg-white">
             <div class="flex flex-col gap-3 border-b border-slate-100 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p class="text-xs font-semibold uppercase tracking-wide text-teal-700">Trabajo reciente</p>
-                    <h2 class="mt-1 text-xl font-bold text-slate-950">Encuestas en movimiento</h2>
+                    <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Trabajo reciente</p>
+                    <h2 class="mt-1 text-base font-semibold text-slate-950">Encuestas en movimiento</h2>
                 </div>
-                <a href="{{ route('surveys.index') }}" class="btn-secondary rounded-lg px-4 py-2">Ver todas</a>
+                <a href="{{ route('surveys.index') }}" class="btn-secondary">Ver todas</a>
             </div>
 
             <div class="p-6">
                 @if($recentSurveys->isEmpty())
                     <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-                        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-white text-teal-700 shadow-sm">
+                        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
                             <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5h6M9 9h6M9 13h3M7 3h10a2 2 0 012 2v14l-4-2-4 2-4-2-4 2V5a2 2 0 012-2z"/>
                             </svg>
@@ -132,7 +70,7 @@
                         <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
                             Empieza con una pregunta clara. Luego podras agregar opciones, publicarla y revisar respuestas aqui.
                         </p>
-                        <a href="{{ route('surveys.create') }}" class="btn-primary mt-5 rounded-lg bg-teal-600 shadow-none hover:bg-teal-700 hover:shadow-none">
+                        <a href="{{ route('surveys.create') }}" class="btn-primary mt-5">
                             Crear primera encuesta
                         </a>
                     </div>
@@ -143,7 +81,7 @@
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <h3 class="truncate text-base font-semibold text-slate-950">{{ $survey->title }}</h3>
-                                        <span class="rounded-md {{ $survey->status === 'published' ? 'bg-teal-50 text-teal-700' : 'bg-slate-100 text-slate-600' }} px-2 py-1 text-xs font-semibold">
+                                        <span class="rounded-md {{ $survey->status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }} px-2 py-0.5 text-xs font-medium">
                                             {{ $survey->status === 'published' ? 'Publicada' : 'Borrador' }}
                                         </span>
                                     </div>
@@ -159,9 +97,9 @@
                                 </div>
 
                                 <div class="flex shrink-0 flex-wrap gap-2">
-                                    <a href="{{ route('builder.edit', $survey) }}" class="btn-secondary rounded-lg px-4 py-2">Editar</a>
+                                    <a href="{{ route('builder.edit', $survey) }}" class="btn-secondary">Editar</a>
                                     @if($survey->status === 'published' && $survey->share_token)
-                                        <a href="{{ route('surveys.public.show', $survey->share_token) }}" target="_blank" class="btn-primary rounded-lg bg-slate-900 px-4 py-2 shadow-none hover:bg-slate-800 hover:shadow-none">
+                                        <a href="{{ route('surveys.public.show', $survey->share_token) }}" target="_blank" class="btn-primary">
                                             Abrir
                                         </a>
                                     @endif
@@ -183,43 +121,21 @@
         </section>
 
         <aside class="grid gap-6 md:grid-cols-2 2xl:block 2xl:space-y-6">
-            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p class="text-xs font-semibold uppercase tracking-wide text-teal-700">Siguiente paso</p>
-                <h2 class="mt-1 text-xl font-bold text-slate-950">Flujo normal de una encuesta</h2>
 
-                <div class="mt-5 space-y-4">
-                    @foreach([
-                        ['label' => '1', 'title' => 'Escribe preguntas', 'desc' => 'Define que necesitas saber antes de compartir.'],
-                        ['label' => '2', 'title' => 'Publica el enlace', 'desc' => 'Activa la encuesta y mandala a tus participantes.'],
-                        ['label' => '3', 'title' => 'Lee resultados', 'desc' => 'Revisa respuestas para decidir el siguiente movimiento.'],
-                    ] as $step)
-                        <div class="flex gap-3">
-                            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-bold text-white">
-                                {{ $step['label'] }}
-                            </div>
-                            <div>
-                                <h3 class="text-sm font-semibold text-slate-950">{{ $step['title'] }}</h3>
-                                <p class="mt-1 text-sm leading-5 text-slate-600">{{ $step['desc'] }}</p>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            </section>
-
-            <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p class="text-xs font-semibold uppercase tracking-wide text-teal-700">Acciones rapidas</p>
+            <section class="rounded-lg border border-slate-200 bg-white p-5">
+                <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Acciones rapidas</p>
                 <div class="mt-4 grid gap-2">
-                    <a href="{{ route('surveys.create') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-teal-300 hover:bg-teal-50">
+                    <a href="{{ route('surveys.create') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50">
                         Crear encuesta
-                        <span class="text-teal-700">+</span>
+                        <span class="text-slate-400">+</span>
                     </a>
-                    <a href="{{ route('templates.index') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-teal-300 hover:bg-teal-50">
+                    <a href="{{ route('templates.index') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50">
                         Usar plantilla
-                        <span class="text-teal-700">></span>
+                        <span class="text-slate-400">&rsaquo;</span>
                     </a>
-                    <a href="{{ route('results.index') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-teal-300 hover:bg-teal-50">
+                    <a href="{{ route('results.index') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50">
                         Ver respuestas
-                        <span class="text-teal-700">></span>
+                        <span class="text-slate-400">&rsaquo;</span>
                     </a>
                 </div>
             </section>

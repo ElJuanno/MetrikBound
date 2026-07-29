@@ -17,7 +17,7 @@
             </div>
 
             <div class="px-4 py-5">
-                <a href="{{ route('surveys.create') }}" class="flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-800 transition hover:border-teal-300 hover:bg-teal-100">
+                <a href="{{ route('surveys.create') }}" class="flex items-center justify-between rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800">
                     <span>Nueva encuesta</span>
                     <span class="text-lg leading-none">+</span>
                 </a>
@@ -26,7 +26,7 @@
             <nav class="flex-1 space-y-1 overflow-y-auto px-3 pb-6">
                 @php
                     $links = [
-                        ['route' => 'dashboard', 'active' => 'dashboard', 'label' => 'Panel', 'dot' => 'bg-teal-500'],
+                        ['route' => 'dashboard', 'active' => 'dashboard', 'label' => 'Panel', 'dot' => 'bg-accent-600'],
                         ['route' => 'surveys.index', 'active' => 'surveys.*', 'label' => 'Encuestas', 'dot' => 'bg-sky-500'],
                         ['route' => 'templates.index', 'active' => 'templates.*', 'label' => 'Plantillas', 'dot' => 'bg-amber-500'],
                         ['route' => 'results.index', 'active' => 'results.*', 'label' => 'Resultados', 'dot' => 'bg-emerald-500'],
@@ -60,7 +60,7 @@
                     <div class="flex items-center gap-2">
                         @auth
                             <div class="hidden items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-sm sm:flex">
-                                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-teal-100 text-xs font-bold text-teal-700">
+                                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
                                     {{ strtoupper(substr(auth()->user()->name ?? auth()->user()->email ?? 'U', 0, 1)) }}
                                 </div>
                                 <div class="leading-tight">
