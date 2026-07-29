@@ -104,6 +104,8 @@ Vanilla ES modules, no framework. The builder is its own Vite entry (`resources/
 
 **Zoom**: the canvas is scaled with a CSS transform, so `getBoundingClientRect()` returns scaled values. Any new pointer maths must route deltas through `toPaperUnits()` — the model stores unscaled paper coordinates.
 
+`resources/js/survey.js` runs conditions and paging **together**, not as separate features: a condition can empty a whole page, and that step must disappear from the flow instead of showing a blank sheet. `nonEmptyPages`/`nextNonEmpty`/`resolveCurrentPage` in `pages.js` hold that logic and are unit-tested.
+
 **Conditional logic runs in three places and must agree**: `conditions.js` in the editor, `resources/js/survey.js` live on the public page, and `ConditionEvaluator` server-side. The server one is not decoration — it is what stops a hidden `required` question from blocking submission forever, and what keeps answers to hidden questions out of the database. `tests/fixtures/conditions.json` is asserted by both languages.
 
 **Selection is a list.** `store.selectedIds` is the real selection; `selectedId` is the last one touched and exists because the inspector edits one block at a time. Anything acting on "the selection" must read `getSelectedBlocks()`, not `getSelectedBlock()`.

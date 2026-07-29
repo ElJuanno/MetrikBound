@@ -55,3 +55,53 @@ export function compactPages(blocks) {
     .filter((b) => nuevo.get(pageOf(b)) !== pageOf(b))
     .map((b) => ({ id: b.id, page: nuevo.get(pageOf(b)) }));
 }
+
+/**
+ * Paginas que conservan al menos un bloque visible.
+ *
+ * Con logica condicional una pagina puede quedarse sin nada que mostrar; ese
+ * paso no debe existir para el encuestado, porque ve una hoja en blanco y un
+ * boton de Siguiente sin haber respondido nada.
+ *
+ * @param {Array<object>} blocks
+ * @param {(block: object) => boolean} esVisible
+ * @returns {Array<number>} indices de pagina, ordenados
+ */
+export function nonEmptyPages(blocks, esVisible) {
+  const conContenido = new Set();
+
+  blocks.forEach((b) => {
+    if (esVisible(b)) conContenido.add(pageOf(b));
+  });
+
+  return [...conContenido].sort((a, b) => a - b);
+}
+
+/**
+ * Siguiente pagina con contenido a partir de una dada.
+ *
+ * @param {Array<number>} activas
+ * @param {number} desde
+ * @param {1|-1} direccion
+ * @returns {number|null} null si no hay ninguna en ese sentido
+ */
+export function nextNonEmpty(activas, desde, direccion) {
+  const candidatas = direccion > 0
+    ? activas.filter((p) => p > desde)
+    : activas.filter((p) => p < desde).reverse();
+
+  return candidatas.length ? candidatas[0] : null;
+}
+
+/**
+ * Pagina donde debe pararse la vista.
+ *
+ * Si la actual sigue teniendo contenido se queda; si no, salta a la siguiente
+ * y, si no hay, a la anterior. Nunca deja al encuestado en un paso vacio.
+ */
+export function resolveCurrentPage(activas, actual) {
+  if (!activas.length) return 0;
+  if (activas.includes(actual)) return actual;
+
+  return nextNonEmpty(activas, actual, 1) ?? nextNonEmpty(activas, actual, -1) ?? activas[0];
+}
