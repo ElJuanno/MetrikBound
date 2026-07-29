@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Survey;
+use App\Support\AnswerFiles;
 use App\Support\SurveyProjection;
 use App\Support\SurveyTemplates;
 use Illuminate\Http\Request;
@@ -110,6 +111,10 @@ class SurveyController extends Controller
     public function destroy(Survey $survey)
     {
         abort_unless($survey->user_id === auth()->id(), 403);
+
+        // Las respuestas caen por la FK, pero los archivos viven en disco y
+        // quedarian huerfanos ocupando lugar para siempre.
+        AnswerFiles::deleteForSurvey($survey);
 
         $survey->delete();
 

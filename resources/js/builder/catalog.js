@@ -60,6 +60,7 @@ export const PALETTE = {
     { kind: 'q_email', label: 'Correo' },
     { kind: 'q_phone', label: 'Teléfono' },
     { kind: 'q_date', label: 'Fecha' },
+    { kind: 'q_file', label: 'Archivo', span: 2 },
 
     { group: 'Elegir' },
     { kind: 'q_radio', label: 'Opción única', span: 2 },

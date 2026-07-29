@@ -48,4 +48,32 @@ return [
     */
     'font_weights' => [400, 500, 600, 700, 800],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Subida de archivos
+    |--------------------------------------------------------------------------
+    |
+    | Los archivos los suben personas anonimas, asi que van al disco PRIVADO y
+    | se sirven por una ruta que verifica propiedad. Nunca a public/: ahi un
+    | .html o un .svg subido se serviria desde nuestro dominio y podria
+    | ejecutar scripts con nuestras cookies.
+    |
+    | La lista es blanca a proposito: enumerar lo prohibido siempre deja algo
+    | afuera.
+    |
+    */
+
+    'uploads' => [
+        'disk' => 'local',
+        'directory' => 'survey-files',
+        'max_kb' => 10240,
+        'extensions' => [
+            'pdf', 'doc', 'docx', 'odt', 'rtf', 'txt',
+            'xls', 'xlsx', 'ods', 'csv',
+            'ppt', 'pptx', 'odp',
+            'jpg', 'jpeg', 'png', 'gif', 'webp', 'heic',
+            'zip',
+        ],
+    ],
+
 ];

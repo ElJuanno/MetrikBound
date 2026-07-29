@@ -139,6 +139,12 @@ Fonts follow the same idea: `config/builder.php` is the single catalog, read by 
 
 They do not share code. Adding a survey template to one does not add it to the other.
 
+### Uploaded files never touch `public/`
+
+`q_file` answers are stored on the **private** disk via `App\Support\AnswerFiles`, with a random filename — the name the respondent sent is kept only as data. The single way to reach a file is `results.file`, which checks both that the caller owns the survey *and* that the answer belongs to that survey. Putting these under `public/` would let an uploaded `.html` or `.svg` run scripts on our own domain.
+
+Allowed extensions are a **whitelist** in `config/builder.php`; enumerating what to forbid always misses something. Files are written only after validation passes, so a rejected submission leaves nothing behind, and `SurveyController::destroy()` clears the survey's directory.
+
 ### Sharing and access
 
 `surveys.share_token` (UUID, auto-generated on create and on builder open) drives the public routes `/s/{token}` and `/s/{token}/submit`. The survey must be `status = 'published'`; the query params `?mode=anon|anonymous|registered` bypass that check **only for the survey owner** (`PublicSurveyController::resolveSurvey()`). `response_mode = 'registered'` renders `surveys/public/registered.blade.php` (a blurred preview + login prompt) instead of redirecting. Duplicate-submission guards use `user_id` when authenticated, otherwise a SHA-256 hash of the IP.

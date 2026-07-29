@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Answer;
 use App\Models\Response;
 use App\Models\Survey;
+use App\Support\AnswerFiles;
 use App\Support\ResponseCsvExporter;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ResultsController extends Controller
 {
@@ -39,6 +42,31 @@ class ResultsController extends Controller
         abort_unless($survey->user_id === auth()->id(), 403);
 
         return ResponseCsvExporter::stream($survey);
+    }
+
+    /**
+     * Descarga de un adjunto.
+     *
+     * Los archivos viven en el disco privado: esta es la unica forma de
+     * llegar a ellos, y comprueba que quien pide sea el dueno de la encuesta
+     * a la que pertenece la respuesta.
+     */
+    public function downloadFile(Survey $survey, Answer $answer)
+    {
+        abort_unless($survey->user_id === auth()->id(), 403);
+
+        // La respuesta tiene que ser de ESTA encuesta: sin esto, un id ajeno
+        // serviria para bajar el archivo de cualquier otra.
+        abort_unless(
+            $answer->response && (int) $answer->response->survey_id === (int) $survey->id,
+            404
+        );
+
+        $archivo = AnswerFiles::decode($answer->value);
+
+        abort_if($archivo === null, 404);
+
+        return Storage::disk(AnswerFiles::disk())->download($archivo['path'], $archivo['name']);
     }
 
     public function show(Survey $survey)
@@ -293,6 +321,7 @@ class ResultsController extends Controller
                     if (count($g['sample']) < self::OPEN_SAMPLE) {
                         $g['sample'][] = [
                             'value' => $answer->value,
+                            'answer_id' => $answer->id,
                             'response_id' => $answer->response_id,
                             'date' => $answer->completed_at,
                         ];

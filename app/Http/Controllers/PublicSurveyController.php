@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Answer;
 use App\Models\Response;
 use App\Models\Survey;
+use App\Support\AnswerFiles;
 use App\Support\AnswerValidator;
 use App\Support\ConditionEvaluator;
 use Illuminate\Http\Request;
@@ -60,6 +61,11 @@ class PublicSurveyController extends Controller
             $answersInput = [];
         }
 
+        // Los archivos no viajan en input(): se toman aparte y se validan como
+        // tales antes de tocar el disco.
+        $archivos = $request->file('answers', []);
+        $archivos = is_array($archivos) ? array_filter($archivos) : [];
+
         $ipHash = hash('sha256', $request->ip());
 
         if (! $survey->allow_multiple_responses && $this->alreadyAnswered($survey, $ipHash)) {
@@ -71,7 +77,7 @@ class PublicSurveyController extends Controller
 
         // El 'required' del HTML se esquiva con curl o desactivando JS, y nada
         // comprobaba tipo, rango ni pertenencia a las opciones declaradas.
-        $errores = AnswerValidator::validate($blocks, $answersInput);
+        $errores = AnswerValidator::validate($blocks, $answersInput, $archivos);
 
         if ($errores !== []) {
             return back()->withErrors($errores)->withInput();
@@ -81,7 +87,15 @@ class PublicSurveyController extends Controller
         // condicion, esas respuestas ya no corresponden a lo que vio.
         $respuestasPorId = ConditionEvaluator::respuestasPorBlockId($blocks, $answersInput);
 
-        DB::transaction(function () use ($survey, $request, $answersInput, $blocks, $ipHash, $respuestasPorId) {
+        // Recien aca se escribe a disco: si la validacion rebota, no queda
+        // basura de una respuesta que nunca existio.
+        $guardados = [];
+
+        foreach ($archivos as $indice => $archivo) {
+            $guardados[$indice] = AnswerFiles::store($survey, $archivo);
+        }
+
+        DB::transaction(function () use ($survey, $request, $answersInput, $blocks, $ipHash, $respuestasPorId, $guardados) {
             $meta = [];
 
             if (auth()->check()) {
@@ -108,7 +122,13 @@ class PublicSurveyController extends Controller
                     continue;
                 }
 
-                if (! array_key_exists($blockIndex, $answersInput)) {
+                $esArchivo = ($block['kind'] ?? '') === 'q_file';
+
+                if ($esArchivo && ! isset($guardados[$blockIndex])) {
+                    continue;
+                }
+
+                if (! $esArchivo && ! array_key_exists($blockIndex, $answersInput)) {
                     continue;
                 }
 
@@ -116,7 +136,7 @@ class PublicSurveyController extends Controller
                     continue;
                 }
 
-                $value = $answersInput[$blockIndex];
+                $value = $esArchivo ? $guardados[$blockIndex] : $answersInput[$blockIndex];
 
                 if (is_array($value)) {
                     $value = json_encode($value, JSON_UNESCAPED_UNICODE);

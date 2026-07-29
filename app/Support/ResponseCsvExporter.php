@@ -153,8 +153,17 @@ class ResponseCsvExporter
 
         $decodificado = json_decode($valor, true);
 
+        if (! is_array($decodificado)) {
+            return $valor;
+        }
+
+        // Adjunto: en una planilla interesa el nombre, no la ruta interna
+        if (isset($decodificado['name'], $decodificado['path'])) {
+            return $decodificado['name'];
+        }
+
         // Casillas: legible en una celda, no como JSON
-        return is_array($decodificado) ? implode(' | ', $decodificado) : $valor;
+        return implode(' | ', $decodificado);
     }
 
     /**

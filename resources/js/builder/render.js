@@ -767,6 +767,19 @@ function buildBlockInnerHtml(block) {
     `;
   }
 
+  if (block.kind === 'q_file') {
+    return `
+      ${handle}
+      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Adjuntá un archivo'))}</div>
+      <div class="reqTag" data-req>Requerida</div>
+      <div style="margin-top:8px;border:1.5px dashed var(--line-strong);border-radius:8px;
+                  padding:18px;text-align:center;background:var(--soft);">
+        <div style="font-size:${fs}px;font-weight:600;color:var(--ink);">Elegir archivo</div>
+        <div style="margin-top:3px;font-size:11.5px;color:var(--muted);">${escapeHtml(block.props.hint || 'PDF, imagen o documento')}</div>
+      </div>
+    `;
+  }
+
   if (block.kind === 'q_nps') {
     const cells = Array.from({ length: 11 }, (_, i) => `
       <div style="flex:1;min-width:0;height:32px;display:grid;place-items:center;border:1px solid var(--line-strong);

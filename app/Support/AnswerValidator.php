@@ -26,7 +26,7 @@ class AnswerValidator
      * @param  array  $answers  input crudo, indexado por posicion de bloque
      * @return array<string, string> clave de input => mensaje
      */
-    public static function validate(array $blocks, array $answers): array
+    public static function validate(array $blocks, array $answers, array $archivos = []): array
     {
         $errores = [];
 
@@ -49,6 +49,14 @@ class AnswerValidator
             $valor = $answers[$index] ?? null;
             $clave = 'answers.'.$index;
 
+            if ($kind === 'q_file') {
+                if ($mensaje = self::validarArchivo($props, $archivos[$index] ?? null)) {
+                    $errores[$clave] = $mensaje;
+                }
+
+                continue;
+            }
+
             if (self::vacio($valor)) {
                 if (! empty($props['required'])) {
                     $errores[$clave] = 'Esta pregunta es obligatoria.';
@@ -63,6 +71,33 @@ class AnswerValidator
         }
 
         return $errores;
+    }
+
+    /**
+     * Lista blanca de extensiones y tope de tamano. Enumerar lo prohibido
+     * siempre deja algo afuera.
+     */
+    private static function validarArchivo(array $props, $archivo): ?string
+    {
+        if ($archivo === null) {
+            return ! empty($props['required']) ? 'Adjuntá un archivo.' : null;
+        }
+
+        if (! $archivo->isValid()) {
+            return 'No se pudo subir el archivo. Probá de nuevo.';
+        }
+
+        $extension = strtolower($archivo->getClientOriginalExtension());
+
+        if (! in_array($extension, AnswerFiles::extensions(), true)) {
+            return 'Tipo de archivo no permitido.';
+        }
+
+        if ($archivo->getSize() > AnswerFiles::maxKb() * 1024) {
+            return 'El archivo supera los '.round(AnswerFiles::maxKb() / 1024).' MB.';
+        }
+
+        return null;
     }
 
     private static function vacio($valor): bool

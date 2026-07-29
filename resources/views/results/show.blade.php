@@ -23,6 +23,7 @@
         'q_nps' => 'NPS 0-10',
         'q_matrix' => 'Matriz',
         'q_ranking' => 'Ranking',
+        'q_file' => 'Archivo',
     ];
 @endphp
 
@@ -205,7 +206,16 @@
                             <div class="grid gap-3">
                                 @forelse($stat['data'] as $answer)
                                     <article class="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                                        <p class="text-sm leading-6 text-slate-800">{{ $answer['value'] ?: '(Sin respuesta)' }}</p>
+                                        @php $__file = $stat['kind'] === 'q_file' ? \App\Support\AnswerFiles::decode($answer['value']) : null; @endphp
+                                        @if($__file)
+                                            <a href="{{ route('results.file', [$survey, $answer['answer_id']]) }}"
+                                               class="text-sm font-semibold text-accent-700 hover:underline">
+                                                {{ $__file['name'] }}
+                                            </a>
+                                            <span class="ml-2 text-xs text-slate-500">{{ \App\Support\AnswerFiles::humanSize($__file['size'] ?? 0) }}</span>
+                                        @else
+                                            <p class="text-sm leading-6 text-slate-800">{{ $answer['value'] ?: '(Sin respuesta)' }}</p>
+                                        @endif
                                         @if(isset($answer['date']))
                                             <p class="mt-3 text-xs font-bold uppercase tracking-wide text-slate-400">{{ \Carbon\Carbon::parse($answer['date'])->format('d/m/Y H:i') }}</p>
                                         @endif

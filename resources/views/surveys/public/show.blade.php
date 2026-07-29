@@ -345,6 +345,22 @@
             .page-nav { width: 100%; }
         }
 
+        /* Archivo */
+        .q-file {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px dashed #cfd4d9;
+            border-radius: 8px;
+            background: #fbfcfd;
+            font-family: inherit;
+            font-size: 13.5px;
+            cursor: pointer;
+        }
+
+        .q-file:hover { border-color: #2f6feb; }
+        .q-file:focus { outline: none; border-color: #2f6feb; box-shadow: 0 0 0 3px rgba(47,111,235,.14); }
+        .q-file-hint { margin: 6px 0 0; font-size: 11.5px; color: #767e88; }
+
         /* Bloque escondido por una condicion */
         .s-block.is-hidden { display: none !important; }
 
@@ -478,7 +494,7 @@
         </div>
     @endif
 
-    <form action="{{ route('surveys.public.submit', $survey->share_token) }}" method="POST">
+    <form action="{{ route('surveys.public.submit', $survey->share_token) }}" method="POST" enctype="multipart/form-data">
         @csrf
         @if(request()->has('mode'))
             <input type="hidden" name="mode" value="{{ request()->get('mode') }}">
@@ -891,6 +907,18 @@
                         <input type="{{ $kind === 'q_email' ? 'email' : 'tel' }}" name="{{ $inputName }}" class="q-input"
                                placeholder="{{ $props['placeholder'] ?? ($kind === 'q_email' ? 'nombre@correo.com' : '+54 11 1234 5678') }}"
                                {{ $required ? 'required' : '' }}>
+
+                    @elseif($kind === 'q_file')
+                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                            {{ $html }} @if($required)<span class="q-req">*</span>@endif
+                        </label>
+                        <input type="file" name="{{ $inputName }}" class="q-file"
+                               accept="{{ \App\Support\AnswerFiles::accept() }}"
+                               {{ $required ? 'required' : '' }}>
+                        <p class="q-file-hint">
+                            {{ $props['hint'] ?? 'PDF, imagen o documento' }} ·
+                            hasta {{ round(\App\Support\AnswerFiles::maxKb() / 1024) }} MB
+                        </p>
 
                     @elseif($kind === 'q_nps')
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
