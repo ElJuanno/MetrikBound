@@ -82,8 +82,11 @@ class PlantillasEncajanTest extends TestCase
     }
 
     /**
-     * Dentro de una misma pagina, dos bloques no pueden ocupar la misma franja
-     * vertical: es lo que hacia que una pregunta tapara a la siguiente.
+     * Dentro de una misma pagina, dos bloques no pueden pisarse.
+     *
+     * Se comparan rectangulos y no solo franjas verticales: desde que las
+     * preguntas cortas van en dos columnas, dos bloques comparten altura a
+     * proposito y lo unico que importa es que no se solapen de verdad.
      */
     public function test_blocks_on_the_same_page_do_not_overlap(): void
     {
@@ -103,24 +106,33 @@ class PlantillasEncajanTest extends TestCase
             }
 
             foreach ($porPagina as $pagina => $enPagina) {
-                usort($enPagina, fn ($a, $b) => ($a['y'] ?? 0) <=> ($b['y'] ?? 0));
+                for ($a = 0; $a < count($enPagina); $a++) {
+                    for ($z = $a + 1; $z < count($enPagina); $z++) {
+                        $uno = $enPagina[$a];
+                        $otro = $enPagina[$z];
 
-                for ($i = 0; $i < count($enPagina) - 1; $i++) {
-                    $fin = ($enPagina[$i]['y'] ?? 0) + $this->alto($enPagina[$i]);
-                    $siguiente = $enPagina[$i + 1]['y'] ?? 0;
+                        $seSolapan =
+                            ($uno['x'] ?? 0) < ($otro['x'] ?? 0) + ($otro['w'] ?? 0) - 1 &&
+                            ($otro['x'] ?? 0) < ($uno['x'] ?? 0) + ($uno['w'] ?? 0) - 1 &&
+                            ($uno['y'] ?? 0) < ($otro['y'] ?? 0) + $this->alto($otro) - 1 &&
+                            ($otro['y'] ?? 0) < ($uno['y'] ?? 0) + $this->alto($uno) - 1;
 
-                    if ($fin > $siguiente + 1) {
-                        $choques[] = sprintf(
-                            '%s p%d: %s termina en %d y %s empieza en %d',
-                            $titulo, $pagina, $enPagina[$i]['kind'], $fin,
-                            $enPagina[$i + 1]['kind'], $siguiente
-                        );
+                        if ($seSolapan) {
+                            $choques[] = sprintf(
+                                '%s p%d: %s (%d,%d %dx%d) pisa %s (%d,%d %dx%d)',
+                                $titulo, $pagina,
+                                $uno['kind'], $uno['x'], $uno['y'], $uno['w'], $this->alto($uno),
+                                $otro['kind'], $otro['x'], $otro['y'], $otro['w'], $this->alto($otro)
+                            );
+                        }
                     }
                 }
             }
         }
 
-        $this->assertSame([], $choques, "\n".implode("\n", $choques));
+        $this->assertSame([], $choques, '
+'.implode('
+', $choques));
     }
 
     /**
@@ -188,6 +200,90 @@ class PlantillasEncajanTest extends TestCase
         $this->assertSame([], $sueltas, '
 '.implode('
 ', $sueltas));
+    }
+
+    /**
+     * Ninguna hoja puede quedarse sin preguntas.
+     *
+     * El separador y el "Gracias" del final abrian hoja por su cuenta cuando
+     * no cabian, y la ultima quedaba al 13% con una linea de agradecimiento.
+     * Ahora el cierre se reserva junto a la ultima pregunta.
+     */
+    public function test_no_page_ends_up_without_questions(): void
+    {
+        $vacias = [];
+
+        foreach ($this->todas() as $titulo => $bloques) {
+            $preguntasPorPagina = [];
+            $paginas = [];
+
+            foreach ($bloques as $b) {
+                $pagina = $b['props']['page'] ?? 0;
+                $paginas[$pagina] = true;
+
+                if (str_starts_with($b['kind'], 'q_')) {
+                    $preguntasPorPagina[$pagina] = ($preguntasPorPagina[$pagina] ?? 0) + 1;
+                }
+            }
+
+            foreach (array_keys($paginas) as $pagina) {
+                if (($preguntasPorPagina[$pagina] ?? 0) === 0) {
+                    $vacias[] = "$titulo: la pagina $pagina no tiene ninguna pregunta";
+                }
+            }
+        }
+
+        $this->assertSame([], $vacias, '
+'.implode('
+', $vacias));
+    }
+
+    /**
+     * Las hojas que no son la ultima tienen que ir bien llenas.
+     *
+     * Con una pregunta por hoja la plantilla se leia como un borrador mal
+     * armado. El umbral no es cosmetico: por debajo, algo esta reservando
+     * mas espacio del que ocupa.
+     */
+    public function test_pages_before_the_last_one_are_well_filled(): void
+    {
+        $flojas = [];
+
+        foreach ($this->todas() as $titulo => $bloques) {
+            $finPorPagina = [];
+
+            foreach ($bloques as $b) {
+                // Las franjas van pegadas al borde y falsearian la medida
+                if (in_array($b['kind'], ['header_band', 'footer_band', 'badge'], true)) {
+                    continue;
+                }
+
+                $pagina = $b['props']['page'] ?? 0;
+                $finPorPagina[$pagina] = max(
+                    $finPorPagina[$pagina] ?? 0,
+                    ($b['y'] ?? 0) + $this->alto($b)
+                );
+            }
+
+            ksort($finPorPagina);
+            $ultima = array_key_last($finPorPagina);
+
+            foreach ($finPorPagina as $pagina => $fin) {
+                if ($pagina === $ultima) {
+                    continue;
+                }
+
+                $llenado = (int) round($fin / self::ALTO_HOJA * 100);
+
+                if ($llenado < 65) {
+                    $flojas[] = "$titulo: la pagina $pagina solo usa el $llenado% de la hoja";
+                }
+            }
+        }
+
+        $this->assertSame([], $flojas, '
+'.implode('
+', $flojas));
     }
 
     /** La hoja se queda en A4: ya no se estira para que entre todo. */

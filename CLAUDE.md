@@ -178,6 +178,12 @@ Grepping for `$kind === '...'` undercounts: some branches use `str_starts_with` 
 
 `SurveyTemplates::blocks()` reserves vertical space through a closure that opens a new page (`props.page`) when the next block would cross `ALTO_UTIL`. A question and its `number_heading` are reserved together so the heading never ends up at the foot of one sheet with its options on the next, and `footer_band` is placed on the last page that already has content rather than opening one of its own.
 
+Short question types (`PREGUNTAS_ESTRECHAS` — yes/no, stars, scale, numeric, date, single-line text) are **paired into two columns**. A yes/no was taking the full 654px to draw two buttons and cost as much vertical room as a five-option radio, which is what produced roughly one question per sheet. Pairing took the ten templates from 30 pages at 67% fill to 22 pages at 76%, with no sheet left without questions.
+
+The closing (divider + "Gracias") is reserved **together with the last question**, so it can never open a sheet of its own for a single line of thanks.
+
+`altoEncabezado($enunciado, $ancho)` computes the numbered heading's height instead of assuming 76px. That constant was measured at full width; in half a column the label wraps and the heading grows to 90, so the question — placed 76px below — landed on top of its own title. The model is calibrated to **never under-reserve**: checked in a browser across labels from 30 to 99 characters at both widths, it errs high by up to 26px, and over-reserving costs a little whitespace while under-reserving costs an overlap.
+
 `SurveyTemplates::estimatedHeight()` is the single height table, and its numbers come from **measuring the rendered blocks in a browser**, not from estimating. The previous values were short by 32–62px each because none of them counted the 16px of padding `.block` puts above and below — which is why the numbered heading used to overlap its own question. `tests/Unit/PlantillasEncajanTest.php` asserts nothing falls off a sheet, nothing overlaps within a page, and the sheet stays A4; it calls the production function rather than keeping a second copy of the table.
 
 ### The brand lives in one component

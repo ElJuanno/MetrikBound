@@ -222,7 +222,9 @@ class SurveyTemplates
     private const ALTO_HOJA = 1123;
 
     /** Ultimo pixel utilizable: debajo va el pie. */
-    private const ALTO_UTIL = self::ALTO_HOJA - 96;
+    /** Ultimo pixel utilizable. El pie solo existe en la ultima hoja, asi
+     *  que reservar 96px en todas dejaba un hueco grande en cada una. */
+    private const ALTO_UTIL = self::ALTO_HOJA - 56;
 
     /** La primera pagina arranca debajo de la franja del titulo. */
     private const Y_INICIAL_PRIMERA = 138;
@@ -230,11 +232,38 @@ class SurveyTemplates
     /** Las siguientes no llevan franja, solo margen. */
     private const Y_INICIAL_SIGUIENTES = 70;
 
-    /** Alto real del encabezado numerado, medido sobre el render. */
+    /** Alto del encabezado numerado con el enunciado en una sola linea. */
     private const ALTO_ENCABEZADO = 76;
 
+    /** Lo que crece por cada linea de mas del enunciado. */
+    private const ALTO_LINEA_ENUNCIADO = 29;
+
+    /** Ancho que consume el encabezado antes del texto: relleno + el numero. */
+    private const ANCHO_NUMERO = 90;
+
+    /** Ancho medio de un caracter del enunciado, a 15px y peso 800. */
+    private const ANCHO_CARACTER = 8.0;
+
     /** Separacion entre una pregunta y la siguiente. */
-    private const AIRE_ENTRE_PREGUNTAS = 26;
+    private const AIRE_ENTRE_PREGUNTAS = 18;
+
+    /** Hueco entre las dos columnas. */
+    private const AIRE_COLUMNAS = 22;
+
+    /** Lo que ocupan el separador y el "Gracias" del final. */
+    private const ALTO_CIERRE = 64 + 80;
+
+    /**
+     * Preguntas que no necesitan el ancho entero.
+     *
+     * Un si/no o unas estrellas ocupaban 654px de ancho para dibujar dos
+     * botones, y a lo alto costaban lo mismo que una de cinco opciones. En
+     * pareja caben dos por franja y la hoja deja de tener una pregunta por
+     * pagina.
+     */
+    private const PREGUNTAS_ESTRECHAS = [
+        'q_yesno', 'q_stars', 'q_numeric', 'q_date', 'q_scale', 'q_email', 'q_phone', 'q_text',
+    ];
 
     public static function blocks(array $template): array
     {
@@ -262,9 +291,9 @@ class SurveyTemplates
          *
          * Devuelve la y donde colocar el bloque.
          */
-        $reservar = function (int $alto) use (&$pagina) {
-            static $y = self::Y_INICIAL_PRIMERA;
+        $y = self::Y_INICIAL_PRIMERA;
 
+        $reservar = function (int $alto) use (&$pagina, &$y) {
             if ($y + $alto > self::ALTO_UTIL) {
                 $pagina++;
                 $y = self::Y_INICIAL_SIGUIENTES;
@@ -336,31 +365,87 @@ class SurveyTemplates
             'dividerThickness' => 1,
         ]);
 
-        // Preguntas, numeradas
-        foreach ($template['questions'] as $i => $question) {
-            // El enunciado y su respuesta se reservan juntos: separarlos
-            // dejaria la pregunta al pie de una hoja y las opciones en la
-            // siguiente, que es justo lo que no se quiere ver.
-            $altoPregunta = self::ALTO_ENCABEZADO
-                + self::questionSpacing($question['kind'], count($question['options'] ?? []));
-            $yPregunta = $reservar($altoPregunta);
+        // Preguntas, numeradas. Las estrechas se emparejan de dos en dos.
+        $anchoColumna = (int) (($ancho - self::AIRE_COLUMNAS) / 2);
+        $preguntas = array_values($template['questions']);
+        $i = 0;
 
-            $push('number_heading', $margen, $yPregunta, $ancho, null, [
-                'html' => $question['label'],
+        $colocar = function (array $pregunta, int $numero, int $x, int $y, int $w) use ($push, $accent) {
+            $altoTitulo = self::altoEncabezado($pregunta['label'] ?? '', $w);
+
+            $push('number_heading', $x, $y, $w, null, [
+                'html' => $pregunta['label'],
                 'fontSize' => 15,
                 'color' => '#14171a',
                 'font' => 'system',
                 'align' => 'left',
-                'sectionNumber' => str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT),
+                'sectionNumber' => str_pad((string) $numero, 2, '0', STR_PAD_LEFT),
                 'numberColor' => $accent,
             ]);
 
-            $props = self::questionProps($question);
+            $props = self::questionProps($pregunta);
             // El enunciado ya va en el encabezado numerado
             $props['html'] = '';
 
-            $push($question['kind'], $margen, $yPregunta + self::ALTO_ENCABEZADO, $ancho, null, $props);
+            $push($pregunta['kind'], $x, $y + $altoTitulo, $w, null, $props);
+        };
+
+        while ($i < count($preguntas)) {
+            $actual = $preguntas[$i];
+            $siguiente = $preguntas[$i + 1] ?? null;
+
+            $pareja = $siguiente !== null
+                && in_array($actual['kind'], self::PREGUNTAS_ESTRECHAS, true)
+                && in_array($siguiente['kind'], self::PREGUNTAS_ESTRECHAS, true);
+
+            if ($pareja) {
+                // La franja mide lo que la mas alta de las dos
+                $alto = max(
+                    self::questionSpacing($actual['kind'], count($actual['options'] ?? [])),
+                    self::questionSpacing($siguiente['kind'], count($siguiente['options'] ?? []))
+                );
+
+                // El cierre se pide junto a la ultima pregunta: si se pidiera
+                // aparte y no cupiera, abriria una hoja para una linea de
+                // agradecimiento y quedaria una pagina al 19%.
+                $conCierre = ($i + 2 >= count($preguntas)) ? self::ALTO_CIERRE : 0;
+
+                // Nombre propio: $y es el cursor de la hoja, y asignarle el
+                // inicio de esta franja lo dejaba clavado ahi. La pregunta
+                // siguiente se dibujaba encima de esta.
+                $encabezado = max(
+                    self::altoEncabezado($actual['label'] ?? '', $anchoColumna),
+                    self::altoEncabezado($siguiente['label'] ?? '', $anchoColumna)
+                );
+
+                $yFila = $reservar($encabezado + $alto + $conCierre);
+
+                $colocar($actual, $i + 1, $margen, $yFila, $anchoColumna);
+                $colocar($siguiente, $i + 2, $margen + $anchoColumna + self::AIRE_COLUMNAS, $yFila, $anchoColumna);
+
+                $i += 2;
+
+                continue;
+            }
+
+            // El enunciado y su respuesta se reservan juntos: separarlos
+            // dejaria la pregunta al pie de una hoja y las opciones en la
+            // siguiente, que es justo lo que no se quiere ver.
+            $alto = self::altoEncabezado($actual['label'] ?? '', $ancho)
+                + self::questionSpacing($actual['kind'], count($actual['options'] ?? []));
+
+            $conCierre = ($i + 1 >= count($preguntas)) ? self::ALTO_CIERRE : 0;
+
+            // reservar() devuelve el inicio de todo el bloque reservado; la
+            // pregunta va ahi y el cierre queda debajo, en la misma hoja.
+            $colocar($actual, $i + 1, $margen, $reservar($alto + $conCierre), $ancho);
+            $i++;
         }
+
+        // El sitio del cierre ya se pidio junto a la ultima pregunta; se
+        // devuelve el puntero para que las dos llamadas de abajo lo ocupen en
+        // vez de pedir mas y salirse de la hoja.
+        $y -= self::ALTO_CIERRE;
 
         // Cierre
         $push('divider', $margen, $reservar(46 + 18), $ancho, null, [
@@ -535,6 +620,21 @@ class SurveyTemplates
      * Alto estimado de cada tipo, para que los bloques no se encimen.
      * Enunciado (24) + aire (12) + control + separacion (30).
      */
+    /**
+     * Alto del encabezado numerado para un enunciado y un ancho dados.
+     *
+     * Se media 76px y punto, pero eso valia solo para el ancho completo. En
+     * media columna el enunciado envuelve y el encabezado pasa a 90: la
+     * pregunta, colocada 76px por debajo, quedaba encima de su propio titulo.
+     */
+    private static function altoEncabezado(string $enunciado, int $ancho): int
+    {
+        $porLinea = max(12, (int) floor(($ancho - self::ANCHO_NUMERO) / self::ANCHO_CARACTER));
+        $lineas = max(1, (int) ceil(mb_strlen($enunciado) / $porLinea));
+
+        return self::ALTO_ENCABEZADO + ($lineas - 1) * self::ALTO_LINEA_ENUNCIADO;
+    }
+
     /** Alto del control mas el aire que lo separa de la pregunta siguiente. */
     private static function questionSpacing(string $kind, int $optionCount): int
     {
