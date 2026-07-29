@@ -81,8 +81,16 @@
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <h3 class="truncate text-base font-semibold text-slate-950">{{ $survey->title }}</h3>
-                                        <span class="rounded-md {{ $survey->status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }} px-2 py-0.5 text-xs font-medium">
-                                            {{ $survey->status === 'published' ? 'Publicada' : 'Borrador' }}
+                                        <span class="rounded-md {{ $survey->isAcceptingResponses() ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }} px-2 py-0.5 text-xs font-medium">
+                                            @if($survey->status !== 'published')
+                                                Borrador
+                                            @elseif($survey->hasClosed())
+                                                Cerrada
+                                            @elseif($survey->isScheduled())
+                                                Programada
+                                            @else
+                                                Publicada
+                                            @endif
                                         </span>
                                     </div>
 

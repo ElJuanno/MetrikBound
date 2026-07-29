@@ -29,8 +29,18 @@
                     </div>
 
                     <div>
-                        <span class="rounded-full {{ $s->status === 'published' ? 'bg-slate-100 text-slate-700' : 'bg-slate-100 text-slate-600' }} px-3 py-1 text-xs font-semibold">
-                            {{ $s->status === 'published' ? 'Publicada' : 'Borrador' }}
+                        {{-- Publicada pero fuera de ventana no acepta nada: decirlo aca
+                             evita repartir un enlace que ya no funciona. --}}
+                        <span class="rounded-full {{ $s->status !== 'published' || ! $s->isAcceptingResponses() ? 'bg-slate-100 text-slate-600' : 'bg-slate-100 text-slate-700' }} px-3 py-1 text-xs font-semibold">
+                            @if($s->status !== 'published')
+                                Borrador
+                            @elseif($s->hasClosed())
+                                Cerrada
+                            @elseif($s->isScheduled())
+                                Programada
+                            @else
+                                Publicada
+                            @endif
                         </span>
                     </div>
 

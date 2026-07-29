@@ -174,6 +174,44 @@
         <section class="rounded-lg border border-slate-200 bg-white p-5">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
+                    <h2 class="text-base font-semibold text-slate-950">Ventana de respuestas</h2>
+                    <p class="mt-1 text-sm text-slate-500">
+                        @if($survey->hasClosed())
+                            Cerrada el {{ $survey->ends_at->format('d/m/Y H:i') }}. Ya no acepta respuestas.
+                        @elseif($survey->isScheduled())
+                            Abre el {{ $survey->starts_at->format('d/m/Y H:i') }}.
+                        @elseif($survey->ends_at)
+                            Abierta hasta el {{ $survey->ends_at->format('d/m/Y H:i') }}.
+                        @else
+                            Sin fecha límite: acepta respuestas mientras esté publicada.
+                        @endif
+                    </p>
+                </div>
+
+                <form method="POST" action="{{ route('surveys.schedule', $survey) }}" class="flex flex-wrap items-end gap-2">
+                    @csrf @method('PUT')
+                    <label class="text-xs font-medium text-slate-500">
+                        Abre
+                        <input type="datetime-local" name="starts_at" class="input mt-1 w-52"
+                               value="{{ old('starts_at', $survey->starts_at?->format('Y-m-d\TH:i')) }}">
+                    </label>
+                    <label class="text-xs font-medium text-slate-500">
+                        Cierra
+                        <input type="datetime-local" name="ends_at" class="input mt-1 w-52"
+                               value="{{ old('ends_at', $survey->ends_at?->format('Y-m-d\TH:i')) }}">
+                    </label>
+                    <button type="submit" class="btn-secondary">Guardar</button>
+                </form>
+            </div>
+
+            @error('ends_at')
+                <p class="mt-3 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </section>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-5">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
                     <h2 class="text-base font-semibold text-slate-950">Compartir resultados</h2>
                     <p class="mt-1 text-sm text-slate-500">
                         Quien agregues podrá ver y exportar las respuestas, pero no editar la encuesta.

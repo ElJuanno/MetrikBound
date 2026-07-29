@@ -145,6 +145,14 @@ They do not share code. Adding a survey template to one does not add it to the o
 
 The table's `role` enum still has an `editor` value, but **nothing in the code grants it**. Its column default was `editor` and is now `viewer`, so a careless insert grants the smaller permission rather than the larger one.
 
+### The response window is a second gate, next to `status`
+
+`surveys.starts_at` / `ends_at` existed in the first migration and `PublicSurveyController` already checked them, but they were missing from `$fillable` and uncast, so nothing could ever set them. `Survey::isAcceptingResponses()` is now the single predicate — `status === 'published'` **and** inside the window — and both `show()` and `submit()` go through it. A survey outside its window is still published; it just takes nothing.
+
+Out-of-window requests render `surveys/public/closed.blade.php` with a 403 rather than `abort(403, 'texto')`: someone who got the link late needs to see which survey it was and when it opened or closed, not a bare error page. The listings say `Cerrada` / `Programada` instead of `Publicada` for the same reason — otherwise you hand out a link that silently accepts nobody.
+
+Validation rejects `ends_at` before `starts_at`; that combination would leave a survey permanently shut with no visible cause.
+
 ### Quiz mode grades on the server only
 
 A survey becomes an exam through `settings_json.quiz.enabled`. Each question carries `points`, `correct` and `feedback` in its props, and `App\Support\QuizGrader` scores the submission. **The answer key never reaches the browser** — sending it so the client could grade would publish it in the HTML. `settings_json.quiz.showAnswers` controls whether the corrected detail comes back after submitting; with it off, the respondent sees only the score.

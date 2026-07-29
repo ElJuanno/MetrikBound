@@ -22,6 +22,8 @@ class Survey extends Model
         'is_public',
         'visibility',
         'share_token',
+        'starts_at',
+        'ends_at',
         'theme_json',
         'builder_state',
         'settings_json',
@@ -35,6 +37,8 @@ class Survey extends Model
         'builder_state' => 'array',
         'settings_json' => 'array',
         'last_saved_at' => 'datetime',
+        'starts_at' => 'datetime',
+        'ends_at' => 'datetime',
     ];
 
     protected static function boot()
@@ -79,6 +83,29 @@ class Survey extends Model
     public function responses()
     {
         return $this->hasMany(Response::class, 'survey_id');
+    }
+
+    /** Todavia no abrio la ventana de respuestas. */
+    public function isScheduled(): bool
+    {
+        return $this->starts_at !== null && now()->lt($this->starts_at);
+    }
+
+    /** Ya paso la fecha de cierre. */
+    public function hasClosed(): bool
+    {
+        return $this->ends_at !== null && now()->gt($this->ends_at);
+    }
+
+    /**
+     * Acepta respuestas ahora mismo.
+     *
+     * El estado publicado no alcanza: una encuesta programada o vencida sigue
+     * publicada pero no deberia recibir nada.
+     */
+    public function isAcceptingResponses(): bool
+    {
+        return $this->status === 'published' && ! $this->isScheduled() && ! $this->hasClosed();
     }
 
     public function collaborators()

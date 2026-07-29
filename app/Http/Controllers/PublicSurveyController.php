@@ -26,7 +26,9 @@ class PublicSurveyController extends Controller
     {
         $survey = $this->resolveSurvey($token, $request);
 
-        $this->assertWindowOpen($survey);
+        if ($cerrada = $this->windowResponse($survey)) {
+            return $cerrada;
+        }
 
         $mode = $request->get('mode');
 
@@ -50,7 +52,9 @@ class PublicSurveyController extends Controller
     {
         $survey = $this->resolveSurvey($token, $request);
 
-        $this->assertWindowOpen($survey);
+        if ($cerrada = $this->windowResponse($survey)) {
+            return $cerrada;
+        }
 
         if ($survey->response_mode === 'registered' && ! auth()->check()) {
             return redirect()->route('login');
@@ -218,15 +222,30 @@ class PublicSurveyController extends Controller
         return $survey;
     }
 
-    private function assertWindowOpen(Survey $survey): void
+    /**
+     * Devuelve la vista de cerrada, o null si la encuesta acepta respuestas.
+     *
+     * Antes esto era un abort(403) con texto plano: quien recibia el enlace
+     * tarde veia una pagina de error, sin saber siquiera de que encuesta se
+     * trataba ni cuando abria.
+     */
+    private function windowResponse(Survey $survey)
     {
-        if ($survey->starts_at && now()->lt($survey->starts_at)) {
-            abort(403, 'La encuesta aun no esta disponible.');
+        if ($survey->isScheduled()) {
+            return response()->view('surveys.public.closed', [
+                'survey' => $survey,
+                'motivo' => 'todavia',
+            ], 403);
         }
 
-        if ($survey->ends_at && now()->gt($survey->ends_at)) {
-            abort(403, 'La encuesta ya cerro.');
+        if ($survey->hasClosed()) {
+            return response()->view('surveys.public.closed', [
+                'survey' => $survey,
+                'motivo' => 'cerrada',
+            ], 403);
         }
+
+        return null;
     }
 
     private function alreadyAnswered(Survey $survey, string $ipHash): bool
