@@ -259,6 +259,35 @@
         </div>
       </div>
 
+      {{-- Lógica condicional. La lista de preguntas la llena render.js con las
+           demás preguntas de la hoja. --}}
+      <div class="field condField">
+        <label>Mostrar solo si…</label>
+
+        <select id="condBlock">
+          <option value="">Siempre visible</option>
+        </select>
+
+        <div id="condDetail" style="display:none;">
+          <select id="condOperator" style="margin-top:8px;">
+            <option value="equals">es igual a</option>
+            <option value="not_equals">no es igual a</option>
+            <option value="contains">contiene</option>
+            <option value="greater">es mayor que</option>
+            <option value="less">es menor que</option>
+            <option value="answered">tiene respuesta</option>
+            <option value="empty">está vacía</option>
+          </select>
+
+          <div id="condValueWrap" style="margin-top:8px;">
+            <select id="condValueSelect" style="display:none;"></select>
+            <input id="condValue" type="text" placeholder="Valor">
+          </div>
+
+          <p class="fieldHint" id="condHint"></p>
+        </div>
+      </div>
+
       <div class="toggleRow">
         <span>Requerida</span>
         <input type="checkbox" id="propRequired">

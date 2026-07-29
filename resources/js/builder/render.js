@@ -1,6 +1,7 @@
 import { FONT_LIST, SIZE_LIST } from './config';
 import { applyBoxStyle } from './styles';
 import { HANDLES } from './resize';
+import { OPERATORS } from './conditions';
 
 // Ocho manijas por bloque. El data-handle lo lee main.js para saber que
 // borde se esta arrastrando.
@@ -9,6 +10,7 @@ const RESIZE_HANDLES = HANDLES.map(
 ).join('');
 import {
   getBlockById,
+  getBlocks,
   getSelectedBlock,
   getSelectedId,
   getState,
@@ -1207,6 +1209,7 @@ export function selectBlockById(id) {
   if (dom.propBg) dom.propBg.value = blockBg;
   if (dom.propRequired) dom.propRequired.checked = !!block.props.required;
   syncStyleControls(block);
+  syncConditionControls(block);
 
   if (dom.propAlpha) dom.propAlpha.value = String(block.props.alpha ?? 100);
   if (dom.propAlphaVal) dom.propAlphaVal.textContent = `${block.props.alpha ?? 100}%`;
@@ -1430,7 +1433,132 @@ function syncStyleControls(block) {
   });
 }
 
+/* ------------------------------------------------------------------ *
+ * Lógica condicional
+ * ------------------------------------------------------------------ */
+
+// Operadores que no necesitan un valor con qué comparar
+const OPERADORES_SIN_VALOR = ['answered', 'empty'];
+
+function etiquetaDe(block) {
+  const texto = (block.props?.html || '').replace(/<[^>]*>/g, '').trim();
+
+  return texto ? texto.slice(0, 42) : block.kind;
+}
+
+/** Opciones declaradas del bloque objetivo, para ofrecer un select. */
+function opcionesDe(block) {
+  if (!block) return [];
+  if (block.kind === 'q_yesno') return ['Sí', 'No'];
+
+  return Array.isArray(block.props?.options)
+    ? block.props.options.filter((o) => typeof o === 'string')
+    : [];
+}
+
+function leerCondicion() {
+  const blockId = document.getElementById('condBlock')?.value || '';
+
+  if (!blockId) return null;
+
+  const operator = document.getElementById('condOperator')?.value || 'equals';
+
+  if (OPERADORES_SIN_VALOR.includes(operator)) {
+    return { blockId, operator };
+  }
+
+  const select = document.getElementById('condValueSelect');
+  const usaSelect = select && select.style.display !== 'none';
+  const value = usaSelect ? select.value : document.getElementById('condValue')?.value || '';
+
+  return { blockId, operator, value };
+}
+
+/** Refleja en el panel la condición del bloque seleccionado. */
+export function syncConditionControls(block) {
+  const selBloque = document.getElementById('condBlock');
+  if (!selBloque || !block) return;
+
+  const condicion = block.props?.condition || null;
+
+  // Solo se puede condicionar contra OTRAS preguntas
+  const candidatos = getBlocks().filter(
+    (b) => b.kind.startsWith('q_') && String(b.id) !== String(block.id)
+  );
+
+  selBloque.innerHTML =
+    '<option value="">Siempre visible</option>' +
+    candidatos
+      .map((b) => `<option value="${b.id}">${escapeHtml(etiquetaDe(b))}</option>`)
+      .join('');
+
+  selBloque.value = condicion?.blockId || '';
+
+  const detalle = document.getElementById('condDetail');
+  const hint = document.getElementById('condHint');
+
+  if (!condicion?.blockId) {
+    if (detalle) detalle.style.display = 'none';
+    if (hint) hint.textContent = candidatos.length ? '' : 'Agrega otra pregunta para poder condicionar este bloque.';
+    return;
+  }
+
+  if (detalle) detalle.style.display = 'block';
+
+  const selOp = document.getElementById('condOperator');
+  if (selOp) selOp.value = condicion.operator || 'equals';
+
+  const objetivo = getBlockById(condicion.blockId);
+  const opciones = opcionesDe(objetivo);
+  const select = document.getElementById('condValueSelect');
+  const input = document.getElementById('condValue');
+  const sinValor = OPERADORES_SIN_VALOR.includes(condicion.operator);
+
+  const wrap = document.getElementById('condValueWrap');
+  if (wrap) wrap.style.display = sinValor ? 'none' : 'block';
+
+  if (opciones.length && select && input) {
+    // Con opciones declaradas se elige de una lista: escribir el valor a mano
+    // es la forma mas facil de que la condicion no coincida nunca.
+    select.innerHTML = opciones.map((o) => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+    select.value = condicion.value ?? opciones[0];
+    select.style.display = '';
+    input.style.display = 'none';
+  } else if (select && input) {
+    select.style.display = 'none';
+    input.style.display = '';
+    input.value = condicion.value ?? '';
+  }
+
+  if (hint) {
+    hint.textContent = objetivo
+      ? `Se mostrará cuando «${etiquetaDe(objetivo)}» ${OPERATORS[condicion.operator] || ''}`.trim()
+      : 'La pregunta referida ya no existe.';
+  }
+}
+
+function bindConditionControls() {
+  const ids = ['condBlock', 'condOperator', 'condValue', 'condValueSelect'];
+
+  ids.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    el.addEventListener('change', () => {
+      const block = getSelectedBlock();
+      if (!block) return;
+
+      updateBlock(block.id, { props: { condition: leerCondicion() } });
+      syncConditionControls(getBlockById(block.id));
+
+      window.builderAutosave?.();
+    });
+  });
+}
+
 export function bindInspector() {
+  bindConditionControls();
+
   bindStyleControls();
 
   if (dom.propText) {
