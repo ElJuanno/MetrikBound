@@ -1810,3 +1810,60 @@
   background:rgba(255,255,255,.14);
   margin:0 2px;
 }
+
+/* ===== Páginas ===== */
+
+.pageTabs{
+  position:sticky;
+  top:0;
+  z-index:40;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:10px 14px 8px;
+  background:var(--bg);
+}
+
+.pageTab{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:6px 12px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--card);
+  font-size:12px;
+  font-weight:600;
+  color:var(--muted);
+  cursor:pointer;
+  transition:border-color .12s, color .12s, background-color .12s;
+}
+
+.pageTab:hover{ border-color:var(--line2); color:var(--ink); }
+
+.pageTab.active{
+  border-color:var(--brand);
+  color:var(--ink);
+  background:var(--bg2);
+}
+
+.pageTab .pageCount{
+  font-size:10.5px;
+  font-weight:500;
+  color:var(--muted);
+}
+
+.pageTabAdd{
+  width:28px;
+  height:28px;
+  display:grid;
+  place-items:center;
+  border:1px dashed var(--line2);
+  border-radius:8px;
+  background:transparent;
+  color:var(--muted);
+  font-size:15px;
+  cursor:pointer;
+}
+
+.pageTabAdd:hover{ border-color:var(--brand); color:var(--brand); }

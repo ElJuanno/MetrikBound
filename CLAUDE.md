@@ -97,6 +97,7 @@ Vanilla ES modules, no framework. The builder is its own Vite entry (`resources/
 - `main.js` — drag/drop, selection, resize, snapping + alignment guides, zoom, keyboard shortcuts, autosave. Exposes `window.builderAutosave`, `window.builderPersistBlock`, `window.renderCanvas` etc. because `edit.blade.php` inline scripts call them.
 - `styles.js` — style resolver, twin of `App\Support\BlockStyles`.
 - `align.js` — pure align/distribute maths. Takes blocks, returns only the ones that move, touches neither store nor DOM.
+- `pages.js` — page helpers, twin of `App\Support\SurveyPages`. A block belongs to a page through `props.page` (int, default 0). This was chosen over restructuring `builder_state.blocks` into a tree: it is additive, needs no migration, and everything that depends on the flat list — answers by `block_id`, validation, CSV, conditions — keeps working unchanged. **Submission stays single**: pages are visual grouping, so there is no partial state to store.
 - `conditions.js` — condition evaluator, twin of `App\Support\ConditionEvaluator`. A block's `props.condition` (`{blockId, operator, value}`) decides whether it shows. There are no sections in this product, so branching is show/hide, not jump-to-section.
 - `resize.js` — pure 8-handle resize maths (`resizeBox(handle, start, dx, dy, opts)`). Same idea: the arithmetic is testable without a browser.
 - `templates.js` — one local canvas template plus the server catalog, fetched lazily from `GET /builder/templates` when the Plantillas tab is opened.

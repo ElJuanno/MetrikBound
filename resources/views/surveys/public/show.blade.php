@@ -296,6 +296,55 @@
 
         .s-block.s-flush { padding: 0; }
 
+        /* Pasos */
+        .survey-page[hidden] { display: none; }
+
+        .page-nav {
+            width: var(--sheet-w, 794px);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .page-progress { flex: 1; text-align: center; font-size: 12.5px; color: #5b636d; }
+
+        .page-bar {
+            margin-top: 7px;
+            height: 3px;
+            border-radius: 999px;
+            background: #e3e6e9;
+            overflow: hidden;
+        }
+
+        .page-bar-fill {
+            height: 100%;
+            width: 0;
+            background: #2f6feb;
+            transition: width .2s ease;
+        }
+
+        .page-btn {
+            padding: 10px 20px;
+            border: 1px solid #cfd4d9;
+            border-radius: 8px;
+            background: #fff;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #14171a;
+            cursor: pointer;
+            transition: background-color .15s, border-color .15s;
+        }
+
+        .page-btn:hover:not(:disabled) { background: #f7f8f9; }
+        .page-btn:disabled { opacity: .4; cursor: default; }
+        .page-btn.primary { background: #14171a; border-color: #14171a; color: #fff; }
+        .page-btn.primary:hover:not(:disabled) { background: #2e343b; }
+
+        @media (max-width: 860px) {
+            .page-nav { width: 100%; }
+        }
+
         /* Bloque escondido por una condicion */
         .s-block.is-hidden { display: none !important; }
 
@@ -439,7 +488,10 @@
     <div class="survey-sheet" style="--sheet-w:{{ $__pg["w"] }}px;--sheet-h:{{ $__pg["h"] }}px;background:{{ \App\Support\PageStyles::background($state["page"] ?? null) }};">
             <!-- Marca de agua en la hoja -->
             <div class="sheet-watermark">MetrikBound.com</div>
-            @foreach($nodes as $i => $node)
+            @php $__paginas = \App\Support\SurveyPages::group($nodes); @endphp
+            @foreach($__paginas as $__p => $__nodosPagina)
+            <div class="survey-page" data-page="{{ $__p }}" @if($__p > 0) hidden @endif>
+            @foreach($__nodosPagina as $i => $node)
                 @php
                     $kind = $node['kind'] ?? '';
                     $props = $node['props'] ?? [];
@@ -959,7 +1011,20 @@
                     @enderror
                 </div>
             @endforeach
+            </div>
+            @endforeach
         </div>{{-- /survey-sheet --}}
+
+        @if(count($__paginas) > 1)
+            <div class="page-nav" data-total="{{ count($__paginas) }}">
+                <button type="button" class="page-btn" data-nav="prev">Atrás</button>
+                <div class="page-progress">
+                    <span id="pageLabel">Paso 1 de {{ count($__paginas) }}</span>
+                    <div class="page-bar"><div class="page-bar-fill" id="pageBar"></div></div>
+                </div>
+                <button type="button" class="page-btn primary" data-nav="next">Siguiente</button>
+            </div>
+        @endif
 
         <div class="submit-wrap">
             <button type="submit" class="submit-btn">

@@ -115,6 +115,9 @@
   </aside>
 
   <main class="canvasWrap" id="canvasWrap">
+    {{-- Pestañas de página. Las llena renderPageTabs() en main.js. --}}
+    <div class="pageTabs" id="pageTabs"></div>
+
     <div class="canvasBg"></div>
 
     <div class="paper" id="paper">

@@ -4,6 +4,7 @@ import { getTemplateList, insertTemplate, loadRemoteTemplates } from './template
 import { PALETTE } from './catalog';
 import { align, distribute } from './align';
 import { resizeBox } from './resize';
+import { blocksOfPage, pageCount, pageOf } from './pages';
 import { applyPageToPaper, pageSize } from './page';
 import {
   addBlockToStore,
@@ -753,6 +754,7 @@ function aplicarCambios(cambios, etiqueta) {
   cambios.forEach(({ id, ...pos }) => updateBlock(id, pos));
 
   renderCanvas();
+  filtrarLienzoPorPagina();
   pintarSeleccion();
   autosaveDebounced();
 }
@@ -847,6 +849,60 @@ function bindMarquee() {
   });
 }
 
+/* ------------------------------------------------------------------ *
+ * Paginas del editor
+ * ------------------------------------------------------------------ */
+
+let paginaActual = 0;
+
+export function getPaginaActual() {
+  return paginaActual;
+}
+
+/** El lienzo muestra solo los bloques de la pagina abierta. */
+function filtrarLienzoPorPagina() {
+  dom.paper?.querySelectorAll('.block').forEach((el) => {
+    const bloque = getBlockById(el.dataset.id);
+
+    el.style.display = bloque && pageOf(bloque) !== paginaActual ? 'none' : '';
+  });
+}
+
+function renderPageTabs() {
+  const cont = document.getElementById('pageTabs');
+  if (!cont) return;
+
+  const bloques = getBlocks();
+  const total = Math.max(pageCount(bloques), paginaActual + 1);
+
+  cont.innerHTML = '';
+
+  for (let i = 0; i < total; i++) {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = `pageTab${i === paginaActual ? ' active' : ''}`;
+    tab.innerHTML = `Página ${i + 1} <span class="pageCount">${blocksOfPage(bloques, i).length}</span>`;
+    tab.addEventListener('click', () => irAPagina(i));
+    cont.appendChild(tab);
+  }
+
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'pageTabAdd';
+  add.title = 'Agregar página';
+  add.textContent = '+';
+  add.addEventListener('click', () => irAPagina(total));
+  cont.appendChild(add);
+}
+
+function irAPagina(i) {
+  paginaActual = Math.max(0, i);
+
+  clearSelectionUI();
+  renderPageTabs();
+  filtrarLienzoPorPagina();
+}
+
 function bindTools() {
   document.querySelectorAll('.tool').forEach((tool) => {
     // Skip if already bound
@@ -884,6 +940,8 @@ function bindTools() {
       if (tool.dataset.preset) {
         Object.assign(model.props, JSON.parse(tool.dataset.preset));
       }
+
+      model.props.page = paginaActual;
 
       // Centrado horizontal y debajo de lo ya colocado
       const usado = getBlocks().reduce((max, b) => Math.max(max, (b.y || 0) + (b.h || 90)), 0);
@@ -960,6 +1018,8 @@ function bindPaperDrop() {
     if (draggedToolPreset) {
       Object.assign(temp.props, draggedToolPreset);
     }
+
+    temp.props.page = paginaActual;
 
     pushHistory('add', true);
 
@@ -1687,6 +1747,8 @@ function init() {
   bindAlignBar();
 
   renderCanvas();
+  renderPageTabs();
+  filtrarLienzoPorPagina();
   resetHistory();
   setCloud('saved');
 
