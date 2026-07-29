@@ -6,8 +6,12 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
 
   <title>@yield('title', config('app.name').' — Builder')</title>
-  <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-metrikbound.svg') }}">
-    <link rel="apple-touch-icon" href="{{ asset('images/logo-metrikbound.svg') }}">
+  {{-- SVG primero para quien lo soporta; los PNG son el respaldo, y el de
+         iOS tiene que ser PNG si o si porque ahi el SVG se ignora. --}}
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-metrikbound.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-icon.png') }}">
     <meta name="theme-color" content="#2f6feb">
 
   {{-- Fuentes: catalogo unico en config/builder.php.

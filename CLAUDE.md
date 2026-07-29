@@ -188,6 +188,14 @@ Grepping for `$kind === '...'` undercounts: some branches use `str_starts_with` 
 
 Before this, `images/Logo.png` and `images/logo.png` were referenced by the favicon of **every page** plus the auth screens, the closed-survey page and the builder — and neither file was ever in the repository. A broken favicon breaks nothing visible, so it had been 404ing from the start. `tests/Unit/AssetsExistenTest.php` walks every `asset('…')` in the views and fails when the file is not on disk.
 
+The PNG icons are **generated**, not exported: `tools/generar-favicons.py` rasterises the same geometry as the SVG and writes the PNG itself (zlib is in the stdlib; there is no ImageMagick or GD here). Copying base64 out of the browser by hand was tried first and one mangled character left the `IDAT` chunk with a bad CRC — a file of plausible size that simply did not render. `AssetsExistenTest` now walks every chunk and checks its CRC, so a truncated or corrupted icon fails the suite instead of silently disappearing.
+
+iOS ignores SVG for `apple-touch-icon`, which is why the 180px PNG exists at all.
+
+```bash
+python tools/generar-favicons.py
+```
+
 `.page-shell` widens to 1400px at `2xl`. Capped at `max-w-6xl` it left about 240px of dead air per side on a 1920px screen.
 
 ### Two unrelated "template" systems
