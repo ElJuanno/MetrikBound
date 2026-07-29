@@ -6,6 +6,7 @@ use App\Models\Answer;
 use App\Models\Response;
 use App\Models\Survey;
 use App\Support\AnswerFiles;
+use App\Support\QuizGrader;
 use App\Support\ResponseCsvExporter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -94,6 +95,28 @@ class ResultsController extends Controller
             ->orderByDesc('completed_at')
             ->paginate(self::RESPONSES_PER_PAGE)
             ->withQueryString();
+
+        // Examen: promedio y aprobados, en SQL para no traer las notas
+        $quiz = null;
+
+        if (QuizGrader::isQuiz($survey->settings_json)) {
+            $fila = Response::where('survey_id', $survey->id)
+                ->whereNotNull('score')
+                ->selectRaw('AVG(score) as promedio, MAX(max_score) as maximo, COUNT(*) as total')
+                ->selectRaw('SUM(CASE WHEN max_score > 0 AND score / max_score >= 0.6 THEN 1 ELSE 0 END) as aprobados')
+                ->first();
+
+            $maximo = (float) ($fila->maximo ?? 0);
+            $promedio = (float) ($fila->promedio ?? 0);
+
+            $quiz = [
+                'promedio' => round($promedio, 2),
+                'maximo' => $maximo,
+                'porcentaje' => QuizGrader::percentage($promedio, $maximo),
+                'total' => (int) ($fila->total ?? 0),
+                'aprobados' => (int) ($fila->aprobados ?? 0),
+            ];
+        }
 
         $builderState = is_array($survey->builder_state)
             ? $survey->builder_state
@@ -247,7 +270,7 @@ class ResultsController extends Controller
 
         return view('results.show', compact(
             'survey', 'responses', 'stats', 'questions',
-            'responseCount', 'latestResponse', 'hasRegistered'
+            'responseCount', 'latestResponse', 'hasRegistered', 'quiz'
         ));
     }
 

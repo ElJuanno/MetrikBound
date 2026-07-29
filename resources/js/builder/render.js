@@ -1223,6 +1223,7 @@ export function selectBlockById(id) {
   if (dom.propRequired) dom.propRequired.checked = !!block.props.required;
   syncStyleControls(block);
   syncConditionControls(block);
+  syncQuizControls(block);
 
   if (dom.propAlpha) dom.propAlpha.value = String(block.props.alpha ?? 100);
   if (dom.propAlphaVal) dom.propAlphaVal.textContent = `${block.props.alpha ?? 100}%`;
@@ -1550,6 +1551,72 @@ export function syncConditionControls(block) {
   }
 }
 
+/** Campos de examen: puntos, respuesta correcta y comentario. */
+function syncQuizControls(block) {
+  const wrap = document.getElementById('quizWrap');
+  if (!wrap || !block) return;
+
+  const esPregunta = block.kind.startsWith('q_');
+  wrap.style.display = esPregunta ? 'block' : 'none';
+
+  if (!esPregunta) return;
+
+  const puntos = document.getElementById('quizPoints');
+  if (puntos) puntos.value = block.props?.points ?? '';
+
+  const feedback = document.getElementById('quizFeedback');
+  if (feedback) feedback.value = block.props?.feedback ?? '';
+
+  const opciones = opcionesDe(block);
+  const select = document.getElementById('quizCorrectSelect');
+  const input = document.getElementById('quizCorrect');
+  const correcta = block.props?.correct;
+
+  if (opciones.length && select && input) {
+    // Con opciones declaradas se elige: escribirla a mano es la forma mas
+    // facil de que la clave nunca coincida
+    select.innerHTML = opciones
+      .map((o) => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`)
+      .join('');
+    select.value = Array.isArray(correcta) ? correcta[0] ?? '' : correcta ?? '';
+    select.style.display = '';
+    input.style.display = 'none';
+  } else if (select && input) {
+    select.style.display = 'none';
+    input.style.display = '';
+    input.value = Array.isArray(correcta) ? correcta.join(', ') : correcta ?? '';
+  }
+}
+
+function bindQuizControls() {
+  ['quizPoints', 'quizCorrect', 'quizCorrectSelect', 'quizFeedback'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    el.addEventListener('change', () => {
+      const block = getSelectedBlock();
+      if (!block) return;
+
+      const select = document.getElementById('quizCorrectSelect');
+      const usaSelect = select && select.style.display !== 'none';
+      const crudo = usaSelect ? select.value : document.getElementById('quizCorrect')?.value || '';
+
+      updateBlock(block.id, {
+        props: {
+          points: Number(document.getElementById('quizPoints')?.value || 0),
+          // Las casillas piden varias correctas: se separan por coma
+          correct: block.kind === 'q_check'
+            ? crudo.split(',').map((v) => v.trim()).filter(Boolean)
+            : crudo,
+          feedback: document.getElementById('quizFeedback')?.value || '',
+        },
+      });
+
+      window.builderAutosave?.();
+    });
+  });
+}
+
 function bindConditionControls() {
   const ids = ['condBlock', 'condOperator', 'condValue', 'condValueSelect'];
 
@@ -1571,6 +1638,7 @@ function bindConditionControls() {
 
 export function bindInspector() {
   bindConditionControls();
+  bindQuizControls();
 
   bindStyleControls();
 

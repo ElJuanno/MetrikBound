@@ -48,6 +48,33 @@
         </div>
     </div>
 
+    @if($quiz && $quiz['total'] > 0)
+        <section class="rounded-lg border border-slate-200 bg-white p-6">
+            <div class="flex flex-wrap items-center gap-8">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-[.12em] text-slate-500">Promedio</p>
+                    <p class="mt-1 text-3xl font-semibold text-slate-950">{{ $quiz['porcentaje'] }}%</p>
+                    <p class="mt-1 text-sm text-slate-500">
+                        {{ rtrim(rtrim(number_format($quiz['promedio'], 2, ',', ''), '0'), ',') }}
+                        de {{ rtrim(rtrim(number_format($quiz['maximo'], 2, ',', ''), '0'), ',') }} puntos
+                    </p>
+                </div>
+
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-[.12em] text-slate-500">Aprobados</p>
+                    <p class="mt-1 text-3xl font-semibold text-slate-950">{{ $quiz['aprobados'] }}<span class="text-lg text-slate-400">/{{ $quiz['total'] }}</span></p>
+                    <p class="mt-1 text-sm text-slate-500">Con 60% o más</p>
+                </div>
+
+                <div class="min-w-[180px] flex-1">
+                    <div class="h-2 overflow-hidden rounded-full bg-slate-100">
+                        <div class="h-full rounded-full bg-accent-600" style="width: {{ $quiz['porcentaje'] }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    @endif
+
     <section class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
         <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <div class="flex items-center justify-between gap-4">

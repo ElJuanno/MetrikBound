@@ -139,6 +139,12 @@ Fonts follow the same idea: `config/builder.php` is the single catalog, read by 
 
 They do not share code. Adding a survey template to one does not add it to the other.
 
+### Quiz mode grades on the server only
+
+A survey becomes an exam through `settings_json.quiz.enabled`. Each question carries `points`, `correct` and `feedback` in its props, and `App\Support\QuizGrader` scores the submission. **The answer key never reaches the browser** — sending it so the client could grade would publish it in the HTML. `settings_json.quiz.showAnswers` controls whether the corrected detail comes back after submitting; with it off, the respondent sees only the score.
+
+The score is stored on `responses.score`/`max_score` rather than recomputed on demand: the key lives in `builder_state` and can change later, and recomputing would then show a different mark than the one the person saw when they submitted.
+
 ### Uploaded files never touch `public/`
 
 `q_file` answers are stored on the **private** disk via `App\Support\AnswerFiles`, with a random filename — the name the respondent sent is kept only as data. The single way to reach a file is `results.file`, which checks both that the caller owns the survey *and* that the answer belongs to that survey. Putting these under `public/` would let an uploaded `.html` or `.svg` run scripts on our own domain.

@@ -8,6 +8,7 @@ use App\Models\Survey;
 use App\Support\AnswerFiles;
 use App\Support\AnswerValidator;
 use App\Support\ConditionEvaluator;
+use App\Support\QuizGrader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -95,7 +96,15 @@ class PublicSurveyController extends Controller
             $guardados[$indice] = AnswerFiles::store($survey, $archivo);
         }
 
-        DB::transaction(function () use ($survey, $request, $answersInput, $blocks, $ipHash, $respuestasPorId, $guardados) {
+        // Se corrige en el servidor: mandar la clave al navegador seria
+        // regalar las respuestas en el HTML.
+        $nota = QuizGrader::isQuiz($survey->settings_json)
+            ? QuizGrader::grade($blocks, $answersInput)
+            : null;
+
+        $creada = null;
+
+        DB::transaction(function () use ($survey, $request, $answersInput, $blocks, $ipHash, $respuestasPorId, $guardados, $nota, &$creada) {
             $meta = [];
 
             if (auth()->check()) {
@@ -111,6 +120,11 @@ class PublicSurveyController extends Controller
                 'ip_hash' => $ipHash,
                 'user_agent' => $request->userAgent(),
                 'completed_at' => now(),
+                // Se guarda la nota, no solo las respuestas: la clave vive en
+                // builder_state y puede cambiar, y recalcular despues daria
+                // una nota distinta a la que vio quien entrego.
+                'score' => $nota['score'] ?? null,
+                'max_score' => $nota['max'] ?? null,
                 'meta_json' => ! empty($meta) ? $meta : null,
             ]);
 
@@ -157,7 +171,21 @@ class PublicSurveyController extends Controller
             if ($rows !== []) {
                 Answer::insert($rows);
             }
+
+            $creada = $response;
         });
+
+        // Examen: se muestra la nota en vez de volver al formulario
+        if ($nota !== null && QuizGrader::showsScore($survey->settings_json)) {
+            return redirect()
+                ->route('surveys.public.show', $survey->share_token)
+                ->with('quiz_result', [
+                    'score' => $nota['score'],
+                    'max' => $nota['max'],
+                    'percentage' => QuizGrader::percentage($nota['score'], $nota['max']),
+                    'detalle' => QuizGrader::showsAnswers($survey->settings_json) ? $nota['detalle'] : [],
+                ]);
+        }
 
         $redirectUrl = route('surveys.public.show', $survey->share_token);
 

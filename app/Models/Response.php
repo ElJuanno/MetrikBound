@@ -18,11 +18,15 @@ class Response extends Model
         'ip_hash',
         'user_agent',
         'completed_at',
+        'score',
+        'max_score',
         'meta_json',
     ];
 
     protected $casts = [
         'completed_at' => 'datetime',
+        'score' => 'float',
+        'max_score' => 'float',
         'meta_json' => 'array',
     ];
 

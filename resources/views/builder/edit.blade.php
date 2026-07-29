@@ -262,6 +262,24 @@
         </div>
       </div>
 
+      {{-- Examen: solo tiene sentido en bloques de pregunta. --}}
+      <div class="field quizField" id="quizWrap" style="display:none;">
+        <label>Examen</label>
+
+        <div class="rangeRow">
+          <input id="quizPoints" type="number" min="0" step="1" placeholder="Puntos" style="width:90px;">
+          <span class="mini">puntos</span>
+        </div>
+
+        <div id="quizCorrectWrap" style="margin-top:8px;">
+          <select id="quizCorrectSelect" style="display:none;"></select>
+          <input id="quizCorrect" type="text" placeholder="Respuesta correcta">
+        </div>
+
+        <input id="quizFeedback" type="text" placeholder="Comentario al corregir (opcional)" style="margin-top:8px;">
+        <p class="fieldHint">Con 0 puntos o sin respuesta correcta, la pregunta no entra en la nota.</p>
+      </div>
+
       {{-- Lógica condicional. La lista de preguntas la llena render.js con las
            demás preguntas de la hoja. --}}
       <div class="field condField">

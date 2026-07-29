@@ -345,6 +345,84 @@
             .page-nav { width: 100%; }
         }
 
+        /* Resultado del examen */
+        .quiz-card {
+            width: var(--sheet-w, 794px);
+            max-width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding: 24px 26px;
+            margin-bottom: 20px;
+            border: 1px solid #e3e6e9;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(20,23,26,.06);
+        }
+
+        /* El anillo se dibuja con un conic-gradient sobre --pct: sin librería
+           de gráficos y sin una imagen que mantener. */
+        .quiz-ring {
+            position: relative;
+            flex: 0 0 auto;
+            width: 92px;
+            height: 92px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: conic-gradient(#2f6feb calc(var(--pct) * 1%), #eff1f3 0);
+        }
+
+        .quiz-ring::before {
+            content: '';
+            position: absolute;
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        .quiz-pct {
+            position: relative;
+            font-size: 22px;
+            font-weight: 600;
+            color: #14171a;
+            letter-spacing: -.02em;
+        }
+
+        .quiz-pct small { font-size: 12px; font-weight: 500; color: #5b636d; }
+
+        .quiz-body { min-width: 0; }
+        .quiz-title { margin: 0; font-size: 18px; font-weight: 600; color: #14171a; letter-spacing: -.01em; }
+        .quiz-score { margin: 3px 0 0; font-size: 13.5px; color: #5b636d; }
+
+        .quiz-detail { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+
+        .quiz-detail li {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            font-size: 13px;
+            color: #464d56;
+        }
+
+        .quiz-mark {
+            flex: 0 0 auto;
+            width: 18px; height: 18px;
+            display: grid; place-items: center;
+            border-radius: 50%;
+            font-size: 11px;
+            color: #fff;
+        }
+
+        .quiz-detail li.ok .quiz-mark { background: #1a7f4b; }
+        .quiz-detail li.bad .quiz-mark { background: #b42318; }
+        .quiz-feedback { display: block; margin-top: 2px; color: #767e88; font-style: normal; font-size: 12.5px; }
+
+        @media (max-width: 860px) {
+            .quiz-card { flex-direction: column; text-align: center; gap: 16px; }
+        }
+
         /* Archivo */
         .q-file {
             width: 100%;
@@ -486,6 +564,48 @@
 
     @if(session('success'))
         <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
+
+    @if(session('quiz_result'))
+        @php $__q = session('quiz_result'); @endphp
+        <div class="quiz-card">
+            <div class="quiz-ring" style="--pct: {{ $__q['percentage'] }};">
+                <span class="quiz-pct">{{ $__q['percentage'] }}<small>%</small></span>
+            </div>
+
+            <div class="quiz-body">
+                <h2 class="quiz-title">
+                    @if($__q['percentage'] >= 90) Excelente
+                    @elseif($__q['percentage'] >= 70) Muy bien
+                    @elseif($__q['percentage'] >= 50) Aprobado
+                    @else Hay que repasar @endif
+                </h2>
+                <p class="quiz-score">
+                    {{ rtrim(rtrim(number_format($__q['score'], 2, ',', ''), '0'), ',') }}
+                    de
+                    {{ rtrim(rtrim(number_format($__q['max'], 2, ',', ''), '0'), ',') }} puntos
+                </p>
+
+                @if(!empty($__q['detalle']))
+                    <ul class="quiz-detail">
+                        @foreach($__q['detalle'] as $d)
+                            <li class="{{ $d['correcta'] ? 'ok' : 'bad' }}">
+                                <span class="quiz-mark">{{ $d['correcta'] ? '✓' : '✕' }}</span>
+                                <span>
+                                    {{ $d['correcta'] ? 'Correcta' : 'Incorrecta' }}
+                                    @if(!$d['correcta'])
+                                        — esperado: <strong>{{ is_array($d['esperado']) ? implode(', ', $d['esperado']) : $d['esperado'] }}</strong>
+                                    @endif
+                                    @if(!empty($d['feedback']))
+                                        <em class="quiz-feedback">{{ $d['feedback'] }}</em>
+                                    @endif
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </div>
     @endif
 
     @if($errors->any())
