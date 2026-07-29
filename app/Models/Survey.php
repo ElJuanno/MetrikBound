@@ -81,6 +81,36 @@ class Survey extends Model
         return $this->hasMany(Response::class, 'survey_id');
     }
 
+    public function collaborators()
+    {
+        return $this->hasMany(SurveyCollaborator::class, 'survey_id');
+    }
+
+    /** Usuarios con acceso de lectura a los resultados. */
+    public function viewers()
+    {
+        return $this->belongsToMany(User::class, 'survey_collaborators')
+            ->withPivot('role');
+    }
+
+    public function isOwnedBy(?User $user): bool
+    {
+        return $user !== null && (int) $this->user_id === (int) $user->id;
+    }
+
+    /**
+     * Quien puede LEER los resultados: el dueno y sus colaboradores.
+     * Editar sigue siendo solo del dueno.
+     */
+    public function isReadableBy(?User $user): bool
+    {
+        if ($this->isOwnedBy($user)) {
+            return true;
+        }
+
+        return $user !== null && $this->collaborators()->where('user_id', $user->id)->exists();
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\BuilderController;
+use App\Http\Controllers\CollaboratorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicSurveyController;
@@ -70,6 +71,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/results/{survey}', [ResultsController::class, 'show'])->name('results.show');
     Route::get('/results/{survey}/export', [ResultsController::class, 'export'])->name('results.export');
     Route::get('/results/{survey}/archivo/{answer}', [ResultsController::class, 'downloadFile'])->name('results.file');
+
+    // Colaboradores: solo lectura de resultados, administrados por el dueno
+    Route::post('/results/{survey}/colaboradores', [CollaboratorController::class, 'store'])->name('collaborators.store');
+    Route::delete('/results/{survey}/colaboradores/{user}', [CollaboratorController::class, 'destroy'])->name('collaborators.destroy');
 });
 
 /*

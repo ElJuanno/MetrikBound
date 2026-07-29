@@ -139,6 +139,12 @@ Fonts follow the same idea: `config/builder.php` is the single catalog, read by 
 
 They do not share code. Adding a survey template to one does not add it to the other.
 
+### Collaborators read, they never write
+
+`survey_collaborators` grants **read-only** access to a survey's results. `Survey::isReadableBy()` covers the owner plus collaborators and gates results, CSV export and file downloads; `isOwnedBy()` gates everything that writes — builder, autosave, publish, duplicate, delete, and managing the collaborator list itself. A collaborator cannot invite others: otherwise the owner would lose track of who sees the responses.
+
+The table's `role` enum still has an `editor` value, but **nothing in the code grants it**. Its column default was `editor` and is now `viewer`, so a careless insert grants the smaller permission rather than the larger one.
+
 ### Quiz mode grades on the server only
 
 A survey becomes an exam through `settings_json.quiz.enabled`. Each question carries `points`, `correct` and `feedback` in its props, and `App\Support\QuizGrader` scores the submission. **The answer key never reaches the browser** — sending it so the client could grade would publish it in the HTML. `settings_json.quiz.showAnswers` controls whether the corrected detail comes back after submitting; with it off, the respondent sees only the score.

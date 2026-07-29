@@ -27,8 +27,14 @@ class ResultsController extends Controller
 
     public function index()
     {
-        $surveys = Survey::where('user_id', auth()->id())
-            ->withCount('responses')
+        $userId = auth()->id();
+
+        // Propias y compartidas conmigo, en una sola lista
+        $surveys = Survey::withCount('responses')
+            ->where(function ($q) use ($userId) {
+                $q->where('user_id', $userId)
+                    ->orWhereHas('collaborators', fn ($c) => $c->where('user_id', $userId));
+            })
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -40,7 +46,7 @@ class ResultsController extends Controller
      */
     public function export(Survey $survey)
     {
-        abort_unless($survey->user_id === auth()->id(), 403);
+        abort_unless($survey->isReadableBy(auth()->user()), 403);
 
         return ResponseCsvExporter::stream($survey);
     }
@@ -54,7 +60,7 @@ class ResultsController extends Controller
      */
     public function downloadFile(Survey $survey, Answer $answer)
     {
-        abort_unless($survey->user_id === auth()->id(), 403);
+        abort_unless($survey->isReadableBy(auth()->user()), 403);
 
         // La respuesta tiene que ser de ESTA encuesta: sin esto, un id ajeno
         // serviria para bajar el archivo de cualquier otra.
@@ -72,8 +78,9 @@ class ResultsController extends Controller
 
     public function show(Survey $survey)
     {
-        // Verificar que el usuario sea dueno de la encuesta
-        abort_unless($survey->user_id === auth()->id(), 403);
+        // Leer resultados: el dueno y sus colaboradores. Editar sigue siendo
+        // solo del dueno, y eso lo cuida BuilderController.
+        abort_unless($survey->isReadableBy(auth()->user()), 403);
 
         // Antes se traian TODAS las respuestas con TODAS sus answers a memoria.
         // Con miles de respuestas eso se cae, y la vista solo necesita unos
@@ -268,9 +275,13 @@ class ResultsController extends Controller
             $stats[] = $stat;
         }
 
+        $esDueno = $survey->isOwnedBy(auth()->user());
+        $colaboradores = $esDueno ? $survey->viewers()->get() : collect();
+
         return view('results.show', compact(
             'survey', 'responses', 'stats', 'questions',
-            'responseCount', 'latestResponse', 'hasRegistered', 'quiz'
+            'responseCount', 'latestResponse', 'hasRegistered', 'quiz',
+            'esDueno', 'colaboradores'
         ));
     }
 
