@@ -5,11 +5,10 @@
 <div class="page-shell max-w-5xl">
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <section>
-            <div class="page-kicker">Crear encuesta</div>
-            <h1 class="page-title">Dale nombre a la encuesta.</h1>
+            <h1 class="page-title">Nueva <span class="page-title-soft">encuesta</span></h1>
             <p class="page-subtitle">Primero define el objetivo. Despues abriras el builder para agregar preguntas, diseno y opciones de publicacion.</p>
 
-            <form method="POST" action="{{ route('surveys.store') }}" class="mt-7 rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
+            <form method="POST" action="{{ route('surveys.store') }}" class="mt-7 card p-6 sm:p-8">
                 @csrf
 
                 <div class="space-y-5">
@@ -22,7 +21,7 @@
                     </div>
 
                     <div>
-                        <label for="description" class="mb-2 block text-sm font-semibold text-slate-800">Descripcion <span class="font-normal text-slate-400">(opcional)</span></label>
+                        <label for="description" class="mb-2 block text-sm font-semibold text-slate-800">Descripcion <span class="font-normal text-slate-500">(opcional)</span></label>
                         <textarea id="description" name="description" rows="5" placeholder="Explica para que sirve y que quieres medir." class="input">{{ old('description') }}</textarea>
                         @error('description')
                             <p class="mt-2 text-sm font-semibold text-red-600">{{ $message }}</p>
@@ -45,8 +44,8 @@
             </form>
         </section>
 
-        <aside class="rounded-lg border border-slate-200 bg-white p-6">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-700">Checklist</p>
+        <aside class="card p-6">
+            <p class="label-eyebrow text-slate-700">Checklist</p>
             <div class="mt-5 space-y-4">
                 @foreach([
                     ['title' => 'Objetivo', 'desc' => 'Que necesitas aprender?'],

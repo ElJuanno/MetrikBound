@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#f6f8fb] text-slate-950 antialiased">
+<body class="min-h-screen text-slate-950 antialiased">
     <div class="min-h-screen lg:pl-[280px]">
         <aside class="fixed inset-y-0 left-0 z-50 hidden w-[280px] border-r border-slate-200 bg-white lg:flex lg:flex-col">
             <div class="border-b border-slate-100 px-6 py-5">
@@ -25,19 +25,29 @@
 
             <nav class="flex-1 space-y-1 overflow-y-auto px-3 pb-6">
                 @php
+                    // Antes cada seccion tenia un punto de un color distinto
+                    // (ambar, esmeralda, dos grises) sin que el color dijera
+                    // nada. El icono si identifica la seccion; el color no.
+                    //
+                    // El contador solo aparece cuando hay algo que atender:
+                    // un "0" permanente es ruido, no informacion.
                     $links = [
-                        ['route' => 'dashboard', 'active' => 'dashboard', 'label' => 'Panel', 'dot' => 'bg-accent-600'],
-                        ['route' => 'surveys.index', 'active' => 'surveys.*', 'label' => 'Encuestas', 'dot' => 'bg-slate-400'],
-                        ['route' => 'templates.index', 'active' => 'templates.*', 'label' => 'Plantillas', 'dot' => 'bg-amber-500'],
-                        ['route' => 'results.index', 'active' => 'results.*', 'label' => 'Resultados', 'dot' => 'bg-emerald-500'],
-                        ['route' => 'profile.edit', 'active' => 'profile.*', 'label' => 'Cuenta', 'dot' => 'bg-slate-500'],
+                        ['route' => 'dashboard', 'active' => 'dashboard', 'label' => 'Panel', 'icono' => 'panel'],
+                        ['route' => 'surveys.index', 'active' => 'surveys.*', 'label' => 'Encuestas', 'icono' => 'encuestas', 'contador' => $navBorradores ?? null],
+                        ['route' => 'templates.index', 'active' => 'templates.*', 'label' => 'Plantillas', 'icono' => 'plantillas'],
+                        ['route' => 'results.index', 'active' => 'results.*', 'label' => 'Resultados', 'icono' => 'resultados'],
+                        ['route' => 'profile.edit', 'active' => 'profile.*', 'label' => 'Cuenta', 'icono' => 'cuenta'],
                     ];
                 @endphp
 
                 @foreach($links as $link)
-                    <a href="{{ route($link['route']) }}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition {{ request()->routeIs($link['active']) ? 'bg-slate-950 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950' }}">
-                        <span class="h-2.5 w-2.5 rounded-full {{ $link['dot'] }}"></span>
-                        {{ $link['label'] }}
+                    @php($activo = request()->routeIs($link['active']))
+                    <a href="{{ route($link['route']) }}" class="{{ $activo ? 'nav-link-active' : 'nav-link-inactive' }}" @if($activo) aria-current="page" @endif>
+                        <x-icono :nombre="$link['icono']" class="h-[18px] w-[18px] shrink-0" />
+                        <span class="flex-1">{{ $link['label'] }}</span>
+                        @if(($link['contador'] ?? 0) > 0)
+                            <span class="badge-gray tabular-nums">{{ $link['contador'] }}</span>
+                        @endif
                     </a>
                 @endforeach
             </nav>
@@ -59,7 +69,7 @@
 
                     <div class="flex items-center gap-2">
                         @auth
-                            <div class="hidden items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 sm:flex">
+                            <div class="card-flush hidden items-center gap-3 px-3 py-2 sm:flex">
                                 <div class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
                                     {{ strtoupper(substr(auth()->user()->name ?? auth()->user()->email ?? 'U', 0, 1)) }}
                                 </div>
@@ -77,9 +87,11 @@
                     </div>
                 </div>
 
-                <nav class="flex gap-2 overflow-x-auto border-t border-slate-100 px-4 py-2 sm:px-6 lg:hidden">
+                {{-- Envuelve en vez de recortar: son cinco enlaces cortos y la barra con
+                     scroll horizontal se cortaba sin ningun indicio de que seguia. --}}
+                <nav class="flex flex-wrap gap-2 border-t border-slate-100 px-4 py-2 sm:px-6 lg:hidden">
                     @foreach($links ?? [] as $link)
-                        <a href="{{ route($link['route']) }}" class="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold {{ request()->routeIs($link['active']) ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-600' }}">
+                        <a href="{{ route($link['route']) }}" class="rounded-full px-3 py-1.5 text-xs font-semibold {{ request()->routeIs($link['active']) ? 'bg-slate-950 text-white' : 'bg-slate-100 text-slate-600' }}">
                             {{ $link['label'] }}
                         </a>
                     @endforeach

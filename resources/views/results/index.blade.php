@@ -12,8 +12,7 @@
 <div class="page-shell">
     <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-            <div class="page-kicker">Resultados</div>
-            <h1 class="page-title">Tus encuestas, respuestas y avances.</h1>
+            <h1 class="page-title">Resultados <span class="page-title-soft">de tus encuestas</span></h1>
             <p class="page-subtitle">Revisa que encuestas ya tienen respuestas, cuales estan publicadas y donde conviene poner atencion.</p>
         </div>
 
@@ -21,20 +20,20 @@
     </div>
 
     <section class="grid gap-4 md:grid-cols-3">
-        <div class="rounded-lg border border-slate-200 bg-white p-5">
-            <p class="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Respuestas totales</p>
+        <div class="card">
+            <p class="label-eyebrow">Respuestas totales</p>
             <p class="mt-3 text-4xl font-semibold text-slate-950">{{ $totalResponses }}</p>
             <p class="mt-2 text-sm text-slate-500">Recibidas entre todas tus encuestas.</p>
         </div>
 
-        <div class="rounded-lg border border-slate-200 bg-white p-5">
-            <p class="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Encuestas publicadas</p>
+        <div class="card">
+            <p class="label-eyebrow">Encuestas publicadas</p>
             <p class="mt-3 text-4xl font-semibold text-slate-950">{{ $activeSurveys }}</p>
             <p class="mt-2 text-sm text-slate-500">Disponibles para responder en linea.</p>
         </div>
 
-        <div class="rounded-lg border border-slate-200 bg-white p-5">
-            <p class="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Mas respondida</p>
+        <div class="card">
+            <p class="label-eyebrow">Mas respondida</p>
             <p class="mt-3 truncate text-xl font-semibold text-slate-950">{{ $topSurvey?->title ?? 'Sin datos aun' }}</p>
             <p class="mt-2 text-sm text-slate-500">{{ $topSurvey ? $topSurvey->responses_count.' '.Str::plural('respuesta', $topSurvey->responses_count).' registradas.' : 'Comparte una encuesta para empezar.' }}</p>
         </div>
@@ -42,12 +41,12 @@
 
     @if($surveys->isEmpty())
         <section class="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
-            <h2 class="text-xl font-bold text-slate-950">Aun no hay encuestas para analizar</h2>
+            <h2 class="text-xl font-semibold text-slate-950">Aun no hay encuestas para analizar</h2>
             <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">Crea una encuesta, comparte el enlace y aqui veras los resultados de forma automatica.</p>
             <a href="{{ route('surveys.create') }}" class="btn-primary mt-5">Crear encuesta</a>
         </section>
     @else
-        <section class="rounded-lg border border-slate-200 bg-white">
+        <section class="card-flush">
             <div class="flex flex-col gap-2 border-b border-slate-100 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 class="text-lg font-semibold text-slate-950">Encuestas con resultados</h2>
@@ -62,10 +61,8 @@
                         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_150px_120px] lg:items-center">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="rounded-full {{ $survey->status === 'published' ? 'bg-slate-100 text-slate-700' : 'bg-slate-100 text-slate-600' }} px-3 py-1 text-xs font-bold">
-                                        {{ $survey->status === 'published' ? 'Publicada' : 'Borrador' }}
-                                    </span>
-                                    <span class="text-xs font-semibold text-slate-400">Creada {{ $survey->created_at?->format('d/m/Y') }}</span>
+                                    <x-estado-encuesta :survey="$survey" />
+                                    <span class="text-xs font-medium text-slate-500">Creada {{ $survey->created_at?->format('d/m/Y') }}</span>
                                 </div>
 
                                 <h3 class="mt-3 truncate text-base font-semibold text-slate-950">{{ $survey->title }}</h3>

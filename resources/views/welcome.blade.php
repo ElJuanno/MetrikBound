@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-[#f6f8fb] text-slate-950 antialiased">
+<body class="text-slate-950 antialiased">
     <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
             <a href="{{ route('welcome') }}" class="flex items-center gap-3">
@@ -32,7 +32,7 @@
                     <span class="h-2 w-2 rounded-full bg-slate-400"></span>
                     Encuestas con diseño propio
                 </div>
-                <h1 class="mt-5 max-w-3xl text-4xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-5xl">
+                <h1 class="display-title mt-5">
                     Una encuesta que no parece un formulario.
                 </h1>
                 <p class="mt-5 max-w-xl text-base leading-7 text-slate-600">
@@ -45,11 +45,11 @@
                 </div>
             </div>
 
-            <div class="rounded-lg border border-slate-200 bg-white p-4">
+            <div class="card p-4">
                 <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
                     <div class="flex items-center justify-between border-b border-slate-200 pb-3">
                         <div>
-                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Encuesta activa</p>
+                            <p class="label-eyebrow">Encuesta activa</p>
                             <p class="mt-1 font-semibold text-slate-950">Satisfaccion del cliente</p>
                         </div>
                         <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">Publicada</span>
@@ -104,8 +104,8 @@
                         <a href="{{ route('login') }}" class="btn-secondary">Ver plantillas</a>
                     </div>
 
-                    <div class="mt-8 rounded-lg border border-slate-200 bg-white p-5">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Incluyen</p>
+                    <div class="mt-8 card">
+                        <p class="label-eyebrow">Incluyen</p>
                         <div class="mt-4 grid grid-cols-3 gap-3">
                             <div>
                                 <p class="text-2xl font-semibold text-slate-950">10</p>
@@ -125,7 +125,7 @@
 
                 <div class="grid gap-5 md:grid-cols-2">
                     @foreach($homeTemplates as $template)
-                        <article class="group relative overflow-hidden rounded-lg border border-slate-200 bg-white p-6 transition hover:-translate-y-1">
+                        <article class="group relative overflow-hidden card p-6 transition hover:-translate-y-1">
                             <div class="absolute right-0 top-0 h-24 w-24 rounded-bl-[48px] opacity-10" style="background: {{ $template['accent'] ?? '#0f766e' }}"></div>
                             <div class="relative">
                                 <div class="flex items-start justify-between gap-4">
@@ -199,7 +199,8 @@
                                         <p class="mt-2 text-sm leading-6 text-slate-300">{{ $step['desc'] }}</p>
                                     </div>
                                     <div class="rounded-lg border border-white/10 bg-slate-950/50 p-4">
-                                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Salida</p>
+                                        {{-- Sobre oscuro el gris del rotulo va al reves --}}
+                                        <p class="label-eyebrow text-slate-400">Salida</p>
                                         <p class="mt-2 text-sm font-semibold text-teal-200">{{ $step['meta'] }}</p>
                                     </div>
                                 </article>

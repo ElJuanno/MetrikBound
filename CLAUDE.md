@@ -132,6 +132,22 @@ Plus the defaults in `config.js` and an entry in `catalog.js`. `NUEVOS_TIPOS_PRE
 
 Fonts follow the same idea: `config/builder.php` is the single catalog, read by `App\Support\BuilderFonts` (Google Fonts URL + CSS stack) and by `config.js` through `window.__BUILDER_FONTS__`.
 
+### The visual system is enforced, not documented
+
+`resources/css/app.css` declares the system (`.card`, `.card-flush`, `.badge-*`, `.btn-*`, `.label-eyebrow`, `.icon-chip`, `.delta-*`, `.nav-link-*`) and `tailwind.config.js` holds the scales. For a long time those classes existed and **nothing used them**: 26 hand-rolled copies of the card markup, the status badge drawn three different ways, the same uppercase label written with three weights and three tracking values, and five sizes of page `<h1>`. Drift like that is invisible per-file and obvious once the pages sit side by side.
+
+`tests/Unit/DesignSystemTest.php` is what keeps it from coming back. It does the WCAG contrast arithmetic on the scales in `tailwind.config.js` (that is how `slate-500` was caught at 3.63:1 against the sunken surface — the colour of every label in the product), and it fails the build when a view re-copies a system pattern, uses `font-bold`, hardcodes the body background over `--surface-muted`, or names a class that `app.css` does not declare. **Changing a component means changing `app.css`, not the views.**
+
+`tests/Feature/VistaSnapshotTest.php` is a bench, not a regression test: it is skipped unless `VISTAS_OUT` points somewhere, and then it renders every authenticated screen to HTML so the design can actually be looked at without logging in.
+
+```bash
+VISTAS_OUT=public/_vistas vendor/bin/phpunit --filter VistaSnapshotTest
+```
+
+Two heading roles cover the product: `.page-title` inside the app, `.display-title` on the portada and the auth screens. The second half of a title goes in `.page-title-soft`. Pages no longer carry a `.page-kicker` that repeats the heading right above it.
+
+`config/app.php` sets `locale` to `es`. It was `en`, so every `diffForHumans()` rendered "1 day ago" in the middle of Spanish copy; `tests/Unit/FechasEnEspanolTest.php` asserts it. `fallback_locale` stays `en` because there are no `lang/es` files — translation strings fall back instead of coming out blank.
+
 ### Two unrelated "template" systems
 
 - `SurveyController::templateCatalog()` (PHP) — 10 server-side survey templates; `POST /surveys/from-template` builds a full `builder_state` from them. Covered by `tests/Feature/TemplateCreationTest.php`, which asserts every catalog entry produces a builder-ready survey.

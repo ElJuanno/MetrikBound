@@ -32,7 +32,9 @@ const neutral = {
     200: '#e3e6e9',
     300: '#cfd4d9',
     400: '#a2aab3',
-    500: '#767e88',
+    // 4.93:1 sobre la superficie hundida, la peor del sistema.
+    // El #767e88 anterior daba 3.63 y es el color de cada etiqueta.
+    500: '#656d77',
     600: '#5b636d',
     700: '#464d56',
     800: '#2e343b',
@@ -61,11 +63,12 @@ export default {
                 slate: neutral,
             },
             borderRadius: {
-                // Nada de 16-32px: la interfaz no deberia parecer un juguete
-                lg: '10px',
-                xl: '12px',
-                '2xl': '14px',
-                '3xl': '16px',
+                // Mas suave que antes, y un solo salto entre pasos: los
+                // controles quedan en md (6-8px) y las superficies en lg+.
+                lg: '14px',
+                xl: '18px',
+                '2xl': '22px',
+                '3xl': '26px',
             },
             boxShadow: {
                 sm: '0 1px 2px rgb(20 23 26 / 0.06)',

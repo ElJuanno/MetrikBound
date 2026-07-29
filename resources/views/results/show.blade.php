@@ -30,14 +30,14 @@
 <div class="page-shell">
     <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-            <a href="{{ route('results.index') }}" class="text-sm font-bold text-slate-700 hover:text-slate-800">Volver a resultados</a>
+            <a href="{{ route('results.index') }}" class="text-sm font-semibold text-slate-700 hover:text-slate-800">Volver a resultados</a>
             <h1 class="page-title">{{ $survey->title }}</h1>
             <p class="page-subtitle">{{ $survey->description ?: 'Resultados recibidos para esta encuesta.' }}</p>
         </div>
 
         <div class="flex flex-wrap gap-2">
             @if($survey->share_token)
-                <a href="{{ route('surveys.public.show', $survey->share_token) }}?mode=anonymous" target="_blank" class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:border-slate-200 hover:text-slate-700">
+                <a href="{{ route('surveys.public.show', $survey->share_token) }}?mode=anonymous" target="_blank" class="btn-secondary">
                     Ver encuesta
                 </a>
             @endif
@@ -51,10 +51,10 @@
     </div>
 
     @if($quiz && $quiz['total'] > 0)
-        <section class="rounded-lg border border-slate-200 bg-white p-6">
+        <section class="card p-6">
             <div class="flex flex-wrap items-center gap-8">
                 <div>
-                    <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Promedio</p>
+                    <p class="label-eyebrow">Promedio</p>
                     <p class="mt-1 text-3xl font-semibold text-slate-950">{{ $quiz['porcentaje'] }}%</p>
                     <p class="mt-1 text-sm text-slate-500">
                         {{ rtrim(rtrim(number_format($quiz['promedio'], 2, ',', ''), '0'), ',') }}
@@ -63,8 +63,8 @@
                 </div>
 
                 <div>
-                    <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Aprobados</p>
-                    <p class="mt-1 text-3xl font-semibold text-slate-950">{{ $quiz['aprobados'] }}<span class="text-lg text-slate-400">/{{ $quiz['total'] }}</span></p>
+                    <p class="label-eyebrow">Aprobados</p>
+                    <p class="mt-1 text-3xl font-semibold text-slate-950">{{ $quiz['aprobados'] }}<span class="text-lg text-slate-500">/{{ $quiz['total'] }}</span></p>
                     <p class="mt-1 text-sm text-slate-500">Con 60% o más</p>
                 </div>
 
@@ -85,93 +85,15 @@
             ['Última', $latestResponse?->completed_at?->diffForHumans() ?? '—', $latestResponse?->completed_at?->format('d/m/Y H:i')],
         ] as [$etiqueta, $valor, $pie])
             <div class="bg-white px-5 py-4">
-                <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">{{ $etiqueta }}</p>
+                <p class="label-eyebrow">{{ $etiqueta }}</p>
                 <p class="mt-2 truncate text-2xl font-semibold tabular-nums text-slate-950">{{ $valor }}</p>
-                <p class="mt-1 h-4 truncate text-xs text-slate-400">{{ $pie }}</p>
+                <p class="mt-1 h-4 truncate text-xs text-slate-500">{{ $pie }}</p>
             </div>
         @endforeach
     </section>
 
     @if($esDueno)
-                <a href="{{ route('builder.edit', $survey) }}" class="btn-primary">Editar encuesta</a>
-            @endif
-        </div>
-    </div>
-
-    @if($quiz && $quiz['total'] > 0)
-        <section class="rounded-lg border border-slate-200 bg-white p-6">
-            <div class="flex flex-wrap items-center gap-8">
-                <div>
-                    <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Promedio</p>
-                    <p class="mt-1 text-3xl font-semibold text-slate-950">{{ $quiz['porcentaje'] }}%</p>
-                    <p class="mt-1 text-sm text-slate-500">
-                        {{ rtrim(rtrim(number_format($quiz['promedio'], 2, ',', ''), '0'), ',') }}
-                        de {{ rtrim(rtrim(number_format($quiz['maximo'], 2, ',', ''), '0'), ',') }} puntos
-                    </p>
-                </div>
-
-                <div>
-                    <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Aprobados</p>
-                    <p class="mt-1 text-3xl font-semibold text-slate-950">{{ $quiz['aprobados'] }}<span class="text-lg text-slate-400">/{{ $quiz['total'] }}</span></p>
-                    <p class="mt-1 text-sm text-slate-500">Con 60% o más</p>
-                </div>
-
-                <div class="min-w-[180px] flex-1">
-                    <div class="h-2 overflow-hidden rounded-full bg-slate-100">
-                        <div class="h-full rounded-full bg-accent-600" style="width: {{ $quiz['porcentaje'] }}%"></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-    @endif
-
-    <section class="grid gap-4" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
-        <div class="rounded-lg border border-slate-200 bg-white p-4">
-            <div class="flex items-center justify-between gap-4">
-                <div>
-                    <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Respuestas</p>
-                    <p class="mt-2 text-3xl font-semibold text-slate-950">{{ $responseCount }}</p>
-                </div>
-                <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-50 text-sm font-semibold text-slate-700">R</div>
-            </div>
-        </div>
-
-        <div class="rounded-lg border border-slate-200 bg-white p-4">
-            <div class="flex items-center justify-between gap-4">
-                <div>
-                    <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Preguntas</p>
-                    <p class="mt-2 text-3xl font-semibold text-slate-950">{{ $questionCount }}</p>
-                </div>
-                <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-50 text-sm font-semibold text-slate-700">P</div>
-            </div>
-        </div>
-
-        <div class="rounded-lg border border-slate-200 bg-white p-4">
-            <div class="flex items-center justify-between gap-4">
-                <div>
-                    <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Con datos</p>
-                    <p class="mt-2 text-3xl font-semibold text-slate-950">{{ $answeredQuestions }}</p>
-                </div>
-                <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-50 text-sm font-semibold text-emerald-700">D</div>
-            </div>
-        </div>
-
-        <div class="rounded-lg border border-slate-200 bg-white p-4">
-            <div class="flex items-center justify-between gap-4">
-                <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Ultima respuesta</p>
-                    <p class="mt-2 truncate text-lg font-semibold text-slate-950">{{ $latestResponse?->completed_at?->diffForHumans() ?? 'Sin respuestas' }}</p>
-                    @if($latestResponse?->completed_at)
-                        <p class="mt-1 text-sm text-slate-500">{{ $latestResponse->completed_at->format('d/m/Y H:i') }}</p>
-                    @endif
-                </div>
-                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-sm font-semibold text-amber-700">U</div>
-            </div>
-        </div>
-    </section>
-
-    @if($esDueno)
-        <section class="rounded-lg border border-slate-200 bg-white p-5">
+        <section class="card">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h2 class="text-base font-semibold text-slate-950">Ventana de respuestas</h2>
@@ -209,7 +131,7 @@
             @enderror
         </section>
 
-        <section class="rounded-lg border border-slate-200 bg-white p-5">
+        <section class="card">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h2 class="text-base font-semibold text-slate-950">Compartir resultados</h2>
@@ -283,13 +205,13 @@
                     $isNumber = in_array($stat['kind'], ['q_scale', 'q_numeric', 'q_stars', 'q_nps'], true);
                 @endphp
 
-                <section class="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                <section class="card-flush overflow-hidden">
                     <div class="border-b border-slate-100 bg-slate-50/70 p-6">
                         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-500">Pregunta {{ $position + 1 }}</span>
-                                    <span class="rounded-full bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700">{{ $typeLabel }}</span>
+                                    <span class="badge-gray">Pregunta {{ $position + 1 }}</span>
+                                    <span class="badge-primary">{{ $typeLabel }}</span>
                                 </div>
                                 <h2 class="mt-3 text-xl font-semibold leading-7 text-slate-950">{{ $stat['question'] }}</h2>
                             </div>
@@ -306,8 +228,8 @@
                         @elseif($isChoice)
                             @if($topOption)
                                 <div class="mb-5 rounded-lg bg-slate-50 p-4">
-                                    <p class="text-sm font-bold text-slate-900">Respuesta mas elegida</p>
-                                    <p class="mt-1 text-lg font-semibold text-teal-950">{{ $topOption['label'] }} <span class="text-sm font-bold text-slate-700">({{ $topOption['percentage'] }}%)</span></p>
+                                    <p class="text-sm font-semibold text-slate-900">Respuesta mas elegida</p>
+                                    <p class="mt-1 text-lg font-semibold text-teal-950">{{ $topOption['label'] }} <span class="text-sm font-semibold text-slate-700">({{ $topOption['percentage'] }}%)</span></p>
                                 </div>
                             @endif
 
@@ -315,29 +237,29 @@
                                 @foreach($stat['data'] as $option)
                                     <div>
                                         <div class="mb-2 flex items-center justify-between gap-4 text-sm">
-                                            <span class="font-bold text-slate-900">{{ $option['label'] }}</span>
+                                            <span class="font-semibold text-slate-900">{{ $option['label'] }}</span>
                                             <span class="shrink-0 font-semibold text-slate-700">{{ $option['count'] }} resp. · {{ $option['percentage'] }}%</span>
                                         </div>
                                         <div class="h-3 rounded-full bg-slate-100">
-                                            <div class="h-3 rounded-full bg-slate-400" style="width: {{ $option['percentage'] }}%"></div>
+                                            <div class="h-3 rounded-full bg-accent-600" style="width: {{ $option['percentage'] }}%"></div>
                                         </div>
                                     </div>
                                 @endforeach
                             </div>
                         @elseif($isNumber)
                             <div class="flex flex-col gap-4 lg:flex-row lg:items-start">
-                                <div class="rounded-lg bg-slate-950 p-5 text-white lg:w-52">
-                                    <p class="text-sm font-bold text-slate-300">Promedio</p>
-                                    <p class="mt-2 text-5xl font-semibold">{{ $stat['average'] }}</p>
-                                    <p class="mt-2 text-sm text-slate-300">sobre la escala configurada.</p>
+                                <div class="card lg:w-52">
+                                    <p class="label-eyebrow">Promedio</p>
+                                    <p class="mt-2 text-5xl font-semibold tabular-nums text-accent-700">{{ $stat['average'] }}</p>
+                                    <p class="mt-2 text-sm text-slate-600">sobre la escala configurada.</p>
                                 </div>
 
                                 <div class="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-5 lg:grid-cols-10">
                                     @foreach($stat['data'] as $scale)
-                                        <div class="rounded-lg border border-slate-200 bg-white p-3 text-center">
-                                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $scale['label'] }}</p>
+                                        <div class="card p-3 text-center">
+                                            <p class="label-eyebrow">{{ $scale['label'] }}</p>
                                             <p class="mt-2 text-2xl font-semibold text-slate-950">{{ $scale['count'] }}</p>
-                                            <p class="mt-1 text-xs font-bold text-slate-500">{{ $scale['percentage'] }}%</p>
+                                            <p class="mt-1 text-xs font-semibold text-slate-500">{{ $scale['percentage'] }}%</p>
                                         </div>
                                     @endforeach
                                 </div>
@@ -362,7 +284,7 @@
                                             <p class="text-sm leading-6 text-slate-800">{{ $answer['value'] ?: '(Sin respuesta)' }}</p>
                                         @endif
                                         @if(isset($answer['date']))
-                                            <p class="mt-3 text-xs font-bold uppercase tracking-wide text-slate-400">{{ \Carbon\Carbon::parse($answer['date'])->format('d/m/Y H:i') }}</p>
+                                            <p class="mt-3 label-eyebrow">{{ \Carbon\Carbon::parse($answer['date'])->format('d/m/Y H:i') }}</p>
                                         @endif
                                     </article>
                                 @empty
@@ -376,7 +298,7 @@
         </div>
 
         @if($hasRegistered)
-            <section class="rounded-lg border border-slate-200 bg-white p-6">
+            <section class="card p-6">
                 <h2 class="text-lg font-semibold text-slate-950">Respondentes registrados</h2>
                 <p class="mt-1 text-sm text-slate-500">Personas identificadas que contestaron esta encuesta.</p>
 
@@ -397,7 +319,7 @@
                                 @endphp
                                 @if($rName || $rEmail)
                                     <tr>
-                                        <td class="py-3 pr-4 font-bold text-slate-950">{{ $rName ?? '-' }}</td>
+                                        <td class="py-3 pr-4 font-semibold text-slate-950">{{ $rName ?? '-' }}</td>
                                         <td class="py-3 pr-4 text-slate-600">{{ $rEmail ?? '-' }}</td>
                                         <td class="py-3 pr-4 text-slate-500">{{ $resp->completed_at ? $resp->completed_at->format('d/m/Y H:i') : '-' }}</td>
                                     </tr>

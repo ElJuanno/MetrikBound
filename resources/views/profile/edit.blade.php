@@ -4,17 +4,16 @@
 @section('content')
 <div class="page-shell max-w-5xl">
     <div>
-        <div class="page-kicker">Cuenta</div>
-        <h1 class="page-title">Configuracion de tu perfil.</h1>
+        <h1 class="page-title">Tu <span class="page-title-soft">cuenta</span></h1>
         <p class="page-subtitle">Actualiza tus datos de acceso y la informacion asociada a tu workspace.</p>
     </div>
 
     <div class="grid gap-5">
-        <section class="rounded-lg border border-slate-200 bg-white p-6">
+        <section class="card p-6">
             @include('profile.partials.update-profile-information-form')
         </section>
 
-        <section class="rounded-lg border border-slate-200 bg-white p-6">
+        <section class="card p-6">
             @include('profile.partials.update-password-form')
         </section>
 

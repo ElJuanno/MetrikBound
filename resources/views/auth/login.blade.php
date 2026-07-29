@@ -6,13 +6,13 @@
     <title>Entrar - MetrikBound</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#f6f8fb] text-slate-950 antialiased">
+<body class="min-h-screen text-slate-950 antialiased">
     <main class="grid min-h-screen xl:grid-cols-[minmax(0,1fr)_560px]">
         <section class="hidden bg-slate-950 p-12 text-white xl:flex xl:flex-col xl:justify-between">
             <a href="{{ route('welcome') }}"><img src="{{ asset('images/logo.png') }}" alt="MetrikBound" class="h-12 w-auto brightness-0 invert"></a>
             <div>
                 <p class="text-sm font-semibold uppercase tracking-wide text-teal-300">Tu espacio de encuestas</p>
-                <h1 class="mt-4 max-w-2xl text-5xl font-bold leading-tight tracking-tight">Vuelve a tus preguntas, respuestas y decisiones.</h1>
+                <h1 class="display-title mt-4 text-white">Vuelve a tus preguntas, respuestas y decisiones.</h1>
                 <div class="mt-8 grid max-w-xl grid-cols-3 gap-3">
                     @foreach(['Crear', 'Publicar', 'Analizar'] as $item)
                         <div class="rounded-lg border border-white/10 bg-white/5 p-4 text-sm font-semibold">{{ $item }}</div>
@@ -28,9 +28,9 @@
                     <a href="{{ route('welcome') }}"><img src="{{ asset('images/Logos.png') }}" alt="MetrikBound" class="w-40"></a>
                 </div>
 
-                <div class="rounded-lg border border-slate-200 bg-white p-6 sm:p-9">
+                <div class="card p-6 sm:p-9">
                     <div class="page-kicker">Acceso seguro</div>
-                    <h1 class="page-title text-3xl sm:text-4xl">Iniciar sesion</h1>
+                    <h1 class="page-title mt-3">Iniciar sesión</h1>
                     <p class="page-subtitle">Entra para crear encuestas, compartir enlaces y revisar respuestas.</p>
 
                     @if (session('status'))

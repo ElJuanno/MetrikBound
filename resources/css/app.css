@@ -16,13 +16,13 @@
   :root {
     /* Superficies */
     --surface: #ffffff;
-    --surface-muted: #f7f8f9;
-    --surface-sunken: #eff1f3;
+    --surface-muted: #f4f5f6;
+    --surface-sunken: #eceef0;
 
     /* Texto */
     --ink: #14171a;
     --ink-muted: #5b636d;
-    --ink-subtle: #767e88;
+    --ink-subtle: #656d77;
 
     /* Bordes */
     --border: #e3e6e9;
@@ -71,8 +71,26 @@
     @apply inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[.08em] text-slate-600;
   }
 
+  /* Segunda mitad del titulo en tono menor: "Panel de encuestas" se lee
+     como una cosa y no como dos palabras del mismo peso. */
+  .page-title-soft {
+    @apply font-normal text-slate-500;
+  }
+
   .page-title {
-    @apply mt-3 max-w-4xl text-2xl font-semibold leading-tight tracking-[-0.01em] text-slate-950 sm:text-3xl;
+    @apply max-w-4xl text-2xl font-semibold leading-tight tracking-[-0.01em] text-slate-950 sm:text-3xl;
+  }
+
+  /* El rotulo en mayusculas sobre una cifra. Estaba escrito de cuatro
+     formas distintas (tres pesos, tres trackings) para el mismo rol. */
+  .label-eyebrow {
+    @apply text-xs font-medium uppercase tracking-[.1em] text-slate-500;
+  }
+
+  /* Encabezado de portada y de las pantallas de acceso. El de la aplicacion
+     es .page-title; entre los dos cubren todo, antes habia cinco tamanos. */
+  .display-title {
+    @apply max-w-3xl text-4xl font-semibold leading-tight tracking-[-0.02em] text-slate-950 sm:text-5xl;
   }
 
   .page-subtitle {
@@ -92,12 +110,37 @@
     @apply inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-slate-100;
   }
 
+  /* La tarjeta se separa del fondo por su propia superficie; el borde solo
+     define el canto. Antes era una linea de 1px bien visible. */
   .card {
-    @apply rounded-lg border border-slate-200 bg-white p-5;
+    @apply rounded-xl border border-slate-100 bg-white p-6;
   }
 
   .card-hover {
-    @apply card transition-colors duration-150 hover:border-slate-300;
+    @apply card transition-colors duration-150 hover:border-slate-200;
+  }
+
+  /* Para secciones que son listas: el relleno lo pone cada fila */
+  .card-flush {
+    @apply rounded-xl border border-slate-100 bg-white;
+  }
+
+  /* Contenedor cuadrado para un icono, dentro de una tarjeta */
+  .icon-chip {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600;
+  }
+
+  /* Variacion contra el periodo anterior */
+  .delta {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold;
+  }
+
+  .delta-up {
+    @apply delta bg-emerald-50 text-emerald-700;
+  }
+
+  .delta-down {
+    @apply delta bg-slate-100 text-slate-600;
   }
 
   .input {
@@ -105,7 +148,7 @@
   }
 
   .badge {
-    @apply inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[11px] font-medium;
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium;
   }
 
   .badge-primary {
@@ -125,7 +168,7 @@
   }
 
   .nav-link {
-    @apply flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150;
+    @apply flex items-center gap-2.5 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors duration-150;
   }
 
   .nav-link-active {

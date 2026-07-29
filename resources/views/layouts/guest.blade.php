@@ -7,14 +7,14 @@
     <title>{{ config('app.name', 'MetrikBound') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#f6f8fb] text-slate-950 antialiased">
+<body class="min-h-screen text-slate-950 antialiased">
     <main class="flex min-h-screen items-center justify-center px-4 py-10">
         <div class="w-full max-w-md">
             <a href="{{ route('welcome') }}" class="mb-8 flex justify-center">
                 <img src="{{ asset('images/Logos.png') }}" alt="MetrikBound" class="w-44">
             </a>
 
-            <div class="rounded-lg border border-slate-200 bg-white p-6 sm:p-8">
+            <div class="card p-6 sm:p-8">
                 {{ $slot }}
             </div>
         </div>

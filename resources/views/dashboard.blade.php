@@ -15,7 +15,7 @@
          workspace" que no informaba nada. --}}
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-semibold tracking-[-0.01em] text-slate-950">Panel</h1>
+            <h1 class="page-title">Panel <span class="page-title-soft">de encuestas</span></h1>
             <p class="mt-1 text-sm text-slate-500">
                 @if($surveysCount === 0)
                     Creá tu primera encuesta para empezar.
@@ -32,27 +32,65 @@
         </div>
     </div>
 
-    {{-- Los numeros solos, sin una frase debajo que los repita --}}
-    <section class="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4">
-        @foreach([
-            ['Encuestas', $surveysCount, null],
-            ['Publicadas', $publishedCount, $surveysCount > 0 ? $publishedPercent.'% del total' : null],
-            ['Borradores', $draftCount, null],
-            ['Respuestas', $totalResponses, $surveysCount > 0 ? $responseRateHint.' por encuesta' : null],
-        ] as [$etiqueta, $valor, $pie])
-            <div class="bg-white px-5 py-4">
-                <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">{{ $etiqueta }}</p>
-                <p class="mt-2 text-2xl font-semibold tabular-nums text-slate-950">{{ $valor }}</p>
-                <p class="mt-1 h-4 text-xs text-slate-400">{{ $pie }}</p>
+    {{-- Respuestas va aparte y mas grande: es la unica cifra que se mueve
+         sola. Las otras tres cambian solo cuando el usuario hace algo. --}}
+    <section class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2fr)]">
+        <div class="card flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="label-eyebrow">Respuestas</p>
+                    <p class="mt-2 text-4xl font-semibold tabular-nums tracking-[-0.02em] text-slate-950">{{ $totalResponses }}</p>
+                </div>
+                <span class="icon-chip"><x-icono nombre="resultados" class="h-[18px] w-[18px]" /></span>
             </div>
-        @endforeach
+
+            <div class="mt-5 flex flex-wrap items-end justify-between gap-4">
+                <div class="flex items-center gap-2">
+                    @if($variacion !== null)
+                        <span class="{{ $variacion >= 0 ? 'delta-up' : 'delta-down' }}">
+                            <span aria-hidden="true">{{ $variacion >= 0 ? '↑' : '↓' }}</span>
+                            {{ abs($variacion) }}%
+                        </span>
+                        <span class="text-xs text-slate-500">vs. semana anterior</span>
+                    @else
+                        {{-- Sin semana previa con datos, un porcentaje seria inventado --}}
+                        <span class="text-xs text-slate-500">
+                            {{ array_sum($serie) }} en los ultimos 14 dias
+                        </span>
+                    @endif
+                </div>
+
+                <x-sparkline :serie="$serie" class="h-9 w-28" />
+            </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-3">
+            @foreach([
+                ['Encuestas', $surveysCount, null, 'encuestas'],
+                ['Publicadas', $publishedCount, $surveysCount > 0 ? $publishedPercent.'% del total' : null, 'publicada'],
+                ['Borradores', $draftCount, null, 'borrador'],
+            ] as [$etiqueta, $valor, $pie, $icono])
+                <div class="card flex flex-col justify-between">
+                    <div class="flex items-start justify-between gap-3">
+                        <p class="label-eyebrow">{{ $etiqueta }}</p>
+                        <span class="icon-chip h-8 w-8"><x-icono :nombre="$icono" class="h-4 w-4" /></span>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-3xl font-semibold tabular-nums tracking-[-0.02em] text-slate-950">{{ $valor }}</p>
+                        <p class="mt-1 h-4 text-xs text-slate-500">{{ $pie }}</p>
+                    </div>
+                </div>
+            @endforeach
+        </div>
     </section>
 
-    <div class="grid grid-cols-1 gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section class="rounded-lg border border-slate-200 bg-white">
+    {{-- El corte estaba en 2xl (1536px): en un portatil de 1280 el lateral
+         caia debajo y dejaba media pantalla vacia. --}}
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <section class="card-flush">
             <div class="flex flex-col gap-3 border-b border-slate-100 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Trabajo reciente</p>
+                    <p class="label-eyebrow">Trabajo reciente</p>
                     <h2 class="mt-1 text-base font-semibold text-slate-950">Encuestas en movimiento</h2>
                 </div>
                 <a href="{{ route('surveys.index') }}" class="btn-secondary">Ver todas</a>
@@ -66,7 +104,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5h6M9 9h6M9 13h3M7 3h10a2 2 0 012 2v14l-4-2-4 2-4-2-4 2V5a2 2 0 012-2z"/>
                             </svg>
                         </div>
-                        <h3 class="mt-4 text-lg font-bold text-slate-950">Todavia no hay encuestas</h3>
+                        <h3 class="mt-4 text-lg font-semibold text-slate-950">Todavia no hay encuestas</h3>
                         <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
                             Empieza con una pregunta clara. Luego podras agregar opciones, publicarla y revisar respuestas aqui.
                         </p>
@@ -81,17 +119,7 @@
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <h3 class="truncate text-base font-semibold text-slate-950">{{ $survey->title }}</h3>
-                                        <span class="rounded-md {{ $survey->isAcceptingResponses() ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600' }} px-2 py-0.5 text-xs font-medium">
-                                            @if($survey->status !== 'published')
-                                                Borrador
-                                            @elseif($survey->hasClosed())
-                                                Cerrada
-                                            @elseif($survey->isScheduled())
-                                                Programada
-                                            @else
-                                                Publicada
-                                            @endif
-                                        </span>
+                                        <x-estado-encuesta :survey="$survey" />
                                     </div>
 
                                     <p class="mt-2 text-sm leading-6 text-slate-600">
@@ -128,22 +156,22 @@
             </div>
         </section>
 
-        <aside class="grid gap-6 md:grid-cols-2 2xl:block 2xl:space-y-6">
+        <aside class="space-y-6">
 
-            <section class="rounded-lg border border-slate-200 bg-white p-5">
-                <p class="text-xs font-medium uppercase tracking-[.1em] text-slate-500">Acciones rapidas</p>
+            <section class="card">
+                <p class="label-eyebrow">Acciones rapidas</p>
                 <div class="mt-4 grid gap-2">
                     <a href="{{ route('surveys.create') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50">
                         Crear encuesta
-                        <span class="text-slate-400">+</span>
+                        <span class="text-slate-500" aria-hidden="true">&rsaquo;</span>
                     </a>
                     <a href="{{ route('templates.index') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50">
                         Usar plantilla
-                        <span class="text-slate-400">&rsaquo;</span>
+                        <span class="text-slate-500" aria-hidden="true">&rsaquo;</span>
                     </a>
                     <a href="{{ route('results.index') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50">
                         Ver respuestas
-                        <span class="text-slate-400">&rsaquo;</span>
+                        <span class="text-slate-500" aria-hidden="true">&rsaquo;</span>
                     </a>
                 </div>
             </section>
@@ -160,7 +188,7 @@
                 </svg>
             </div>
             <div>
-                <h3 class="text-lg font-bold text-slate-950">Eliminar encuesta</h3>
+                <h3 class="text-lg font-semibold text-slate-950">Eliminar encuesta</h3>
                 <p class="mt-2 text-sm leading-6 text-slate-600">
                     Vas a eliminar "<span id="deleteSurveyTitle" class="font-semibold"></span>". Esta accion no se puede deshacer.
                 </p>

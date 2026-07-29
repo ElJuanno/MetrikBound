@@ -4,70 +4,42 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $survey->title }} — MetrikBound</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/Logo.png') }}">
     @vite(['resources/css/app.css'])
-    <style>
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            padding: 24px;
-            background: #f2f3f5;
-            font-family: Inter, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        }
-
-        .aviso {
-            width: 100%;
-            max-width: 420px;
-            padding: 32px;
-            border: 1px solid #e3e6e9;
-            border-radius: 12px;
-            background: #fff;
-            box-shadow: 0 1px 2px rgba(20,23,26,.06);
-            text-align: center;
-        }
-
-        .aviso-icono {
-            width: 44px;
-            height: 44px;
-            margin: 0 auto 18px;
-            display: grid;
-            place-items: center;
-            border-radius: 50%;
-            background: #eff1f3;
-            font-size: 19px;
-            color: #5b636d;
-        }
-
-        .aviso-titulo { margin: 0; font-size: 18px; font-weight: 600; color: #14171a; letter-spacing: -.01em; }
-        .aviso-nombre { margin: 6px 0 0; font-size: 14px; color: #5b636d; }
-        .aviso-fecha { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid #eff1f3; font-size: 13px; color: #767e88; }
-        .aviso-fecha strong { color: #14171a; font-weight: 600; }
-    </style>
 </head>
-<body>
-    <div class="aviso">
-        <div class="aviso-icono">{{ $motivo === 'todavia' ? '◷' : '✓' }}</div>
+{{-- Sin fondo propio: el body ya toma --surface-muted del sistema. Antes esta
+     pagina traia su propio gris, parecido pero no igual al del resto. --}}
+<body class="grid min-h-screen place-items-center p-6 text-slate-950 antialiased">
+    <main class="card w-full max-w-md p-8 text-center">
+        <img src="{{ asset('images/Logo.png') }}" alt="MetrikBound" class="mx-auto h-7 w-auto">
 
-        <h1 class="aviso-titulo">
+        {{-- Un tilde diria "listo, saliste bien". Quien llega tarde no completo
+             nada: el simbolo tiene que ser neutro. --}}
+        <div class="mx-auto mt-6 flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-lg text-slate-600" aria-hidden="true">
+            {{ $motivo === 'todavia' ? '◷' : '—' }}
+        </div>
+
+        <h1 class="mt-4 text-lg font-semibold tracking-[-0.01em] text-slate-950">
             {{ $motivo === 'todavia' ? 'Todavía no está abierta' : 'Esta encuesta ya cerró' }}
         </h1>
 
-        <p class="aviso-nombre">{{ $survey->title }}</p>
+        <p class="mt-1 text-sm text-slate-600">{{ $survey->title }}</p>
 
-        {{-- Decir CUANDO: quien llega tarde o temprano necesita saber si vale
-             la pena volver. --}}
+        {{-- Decir cuando: quien llega temprano necesita saber si vale la pena
+             volver, y quien llega tarde, que no fue un error suyo. --}}
         @if($motivo === 'todavia' && $survey->starts_at)
-            <p class="aviso-fecha">
-                Abre el <strong>{{ $survey->starts_at->format('d/m/Y') }}</strong>
-                a las <strong>{{ $survey->starts_at->format('H:i') }}</strong>
+            <p class="mt-6 border-t border-slate-200 pt-4 text-sm text-slate-600">
+                Abre el <strong class="font-semibold text-slate-950">{{ $survey->starts_at->translatedFormat('j \d\e F \d\e Y') }}</strong>
+                a las <strong class="font-semibold text-slate-950">{{ $survey->starts_at->format('H:i') }}</strong>
             </p>
         @elseif($motivo === 'cerrada' && $survey->ends_at)
-            <p class="aviso-fecha">
-                Cerró el <strong>{{ $survey->ends_at->format('d/m/Y') }}</strong>
-                a las <strong>{{ $survey->ends_at->format('H:i') }}</strong>
+            <p class="mt-6 border-t border-slate-200 pt-4 text-sm text-slate-600">
+                Cerró el <strong class="font-semibold text-slate-950">{{ $survey->ends_at->translatedFormat('j \d\e F \d\e Y') }}</strong>
+                a las <strong class="font-semibold text-slate-950">{{ $survey->ends_at->format('H:i') }}</strong>
             </p>
         @endif
-    </div>
+
+        <p class="mt-6 text-xs text-slate-500">Si necesitas responderla, escribe a quien te compartió el enlace.</p>
+    </main>
 </body>
 </html>

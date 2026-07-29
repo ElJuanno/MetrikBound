@@ -9,8 +9,7 @@
 <div class="page-shell">
     <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
-            <div class="page-kicker">Plantillas</div>
-            <h1 class="page-title">Plantillas listas para usar.</h1>
+            <h1 class="page-title">Plantillas <span class="page-title-soft">listas para usar</span></h1>
             <p class="page-subtitle">Cada plantilla crea una encuesta real con preguntas, opciones y diseno base compatible con el builder.</p>
         </div>
         <a href="{{ route('surveys.create') }}" class="btn-primary">Crear desde cero</a>
@@ -18,15 +17,15 @@
 
     <div class="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
         @foreach($templates as $id => $template)
-            <article class="flex min-h-[260px] flex-col rounded-lg border border-slate-200 bg-white p-6">
+            <article class="flex min-h-[260px] flex-col card p-6">
                 <div class="flex items-start justify-between gap-3">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-lg text-sm font-bold text-white" style="background: {{ $template['accent'] ?? '#0f766e' }}">
+                    <div class="flex h-12 w-12 items-center justify-center rounded-lg text-sm font-semibold text-white" style="background: {{ $template['accent'] ?? '#0f766e' }}">
                         {{ $template['icon'] ?? str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}
                     </div>
                     <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{{ $template['tag'] }}</span>
                 </div>
 
-                <h2 class="mt-6 text-lg font-bold text-slate-950">{{ $template['title'] }}</h2>
+                <h2 class="mt-6 text-lg font-semibold text-slate-950">{{ $template['title'] }}</h2>
                 <p class="mt-3 text-sm leading-7 text-slate-600">{{ $template['description'] }}</p>
 
                 <div class="mt-auto flex items-center justify-between gap-4 border-t border-slate-100 pt-5">
@@ -45,7 +44,7 @@
 
 <div id="templateModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
     <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-2xl">
-        <h3 class="text-lg font-bold text-slate-950">Crear encuesta desde plantilla</h3>
+        <h3 class="text-lg font-semibold text-slate-950">Crear encuesta desde plantilla</h3>
         <p class="mt-1 text-sm text-slate-600" id="templateName"></p>
 
         <form id="templateForm" method="POST" action="{{ route('surveys.createFromTemplate') }}" class="mt-5 space-y-4">
