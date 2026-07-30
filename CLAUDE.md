@@ -150,7 +150,7 @@ Point `VISTAS_OUT` at `public/_vistas` (gitignored) and the dev server serves th
 
 Two heading roles cover the product: `.page-title` inside the app, `.display-title` on the portada and the auth screens. The second half of a title goes in `.page-title-soft`. Pages no longer carry a `.page-kicker` that repeats the heading right above it.
 
-`config/app.php` sets `locale` to `es`. It was `en`, so every `diffForHumans()` rendered "1 day ago" in the middle of Spanish copy; `tests/Unit/FechasEnEspanolTest.php` asserts it. `fallback_locale` stays `en` because there are no `lang/es` files — translation strings fall back instead of coming out blank.
+`config/app.php` sets `locale` to `es`. It was `en`, so every `diffForHumans()` rendered "1 day ago" in the middle of Spanish copy; `tests/Unit/FechasEnEspanolTest.php` asserts it. `lang/es/` translates the framework's surface — `auth`, `passwords`, `validation`, `pagination` — plus `lang/es.json` for Breeze's `__('…')` strings and the reset email. Before it existed, a wrong password answered "These credentials do not match our records" in the middle of a Spanish screen and the paginators said *Previous / Next*. `validation.php` ends with an **`attributes` map** (email → correo, ends_at → fecha de cierre…) so errors read like sentences instead of naming form fields. `tests/Feature/MensajesEnEspanolTest.php` checks through the real routes, not by reading the files. `fallback_locale` stays `en` for anything still untranslated.
 
 ### The block box is a minimum, not a lid
 

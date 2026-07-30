@@ -84,7 +84,7 @@ class AnswerValidator
         }
 
         if (! $archivo->isValid()) {
-            return 'No se pudo subir el archivo. Probá de nuevo.';
+            return 'No se pudo subir el archivo. Prueba de nuevo.';
         }
 
         $extension = strtolower($archivo->getClientOriginalExtension());

@@ -743,7 +743,7 @@ function buildBlockInnerHtml(block) {
 
   if (block.kind === 'q_textarea' || block.kind === 'q_email' || block.kind === 'q_phone') {
     const placeholder = {
-      q_textarea: 'Escribí tu respuesta',
+      q_textarea: 'Escribe tu respuesta',
       q_email: 'nombre@correo.com',
       q_phone: '+54 11 1234 5678',
     }[block.kind];

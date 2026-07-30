@@ -616,7 +616,7 @@ export const BLOCK_DEFAULTS = {
       alpha: 100,
       optColor: '',
       img: null,
-      placeholder: 'Escribí tu respuesta',
+      placeholder: 'Escribe tu respuesta',
       rows: 4,
       visualStyle: 'modern',
     },

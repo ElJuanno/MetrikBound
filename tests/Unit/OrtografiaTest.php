@@ -30,7 +30,7 @@ class OrtografiaTest extends TestCase
         'Aun no', 'aun no', 'podras', 'veras', 'abriras', 'diseno',
         'en linea.', 'ultimos', 'electronico', 'automatica',
         // Voseo en un producto que tutea
-        'Creá', 'Volvé', 'escribile', 'a vos',
+        'Creá', 'Volvé', 'escribile', 'a vos', 'Revisá', 'Escribí', 'Probá',
         // Cromo en ingles: el riel decia "Text" al lado de "Preguntas"
         'Text', 'Upload', 'Delete', 'Settings', 'Preview', 'Submit',
     ];

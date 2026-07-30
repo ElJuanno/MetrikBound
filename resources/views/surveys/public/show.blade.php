@@ -639,7 +639,7 @@
 
     @if($errors->any())
         <div class="alert alert-error">
-            {{ $errors->count() === 1 ? $errors->first() : 'Revisá '.$errors->count().' respuestas marcadas abajo.' }}
+            {{ $errors->count() === 1 ? $errors->first() : 'Revisa '.$errors->count().' respuestas marcadas abajo.' }}
         </div>
     @endif
 
@@ -1162,7 +1162,7 @@
                             {{ $html }} @if($required)<span class="q-req">*</span>@endif
                         </label>
                         <textarea name="{{ $inputName }}" class="q-input" rows="{{ (int)($props['rows'] ?? 4) }}"
-                                  placeholder="{{ $props['placeholder'] ?? 'Escribí tu respuesta' }}"
+                                  placeholder="{{ $props['placeholder'] ?? 'Escribe tu respuesta' }}"
                                   style="resize:vertical;" {{ $required ? 'required' : '' }}></textarea>
 
                     @elseif($kind === 'q_email' || $kind === 'q_phone')
