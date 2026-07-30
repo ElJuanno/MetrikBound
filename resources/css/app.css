@@ -53,6 +53,48 @@
     background-color: var(--surface-muted);
     color: var(--ink);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+
+    /* El ojo optico de Inter ajusta el dibujo al tamano; sin esto un titulo
+       de 36px se dibuja con la misma forma que un texto de 12.
+       cv05 le pone cola a la l minuscula, que si no se confunde con la I
+       mayuscula; ss03 redondea comas y comillas. No se toca la 'a': cambiarla
+       a un solo piso es una decision de estilo, no un ajuste fino. */
+    font-optical-sizing: auto;
+    font-feature-settings: 'cv05' 1, 'ss03' 1;
+
+    /* Inter se dibuja algo suelta a tamano de lectura; su propia guia pide
+       un pelo de tracking negativo. A 16px son 0.18px: no se ve como
+       cambio, se ve como que el texto esta mejor hecho. */
+    letter-spacing: -0.011em;
+  }
+
+  /* Los titulos no deben dejar una palabra suelta en la ultima linea.
+     'balance' reparte las lineas; 'pretty' solo evita la viuda final y es
+     mas barato, asi que va en el texto corrido. */
+  h1, h2, h3, .page-title, .display-title {
+    text-wrap: balance;
+  }
+
+  p, li, .page-subtitle {
+    text-wrap: pretty;
+  }
+
+  /* Las cifras se comparan en columna: ancho fijo para que no bailen */
+  .tabular, [class*="tabular-nums"], td, th {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* La seleccion tambien es parte del producto: el azul del navegador
+     choca con el acento. */
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+  }
+
+  /* El cursor de texto, del color del acento y no negro por defecto */
+  input, textarea, [contenteditable] {
+    caret-color: var(--accent);
   }
 
   /* Un solo anillo de foco en todo el producto */
@@ -268,7 +310,12 @@
 
   .alza:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgb(20 23 26 / 0.08);
+    /* Dos capas: una pegada al canto que define la forma y otra difusa que
+       da la distancia. Con una sola, la tarjeta parece manchada en vez de
+       levantada. */
+    box-shadow:
+      0 1px 2px rgb(20 23 26 / 0.05),
+      0 8px 24px -6px rgb(20 23 26 / 0.10);
     @apply border-slate-200;
   }
 

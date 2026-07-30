@@ -192,6 +192,16 @@ Pages are **balanced, not filled top-down**. `limiteEquilibrado()` first asks ho
 
 `SurveyTemplates::estimatedHeight()` is the single height table, and its numbers come from **measuring the rendered blocks in a browser**, not from estimating. The previous values were short by 32–62px each because none of them counted the 16px of padding `.block` puts above and below — which is why the numbered heading used to overlap its own question. `tests/Unit/PlantillasEncajanTest.php` asserts nothing falls off a sheet, nothing overlaps within a page, and the sheet stays A4; it calls the production function rather than keeping a second copy of the table.
 
+### Inter was declared but never served
+
+`tailwind.config.js` has named Inter as the product typeface from the start, but only `layouts/builder.blade.php` loaded any webfont — every other page rendered in the system stack. `document.fonts` was empty and Inter measured identical to the fallback, which is how it went unnoticed: nothing looks broken, it just looks less considered. The negative tracking on the headings was calibrated for Inter, so even the spacing was wrong.
+
+`BuilderFonts::interfazUrl()` serves it from the same catalog the editor uses, and asks for the **variable axis** (`opsz,wght@14..32,400..700`) rather than static instances — without `opsz` there is nothing for `font-optical-sizing` to adjust and a 36px heading is drawn with the same shapes as 12px body text. Verified in a browser: the same string measures 333.45px at `opsz 14` and 312.36px at `opsz 32`.
+
+The public survey page listed `'Inter'` third in its stack, behind `-apple-system` and `BlinkMacSystemFont`, so it could never have won even once loaded. `tests/Unit/TipografiaTest.php` asserts every view with its own `<head>` loads the font, that Inter is first in every stack that names it, and that the URL keeps the `opsz` axis.
+
+Body copy carries `letter-spacing: -0.011em` (Inter's own recommendation at reading sizes) and `font-feature-settings: 'cv05' 1, 'ss03' 1` — a tailed lowercase *l* so it cannot be read as a capital *I*, and rounded commas and quotes. The single-storey *a* (`cv11`) is deliberately left off: that is a style decision, not a refinement.
+
 ### The brand lives in one component
 
 `resources/views/components/logo.blade.php` holds both lockups as **inline SVG**, not `<img>`, so the four selection handles can animate — the mark is a block selected on a canvas, and making the handles pulse in turn says what the product does. It is the only thing in the interface that moves on its own, and it stops under `prefers-reduced-motion` along with `.entra` and `.alza`.

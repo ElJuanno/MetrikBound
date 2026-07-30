@@ -12,6 +12,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     {{-- Solo las familias que este documento usa, no el catalogo entero --}}
     <link href="{{ \App\Support\BuilderFonts::googleFontsUrl(\App\Support\BuilderFonts::usedIn($state)) }}" rel="stylesheet">
+    {{-- El cromo de la pagina (botones, pasos, avisos) va en Inter como el
+         resto del producto; la linea de arriba trae las fuentes que eligio
+         quien armo la encuesta, que son otra cosa. --}}
+    <link href="{{ \App\Support\BuilderFonts::interfazUrl() }}" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; }
 
@@ -19,7 +23,7 @@
             margin: 0;
             padding: 0;
             min-height: 100vh;
-            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             background: #f2f3f5;
             background-attachment: fixed;
         }

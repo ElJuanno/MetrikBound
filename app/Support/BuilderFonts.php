@@ -50,6 +50,33 @@ class BuilderFonts
      * documento que usa una o dos es peso tirado en la conexion del
      * encuestado, asi que ahi se pasa solo lo que el documento usa.
      */
+    /**
+     * La fuente de la propia interfaz.
+     *
+     * tailwind.config.js declara Inter como fuente del producto, pero solo el
+     * builder cargaba tipografias: el resto de la aplicacion llevaba desde el
+     * principio dibujandose con la del sistema. El tracking negativo de los
+     * titulos esta calibrado para Inter, asi que sin ella ni siquiera el
+     * espaciado era el previsto.
+     *
+     * Sale del mismo catalogo que las del editor para no tener dos listas.
+     */
+    public static function interfazUrl(): string
+    {
+        $inter = collect(self::all())->firstWhere('key', 'inter');
+
+        if (empty($inter['google'])) {
+            return '';
+        }
+
+        // Se pide el eje variable (opsz) y no instancias sueltas: sin el,
+        // font-optical-sizing no tiene nada que ajustar y el titulo grande se
+        // dibuja con el mismo ojo que el texto de 12px.
+        return 'https://fonts.googleapis.com/css2?family='
+            .str_replace(' ', '+', $inter['google'])
+            .':opsz,wght@14..32,400..700&display=swap';
+    }
+
     public static function googleFontsUrl(?array $keys = null): string
     {
         $weights = implode(';', config('builder.font_weights', [400, 700]));

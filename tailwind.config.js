@@ -63,8 +63,11 @@ export default {
                 slate: neutral,
             },
             borderRadius: {
-                // Mas suave que antes, y un solo salto entre pasos: los
-                // controles quedan en md (6-8px) y las superficies en lg+.
+                // Los controles vivian en 6px dentro de tarjetas de 18: el
+                // salto se veia. Subidos a 10, el canto del boton acompana al
+                // de la tarjeta que lo contiene.
+                sm: '8px',
+                md: '10px',
                 lg: '14px',
                 xl: '18px',
                 '2xl': '22px',
