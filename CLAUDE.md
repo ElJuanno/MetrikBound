@@ -210,6 +210,8 @@ Body copy carries `letter-spacing: -0.011em` (Inter's own recommendation at read
 
 The guard caught a leftover (`'Operacion'` in a second option list) on its very first run.
 
+The builder is covered too — its own sweep came back almost clean (its labels were accented from the start), but the rail said **"Text" and "Media"** next to "Preguntas". They are now "Texto" and "Elementos" ("Elementos" because that tab holds image, shapes, bands and form fields, not just media); the `data-tab` keys stay untouched. The banned list includes chrome anglicisms (`Text`, `Upload`, `Delete`, `Settings`, `Preview`, `Submit`) so English labels cannot slip back into a Spanish interface.
+
 ### The brand lives in one component
 
 `resources/views/components/logo.blade.php` holds both lockups as **inline SVG**, not `<img>`, so the four selection handles can animate — the mark is a block selected on a canvas, and making the handles pulse in turn says what the product does. It is the only thing in the interface that moves on its own, and it stops under `prefers-reduced-motion` along with `.entra` and `.alza`.

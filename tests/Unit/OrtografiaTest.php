@@ -31,6 +31,8 @@ class OrtografiaTest extends TestCase
         'en linea.', 'ultimos', 'electronico', 'automatica',
         // Voseo en un producto que tutea
         'Creá', 'Volvé', 'escribile', 'a vos',
+        // Cromo en ingles: el riel decia "Text" al lado de "Preguntas"
+        'Text', 'Upload', 'Delete', 'Settings', 'Preview', 'Submit',
     ];
 
     /** Formas prohibidas dentro de cadenas del catalogo de plantillas. */
@@ -72,7 +74,7 @@ class OrtografiaTest extends TestCase
         foreach ($iterador as $archivo) {
             $ruta = $archivo->getPathname();
 
-            if (! str_ends_with($ruta, '.blade.php') || str_contains($ruta, 'builder')) {
+            if (! str_ends_with($ruta, '.blade.php')) {
                 continue;
             }
 

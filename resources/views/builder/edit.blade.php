@@ -9,7 +9,7 @@
   <aside class="rail">
     <div class="railBtn active" data-tab="text">
       <div class="railIcon">T</div>
-      <div class="railLabel">Text</div>
+      <div class="railLabel">Texto</div>
     </div>
 
     <div class="railBtn" data-tab="questions">
@@ -19,7 +19,7 @@
 
     <div class="railBtn" data-tab="media">
       <div class="railIcon">▢</div>
-      <div class="railLabel">Media</div>
+      <div class="railLabel">Elementos</div>
     </div>
 
     <div class="railBtn" data-tab="templates">
