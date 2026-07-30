@@ -132,6 +132,31 @@ class OrtografiaTest extends TestCase
         );
     }
 
+    /** Las etiquetas de la paleta no llevan anglicismos ni tildes perdidas. */
+    public function test_palette_labels_are_spanish(): void
+    {
+        $catalogo = file_get_contents(__DIR__.'/../../resources/js/builder/catalog.js');
+
+        preg_match_all("/label: '([^']+)'/u", $catalogo, $m);
+        $this->assertGreaterThan(40, count($m[1]), 'No se pudieron leer las etiquetas');
+
+        $prohibidas = ['Callout', 'Badge', 'Divider', 'Spacer', 'Header', 'Footer',
+            'Text', 'Titulo', 'Parrafo', 'Seccion', 'Opcion', 'Linea', 'Telefono'];
+
+        $fallos = [];
+
+        foreach ($m[1] as $etiqueta) {
+            foreach ($prohibidas as $mala) {
+                // Palabra entera: "Text" no debe encender "Texto"
+                if (preg_match('/(?<!\p{L})'.preg_quote($mala, '/').'(?!\p{L})/u', $etiqueta)) {
+                    $fallos[] = $etiqueta;
+                }
+            }
+        }
+
+        $this->assertSame([], $fallos, 'Etiquetas de paleta con anglicismo o sin tilde: '.implode(', ', $fallos));
+    }
+
     /** Toda pregunta del catalogo que cierra con ? tiene que abrir con ¿. */
     public function test_every_question_mark_opens_and_closes(): void
     {

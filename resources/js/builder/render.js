@@ -1055,6 +1055,38 @@ function actualizarChipExamen() {
   }
 }
 
+/**
+ * Guia sobre la hoja cuando la pagina actual no tiene bloques.
+ *
+ * Una encuesta nueva era una A4 en blanco sin ninguna pista: la primera
+ * accion posible no se veia por ningun lado. Solo existe en el editor y no
+ * forma parte del estado, asi que no se guarda ni se publica.
+ */
+function actualizarGuiaVacia() {
+  if (!dom.paper) return;
+
+  const hayBloques = dom.paper.querySelector('.block') !== null;
+  let guia = dom.paper.querySelector('.canvasHint');
+
+  if (hayBloques) {
+    guia?.remove();
+    return;
+  }
+
+  if (!guia) {
+    guia = document.createElement('div');
+    guia.className = 'canvasHint';
+    guia.innerHTML = `
+      <div class="hintCard">
+        <strong>La hoja está vacía</strong>
+        <p>Haz clic en un bloque del panel izquierdo para añadirlo,
+        o arrástralo hasta aquí. En <b>Plantillas</b> hay encuestas ya armadas.</p>
+      </div>
+    `;
+    dom.paper.appendChild(guia);
+  }
+}
+
 export function renderCanvas() {
   if (!dom.paper) return;
 
@@ -1100,6 +1132,7 @@ export function renderCanvas() {
   });
 
   actualizarChipExamen();
+  actualizarGuiaVacia();
 }
 
 /**

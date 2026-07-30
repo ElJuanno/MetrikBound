@@ -610,6 +610,37 @@ function buildToolThumb(entry) {
   return thumb;
 }
 
+function bindPaletteSearch() {
+  const input = document.getElementById('paletteSearch');
+  if (!input) return;
+
+  input.addEventListener('input', () => {
+    const consulta = input.value.trim().toLowerCase();
+
+    document.querySelectorAll('.toolGrid').forEach((grid) => {
+      let grupoActual = null;
+      let grupoTieneVisibles = false;
+
+      [...grid.children].forEach((hijo) => {
+        if (hijo.classList.contains('sectionLabel')) {
+          // Al llegar a un titulo nuevo se decide el anterior
+          if (grupoActual) grupoActual.style.display = grupoTieneVisibles ? '' : 'none';
+          grupoActual = hijo;
+          grupoTieneVisibles = false;
+          return;
+        }
+
+        const nombre = (hijo.textContent || '').toLowerCase();
+        const visible = consulta === '' || nombre.includes(consulta);
+        hijo.style.display = visible ? '' : 'none';
+        if (visible) grupoTieneVisibles = true;
+      });
+
+      if (grupoActual) grupoActual.style.display = grupoTieneVisibles ? '' : 'none';
+    });
+  });
+}
+
 function renderPalette(tab) {
   const grid = document.getElementById(`palette_${tab}`);
   if (!grid || grid.dataset.rendered === 'true') return;
@@ -1762,6 +1793,7 @@ function init() {
   bindContextMenu();
   bindTabs();
   bindZoom();
+  bindPaletteSearch();
   bindPageSettings();
   bindMarquee();
   bindAlignBar();

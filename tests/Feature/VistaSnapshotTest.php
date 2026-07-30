@@ -47,6 +47,7 @@ class VistaSnapshotTest extends TestCase
             'perfil' => route('profile.edit'),
             'builder' => route('builder.edit', $encuestas['conRespuestas']),
             'builder-examen' => route('builder.edit', $encuestas['examen']),
+            'builder-vacio' => route('builder.edit', $encuestas['vacia']),
             'builder-plantilla' => route('builder.edit', $encuestas['plantilla']),
             'encuesta-plantilla' => route('surveys.public.show', $encuestas['plantilla']->share_token),
         ];
@@ -268,8 +269,12 @@ class VistaSnapshotTest extends TestCase
                     'points' => 6, 'correct' => ['España', 'Portugal'], 'page' => 0]],
         ]]]);
 
+        $vacia = Survey::create($base + ['title' => 'Encuesta nueva', 'status' => 'draft']);
+        $vacia->update(['builder_state' => ['v' => 2, 'page' => null, 'blocks' => []]]);
+
         return [
             'conRespuestas' => $conRespuestas,
+            'vacia' => $vacia,
             'examen' => $examen,
             'plantilla' => $desdePlantilla,
             'borrador' => Survey::create($base + ['title' => 'Clima laboral 2026', 'status' => 'draft', 'description' => 'Todavia sin publicar.']),

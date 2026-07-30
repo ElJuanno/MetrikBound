@@ -198,6 +198,75 @@
     flex-shrink:0;
   }
 
+  /* Divisor de seccion del inspector: 40 campos planos no se leian */
+  .propDivider{
+    margin:22px -4px 10px;
+    padding:8px 10px 8px 12px;
+    border-radius:8px;
+    background: color-mix(in oklab, var(--soft) 70%, transparent);
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.07em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+
+  .propDivider:first-of-type{ margin-top:14px; }
+
+  .paletteSearch{
+    padding:0 0 12px;
+  }
+
+  .paletteSearch input{
+    width:100%;
+    height:36px;
+    padding:0 12px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:var(--card);
+    font-size:13px;
+    color:var(--ink);
+  }
+
+  .paletteSearch input:focus{
+    outline:none;
+    border-color:var(--brand);
+    box-shadow:0 0 0 3px color-mix(in oklab, var(--brand) 16%, transparent);
+  }
+
+  /* Guia sobre la hoja vacia: una encuesta nueva era una A4 en blanco sin
+     ninguna pista de que hacer. Solo existe en el editor. */
+  .canvasHint{
+    position:absolute;
+    inset:0;
+    display:grid;
+    place-items:center;
+    text-align:center;
+    pointer-events:none;
+    color:var(--muted);
+  }
+
+  .canvasHint .hintCard{
+    max-width:300px;
+    padding:26px 22px;
+    border:1.5px dashed var(--line2);
+    border-radius:14px;
+    background: color-mix(in oklab, var(--soft) 55%, transparent);
+  }
+
+  .canvasHint strong{
+    display:block;
+    margin-bottom:6px;
+    font-size:14px;
+    color:var(--ink);
+  }
+
+  .canvasHint p{
+    margin:0;
+    font-size:12.5px;
+    line-height:1.55;
+  }
+
   .cloudStatus{
       display:flex;
       align-items:center;

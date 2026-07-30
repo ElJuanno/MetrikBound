@@ -36,7 +36,13 @@
   <aside class="leftPanel">
     <div class="leftHead">
       <h3 class="panelTitle" id="leftTitle">Herramientas</h3>
-      <p class="panelSub" id="leftSub">Arrastra elementos al documento para construir tu encuesta.</p>
+      <p class="panelSub" id="leftSub">Haz clic en un bloque para añadirlo, o arrástralo a la hoja.</p>
+    </div>
+
+    {{-- Con 51 bloques repartidos en pestañas, encontrar "firma" o "NPS"
+         era cuestion de memoria. Filtra la pestaña activa por nombre. --}}
+    <div class="paletteSearch">
+      <input id="paletteSearch" type="search" placeholder="Buscar bloque…" autocomplete="off">
     </div>
 
     <div id="tab_text" class="tab">
@@ -139,6 +145,8 @@
         <textarea class="textarea" id="propText" placeholder="Escribe aquí..." spellcheck="false"></textarea>
       </div>
 
+      <div class="propDivider">Texto</div>
+
       <div class="row2">
         <div class="field">
           <label>Fuente</label>
@@ -188,6 +196,8 @@
           <button type="button" data-align="right">Der</button>
         </div>
       </div>
+
+      <div class="propDivider">Aspecto</div>
 
       <div class="field">
         <label>Transparencia</label>
@@ -263,6 +273,8 @@
       </div>
 
       {{-- Examen: solo tiene sentido en bloques de pregunta. --}}
+      <div class="propDivider">Examen y lógica</div>
+
       <div class="field quizField" id="quizWrap" style="display:none;">
         <label>Examen</label>
 
@@ -313,6 +325,8 @@
         <span>Requerida</span>
         <input type="checkbox" id="propRequired">
       </div>
+
+      <div class="propDivider">Ajustes del bloque</div>
 
       <div class="field" id="propOptionsWrap" style="display:none;">
         <label>Opciones (una por línea)</label>

@@ -45,7 +45,7 @@ export const PALETTE = {
     { kind: 'highlight_success', label: 'Éxito' },
     { kind: 'highlight_warning', label: 'Aviso' },
     { kind: 'highlight_danger', label: 'Alerta' },
-    { kind: 'callout', label: 'Callout' },
+    { kind: 'callout', label: 'Recuadro con título' },
     { kind: 'callout_tip', label: 'Consejo' },
     { kind: 'quote', label: 'Cita', span: 2 },
     { kind: 'badge', label: 'Etiqueta' },
