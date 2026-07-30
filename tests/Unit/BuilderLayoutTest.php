@@ -68,6 +68,33 @@ class BuilderLayoutTest extends TestCase
         $this->assertStringNotContainsString('height:var(--h', str_replace('min-height:var(--h', '', $reglas));
     }
 
+    /**
+     * Las secciones del inspector recuerdan si quedaron plegadas.
+     *
+     * La clave es data-grupo y no el titulo visible: renombrar una cabecera
+     * no debe perder la preferencia guardada.
+     */
+    public function test_inspector_groups_remember_their_state(): void
+    {
+        $blade = file_get_contents(__DIR__.'/../../resources/views/builder/edit.blade.php');
+
+        foreach (['texto', 'aspecto', 'examen', 'bloque'] as $grupo) {
+            $this->assertStringContainsString(
+                'data-grupo="'.$grupo.'"',
+                $blade,
+                "La seccion '$grupo' perdio su clave estable"
+            );
+        }
+
+        $js = file_get_contents(__DIR__.'/../../resources/js/builder/main.js');
+
+        $this->assertStringContainsString(
+            'builder_grupos_cerrados',
+            $js,
+            'main.js ya no persiste el plegado del inspector'
+        );
+    }
+
     /** La miniatura de la paleta no puede fijar su caja ya escalada. */
     public function test_the_thumbnail_stage_is_sized_before_scaling(): void
     {

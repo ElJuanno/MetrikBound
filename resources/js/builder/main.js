@@ -610,6 +610,42 @@ function buildToolThumb(entry) {
   return thumb;
 }
 
+/**
+ * Recuerda que secciones del inspector quedaron plegadas.
+ *
+ * Misma convencion que builder_theme y builderViewMode: localStorage, por
+ * navegador. La clave es data-grupo y no el titulo visible, para que
+ * renombrar una cabecera no pierda la preferencia. Se guarda la lista de
+ * cerradas: si aparece una seccion nueva, arranca abierta.
+ */
+function bindGruposInspector() {
+  const CLAVE = 'builder_grupos_cerrados';
+
+  let cerrados;
+  try {
+    cerrados = JSON.parse(localStorage.getItem(CLAVE)) || [];
+  } catch {
+    cerrados = [];
+  }
+
+  document.querySelectorAll('details.propGroup[data-grupo]').forEach((grupo) => {
+    if (cerrados.includes(grupo.dataset.grupo)) grupo.open = false;
+
+    grupo.addEventListener('toggle', () => {
+      const conjunto = new Set(cerrados);
+
+      if (grupo.open) {
+        conjunto.delete(grupo.dataset.grupo);
+      } else {
+        conjunto.add(grupo.dataset.grupo);
+      }
+
+      cerrados = [...conjunto];
+      localStorage.setItem(CLAVE, JSON.stringify(cerrados));
+    });
+  });
+}
+
 function bindPaletteSearch() {
   const input = document.getElementById('paletteSearch');
   if (!input) return;
@@ -1794,6 +1830,7 @@ function init() {
   bindTabs();
   bindZoom();
   bindPaletteSearch();
+  bindGruposInspector();
   bindPageSettings();
   bindMarquee();
   bindAlignBar();

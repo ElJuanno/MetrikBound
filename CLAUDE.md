@@ -136,7 +136,7 @@ The palette has a **search box** (`#paletteSearch`, bound in `main.js`) that fil
 
 The inspector's ~40 flat fields are chunked by `.propDivider` headings — *Texto*, *Aspecto*, *Examen y lógica*, *Ajustes del bloque*. Inserted markup only: no field moved, no id changed, so `render.js`'s show/hide toggles are untouched.
 
-Inspector sections are **native `<details class="propGroup">`** — no JS, the open/closed state lives in the DOM. The three text-styling fields (B/I/U, interlineado, espaciado) were moved up into *Texto* where they belong; everything else kept its position and every id survived, so `render.js`'s show/hide logic needed no change.
+Inspector sections are **native `<details class="propGroup">`**, and which ones you collapse is remembered per browser in `localStorage` (`builder_grupos_cerrados`, same convention as `builder_theme`). The stored key is each section's `data-grupo`, not its visible title, so renaming a heading cannot lose the preference; the list stores *closed* sections, so a newly added section starts open. The three text-styling fields (B/I/U, interlineado, espaciado) were moved up into *Texto* where they belong; everything else kept its position and every id survived, so `render.js`'s show/hide logic needed no change.
 
 Block **example texts** are sample content, not control names: a freshly dropped block used to publish "Checkbox múltiple" or "Combo box" as its question if nobody edited it. The defaults live in `config.js` **and again as fallbacks in `render.js`** — both publish text when the author doesn't type, so `test_block_example_texts_guide_instead_of_confusing` scans both files. Widening that guard to whole files (not just `html:` strings) is what caught the last stray "del callout" fallback.
 

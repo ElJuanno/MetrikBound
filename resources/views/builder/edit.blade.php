@@ -145,7 +145,7 @@
         <textarea class="textarea" id="propText" placeholder="Escribe aquí..." spellcheck="false"></textarea>
       </div>
 
-      <details class="propGroup" open>
+      <details class="propGroup" data-grupo="texto" open>
         <summary>Texto</summary>
 
       <div class="row2">
@@ -228,7 +228,7 @@
 
       </details>
 
-      <details class="propGroup" open>
+      <details class="propGroup" data-grupo="aspecto" open>
         <summary>Aspecto</summary>
 
       <div class="field">
@@ -280,7 +280,7 @@
       {{-- Examen: solo tiene sentido en bloques de pregunta. --}}
       </details>
 
-      <details class="propGroup" open>
+      <details class="propGroup" data-grupo="examen" open>
         <summary>Examen y lógica</summary>
 
       <div class="field quizField" id="quizWrap" style="display:none;">
@@ -336,7 +336,7 @@
 
       </details>
 
-      <details class="propGroup" open>
+      <details class="propGroup" data-grupo="bloque" open>
         <summary>Ajustes del bloque</summary>
 
       <div class="field" id="propOptionsWrap" style="display:none;">
