@@ -46,6 +46,7 @@ class VistaSnapshotTest extends TestCase
             'resultados-vacio' => route('results.show', $encuestas['borrador']),
             'perfil' => route('profile.edit'),
             'builder' => route('builder.edit', $encuestas['conRespuestas']),
+            'builder-examen' => route('builder.edit', $encuestas['examen']),
             'builder-plantilla' => route('builder.edit', $encuestas['plantilla']),
             'encuesta-plantilla' => route('surveys.public.show', $encuestas['plantilla']->share_token),
         ];
@@ -252,8 +253,24 @@ class VistaSnapshotTest extends TestCase
             $desdePlantilla ??= $encuesta;
         }
 
+        // Un examen: preguntas con puntos y clave de correccion
+        $examen = Survey::create($base + [
+            'title' => 'Examen de geografia',
+            'description' => 'Dos preguntas puntuadas.',
+            'status' => 'published',
+        ]);
+        $examen->update(['builder_state' => ['v' => 2, 'page' => null, 'blocks' => [
+            ['id' => 'e1', 'kind' => 'q_radio', 'x' => 70, 'y' => 120, 'w' => 654, 'h' => 300,
+                'props' => ['html' => '¿Capital de Francia?', 'options' => ['Madrid', 'París', 'Roma'],
+                    'points' => 4, 'correct' => 'París', 'feedback' => 'Desde 987.', 'page' => 0]],
+            ['id' => 'e2', 'kind' => 'q_check', 'x' => 70, 'y' => 460, 'w' => 654, 'h' => 260,
+                'props' => ['html' => '¿Cuales son paises?', 'options' => ['París', 'España', 'Portugal'],
+                    'points' => 6, 'correct' => ['España', 'Portugal'], 'page' => 0]],
+        ]]]);
+
         return [
             'conRespuestas' => $conRespuestas,
+            'examen' => $examen,
             'plantilla' => $desdePlantilla,
             'borrador' => Survey::create($base + ['title' => 'Clima laboral 2026', 'status' => 'draft', 'description' => 'Todavia sin publicar.']),
             'cerrada' => Survey::create($base + ['title' => 'Evento de lanzamiento', 'status' => 'published', 'ends_at' => now()->subDays(2)]),

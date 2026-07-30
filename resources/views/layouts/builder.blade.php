@@ -51,6 +51,14 @@
           <div class="zoomVal" id="builderZoomVal">100%</div>
         </div>
 
+        {{-- Se enciende solo cuando alguna pregunta lleva puntos. Sin esto,
+             ponias la clave de correccion y nada te confirmaba que la
+             encuesta hubiera pasado a ser un examen. --}}
+        <div class="examenChip" id="examenChip" hidden>
+          <span class="examenPunto"></span>
+          <span id="examenTexto">Examen</span>
+        </div>
+
         <div class="cloudStatus">
           <span class="cloudDot" id="cloudDot"></span>
           <span class="cloudText" id="cloudText">Guardado</span>

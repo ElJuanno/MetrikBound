@@ -247,7 +247,15 @@ Validation rejects `ends_at` before `starts_at`; that combination would leave a 
 
 ### Quiz mode grades on the server only
 
-A survey becomes an exam through `settings_json.quiz.enabled`. Each question carries `points`, `correct` and `feedback` in its props, and `App\Support\QuizGrader` scores the submission. **The answer key never reaches the browser** — sending it so the client could grade would publish it in the HTML. `settings_json.quiz.showAnswers` controls whether the corrected detail comes back after submitting; with it off, the respondent sees only the score.
+A survey becomes an exam when **any question carries `points > 0` and a `correct` answer** — `QuizGrader::isQuiz()` derives it from `builder_state`. It used to read `settings_json.quiz.enabled`, which **nothing ever wrote**: the inspector saved points and answer keys perfectly, `QuizGrader` was unit-tested, and no submission was ever graded. `tests/Feature/FlujoExamenTest.php` walks the whole path through the real routes — create, autosave, publish, submit — because that is the only way that kind of gap shows up. An explicit `settings_json.quiz.enabled` still wins if present, so it can be forced off.
+
+`cuentaParaLaNota()` is the single predicate for "this question is graded", shared by `grade()`, `hasScoredQuestions()` and `totalPoints()`. If they disagreed, the survey would be marked out of a different total than the one shown while building it.
+
+The builder shows a live `Examen · N preguntas · X pts` chip whenever a question is scored. Without it you typed an answer key and nothing confirmed the survey had become an exam.
+
+`q_check` answer keys are a **multi-select**. The control was single-choice while `esCorrecta()` compares the whole set, so a select-all-that-apply question with points could not be answered correctly at all.
+
+The old sentence: a survey becomes an exam through `settings_json.quiz.enabled`. Each question carries `points`, `correct` and `feedback` in its props, and `App\Support\QuizGrader` scores the submission. **The answer key never reaches the browser** — sending it so the client could grade would publish it in the HTML. `settings_json.quiz.showAnswers` controls whether the corrected detail comes back after submitting; with it off, the respondent sees only the score.
 
 The score is stored on `responses.score`/`max_score` rather than recomputed on demand: the key lives in `builder_state` and can change later, and recomputing would then show a different mark than the one the person saw when they submitted.
 

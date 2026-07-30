@@ -103,10 +103,16 @@ class ResultsController extends Controller
             ->paginate(self::RESPONSES_PER_PAGE)
             ->withQueryString();
 
+        $builderState = is_array($survey->builder_state)
+            ? $survey->builder_state
+            : json_decode($survey->builder_state ?? '{}', true);
+
+        $blocks = $builderState['blocks'] ?? [];
+
         // Examen: promedio y aprobados, en SQL para no traer las notas
         $quiz = null;
 
-        if (QuizGrader::isQuiz($survey->settings_json)) {
+        if (QuizGrader::isQuiz($survey->settings_json, $blocks)) {
             $fila = Response::where('survey_id', $survey->id)
                 ->whereNotNull('score')
                 ->selectRaw('AVG(score) as promedio, MAX(max_score) as maximo, COUNT(*) as total')
@@ -124,12 +130,6 @@ class ResultsController extends Controller
                 'aprobados' => (int) ($fila->aprobados ?? 0),
             ];
         }
-
-        $builderState = is_array($survey->builder_state)
-            ? $survey->builder_state
-            : json_decode($survey->builder_state ?? '{}', true);
-
-        $blocks = $builderState['blocks'] ?? [];
 
         // Indices de los bloques que son preguntas, en orden, y su id estable
         $questionBlockIndexes = [];

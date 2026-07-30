@@ -16,9 +16,72 @@ namespace App\Support;
  */
 class QuizGrader
 {
-    public static function isQuiz(?array $settings): bool
+    /**
+     * La encuesta se corrige.
+     *
+     * Se deduce de las preguntas y no de un interruptor aparte: si alguna
+     * lleva puntos y respuesta correcta, es un examen. Antes dependia de
+     * settings_json.quiz.enabled, que no lo escribia nadie, asi que se podian
+     * poner puntos y respuestas correctas en el editor, guardarse
+     * perfectamente, y no corregirse nunca.
+     *
+     * El ajuste explicito sigue mandando si esta puesto, para poder apagarlo
+     * aunque haya preguntas puntuadas.
+     */
+    public static function isQuiz(?array $settings, array $blocks = []): bool
     {
-        return (bool) ($settings['quiz']['enabled'] ?? false);
+        if (isset($settings['quiz']['enabled'])) {
+            return (bool) $settings['quiz']['enabled'];
+        }
+
+        return self::hasScoredQuestions($blocks);
+    }
+
+    /** Alguna pregunta cuenta para la nota. */
+    public static function hasScoredQuestions(array $blocks): bool
+    {
+        foreach ($blocks as $block) {
+            if (self::cuentaParaLaNota($block)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Suma de puntos de todo el examen, para mostrarla mientras se arma. */
+    public static function totalPoints(array $blocks): float
+    {
+        $total = 0.0;
+
+        foreach ($blocks as $block) {
+            if (self::cuentaParaLaNota($block)) {
+                $total += (float) $block['props']['points'];
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * Una pregunta entra en la nota.
+     *
+     * Vive aparte para que grade() y hasScoredQuestions() no puedan discrepar:
+     * si una dijera que cuenta y la otra que no, la encuesta se corregiria
+     * sobre un maximo distinto del que se ve al armarla.
+     */
+    private static function cuentaParaLaNota(array $block): bool
+    {
+        if (! str_starts_with($block['kind'] ?? '', 'q_')) {
+            return false;
+        }
+
+        $props = $block['props'] ?? [];
+
+        return (float) ($props['points'] ?? 0) > 0
+            && isset($props['correct'])
+            && $props['correct'] !== ''
+            && $props['correct'] !== [];
     }
 
     public static function showsScore(?array $settings): bool
@@ -51,13 +114,12 @@ class QuizGrader
                 continue;
             }
 
-            $props = $block['props'] ?? [];
-            $puntos = (float) ($props['points'] ?? 0);
-
-            // Sin puntaje o sin clave de correccion, la pregunta no entra al examen
-            if ($puntos <= 0 || ! isset($props['correct']) || $props['correct'] === '' || $props['correct'] === []) {
+            if (! self::cuentaParaLaNota($block)) {
                 continue;
             }
+
+            $props = $block['props'];
+            $puntos = (float) $props['points'];
 
             $max += $puntos;
 

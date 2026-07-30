@@ -173,7 +173,32 @@
       text-align:right;
     }
 
-    .cloudStatus{
+    .examenChip{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    height:34px;
+    padding:0 12px;
+    border-radius:10px;
+    border:1px solid color-mix(in oklab, var(--brand) 30%, transparent);
+    background: color-mix(in oklab, var(--brand) 8%, transparent);
+    font-size:12px;
+    font-weight:600;
+    color:var(--brand);
+    white-space:nowrap;
+  }
+
+  .examenChip[hidden]{ display:none; }
+
+  .examenPunto{
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:var(--brand);
+    flex-shrink:0;
+  }
+
+  .cloudStatus{
       display:flex;
       align-items:center;
       gap:10px;

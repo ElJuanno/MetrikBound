@@ -102,7 +102,7 @@ class PublicSurveyController extends Controller
 
         // Se corrige en el servidor: mandar la clave al navegador seria
         // regalar las respuestas en el HTML.
-        $nota = QuizGrader::isQuiz($survey->settings_json)
+        $nota = QuizGrader::isQuiz($survey->settings_json, $blocks)
             ? QuizGrader::grade($blocks, $answersInput)
             : null;
 

@@ -1019,6 +1019,42 @@ export function renderBlockElement(block) {
   return el;
 }
 
+/**
+ * Refresca el aviso de "esto es un examen" de la barra superior.
+ *
+ * El total sale de las mismas condiciones que usa el corrector del servidor
+ * (puntos > 0 y respuesta correcta puesta), asi que lo que se lee aqui es lo
+ * que se va a calificar alli.
+ */
+function actualizarChipExamen() {
+  const chip = document.getElementById('examenChip');
+  const texto = document.getElementById('examenTexto');
+  if (!chip || !texto) return;
+
+  let preguntas = 0;
+  let puntos = 0;
+
+  getBlocks().forEach((b) => {
+    if (!String(b.kind || '').startsWith('q_')) return;
+
+    const p = Number(b.props?.points || 0);
+    const clave = b.props?.correct;
+    const tieneClave = Array.isArray(clave) ? clave.length > 0 : clave !== undefined && clave !== '';
+
+    if (p > 0 && tieneClave) {
+      preguntas++;
+      puntos += p;
+    }
+  });
+
+  chip.hidden = preguntas === 0;
+
+  if (preguntas > 0) {
+    const redondeado = Number.isInteger(puntos) ? puntos : Math.round(puntos * 100) / 100;
+    texto.textContent = `Examen · ${preguntas} ${preguntas === 1 ? 'pregunta' : 'preguntas'} · ${redondeado} pts`;
+  }
+}
+
 export function renderCanvas() {
   if (!dom.paper) return;
 
@@ -1062,6 +1098,8 @@ export function renderCanvas() {
       el.classList.toggle('selected', block.id === selectedId);
     }
   });
+
+  actualizarChipExamen();
 }
 
 /**
@@ -1600,11 +1638,27 @@ function syncQuizControls(block) {
 
   if (opciones.length && select && input) {
     // Con opciones declaradas se elige: escribirla a mano es la forma mas
-    // facil de que la clave nunca coincida
+    // facil de que la clave nunca coincida.
+    //
+    // En las de casillas se eligen varias. Con un select de una sola, la
+    // clave quedaba con un unico valor mientras el corrector exige que
+    // coincida el conjunto entero: una pregunta de seleccion multiple con
+    // puntos era imposible de acertar.
+    const varias = block.kind === 'q_check';
+
+    select.multiple = varias;
+    select.size = varias ? Math.min(opciones.length, 5) : 0;
+
+    const marcadas = Array.isArray(correcta) ? correcta.map(String) : [String(correcta ?? '')];
+
     select.innerHTML = opciones
-      .map((o) => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`)
+      .map((o) => `<option value="${escapeHtml(o)}"${marcadas.includes(String(o)) ? ' selected' : ''}>${escapeHtml(o)}</option>`)
       .join('');
-    select.value = Array.isArray(correcta) ? correcta[0] ?? '' : correcta ?? '';
+
+    if (!varias) {
+      select.value = marcadas[0] ?? '';
+    }
+
     select.style.display = '';
     input.style.display = 'none';
   } else if (select && input) {
@@ -1625,15 +1679,25 @@ function bindQuizControls() {
 
       const select = document.getElementById('quizCorrectSelect');
       const usaSelect = select && select.style.display !== 'none';
-      const crudo = usaSelect ? select.value : document.getElementById('quizCorrect')?.value || '';
+      const varias = block.kind === 'q_check';
+
+      let correcta;
+
+      if (usaSelect && varias) {
+        // Todas las marcadas, no solo la primera
+        correcta = [...select.selectedOptions].map((o) => o.value);
+      } else if (usaSelect) {
+        correcta = select.value;
+      } else {
+        const crudo = document.getElementById('quizCorrect')?.value || '';
+        // Sin opciones declaradas se escriben separadas por coma
+        correcta = varias ? crudo.split(',').map((v) => v.trim()).filter(Boolean) : crudo;
+      }
 
       updateBlock(block.id, {
         props: {
           points: Number(document.getElementById('quizPoints')?.value || 0),
-          // Las casillas piden varias correctas: se separan por coma
-          correct: block.kind === 'q_check'
-            ? crudo.split(',').map((v) => v.trim()).filter(Boolean)
-            : crudo,
+          correct: correcta,
           feedback: document.getElementById('quizFeedback')?.value || '',
         },
       });
