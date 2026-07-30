@@ -396,7 +396,7 @@ function buildBlockInnerHtml(block) {
           <span style="font-size:18px;line-height:1;">${icon}</span>
           <span style="font-size:13px;font-weight:800;color:${borderColor};">${escapeHtml(title)}</span>
         </div>
-        <div class="editable" contenteditable="true" style="padding:12px 14px;font-size:${fontSize}px;color:${textColor};line-height:1.65;">${escapeHtml(getBlockText(block, 'Escribe aquí el contenido del callout.'))}</div>
+        <div class="editable" contenteditable="true" style="padding:12px 14px;font-size:${fontSize}px;color:${textColor};line-height:1.65;">${escapeHtml(getBlockText(block, 'Escribe aquí el contenido del recuadro.'))}</div>
       </div>
     `;
   }
@@ -427,7 +427,7 @@ function buildBlockInnerHtml(block) {
       
       return `
         <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
-        <div class="qLabel editable" contenteditable="true" style="color:${textColor};font-weight:600;">${escapeHtml(getBlockText(block, 'Pregunta de opción múltiple'))}</div>
+        <div class="qLabel editable" contenteditable="true" style="color:${textColor};font-weight:600;">${escapeHtml(getBlockText(block, '¿Cuál opción describe mejor tu caso?'))}</div>
         <div class="reqTag" data-req>Requerida</div>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
           ${opts.map((o) => `
@@ -442,7 +442,7 @@ function buildBlockInnerHtml(block) {
     
     return `
       <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
-      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Pregunta de opción múltiple'))}</div>
+      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, '¿Cuál opción describe mejor tu caso?'))}</div>
       <div class="reqTag" data-req>Requerida</div>
       <div class="optlist"></div>
     `;
@@ -459,7 +459,7 @@ function buildBlockInnerHtml(block) {
       
       return `
         <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
-        <div class="qLabel editable" contenteditable="true" style="color:${textColor};font-weight:600;">${escapeHtml(getBlockText(block, 'Checkbox múltiple'))}</div>
+        <div class="qLabel editable" contenteditable="true" style="color:${textColor};font-weight:600;">${escapeHtml(getBlockText(block, 'Selecciona todas las que apliquen'))}</div>
         <div class="reqTag" data-req>Requerida</div>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
           ${opts.map((o) => `
@@ -474,7 +474,7 @@ function buildBlockInnerHtml(block) {
     
     return `
       <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
-      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Checkbox múltiple'))}</div>
+      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Selecciona todas las que apliquen'))}</div>
       <div class="reqTag" data-req>Requerida</div>
       <div class="optlist"></div>
     `;
@@ -483,7 +483,7 @@ function buildBlockInnerHtml(block) {
   if (block.kind === 'q_select') {
     return `
       <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
-      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Combo box'))}</div>
+      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Elige una opción de la lista'))}</div>
       <div class="reqTag" data-req>Requerida</div>
       <select class="fakeSelect"></select>
     `;
@@ -590,14 +590,14 @@ function buildBlockInnerHtml(block) {
       }
       return `
         <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
-        <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Del 1 al 10'))}</div>
+        <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Del 1 al 10, ¿cómo lo evaluarías?'))}</div>
         <div class="reqTag" data-req>Requerida</div>
         <div class="scale">${buttons.join('')}</div>
       `;
     } else {
       return `
         <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
-        <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Del 1 al 10'))}</div>
+        <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Del 1 al 10, ¿cómo lo evaluarías?'))}</div>
         <div class="reqTag" data-req>Requerida</div>
         <div style="margin-top:10px;">
           <input type="range" min="${min}" max="${max}" value="${min}" style="width:100%;accent-color:var(--brandA);">
@@ -749,7 +749,7 @@ function buildBlockInnerHtml(block) {
     }[block.kind];
 
     const label = {
-      q_textarea: 'Contanos con tus palabras',
+      q_textarea: 'Cuéntanos con tus palabras',
       q_email: 'Correo electrónico',
       q_phone: 'Teléfono',
     }[block.kind];
@@ -770,7 +770,7 @@ function buildBlockInnerHtml(block) {
   if (block.kind === 'q_file') {
     return `
       ${handle}
-      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Adjuntá un archivo'))}</div>
+      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Adjunta un archivo'))}</div>
       <div class="reqTag" data-req>Requerida</div>
       <div style="margin-top:8px;border:1.5px dashed var(--line-strong);border-radius:8px;
                   padding:18px;text-align:center;background:var(--soft);">
@@ -822,7 +822,7 @@ function buildBlockInnerHtml(block) {
 
     return `
       ${handle}
-      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Valorá cada aspecto'))}</div>
+      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Valora cada aspecto'))}</div>
       <div class="reqTag" data-req>Requerida</div>
       <table style="width:100%;border-collapse:collapse;margin-top:8px;">
         <thead><tr><th></th>${head}</tr></thead>
@@ -838,7 +838,7 @@ function buildBlockInnerHtml(block) {
 
     return `
       ${handle}
-      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Ordená según tu prioridad'))}</div>
+      <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Ordena según tu prioridad'))}</div>
       <div class="reqTag" data-req>Requerida</div>
       <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
         ${opts.map((o, i) => `

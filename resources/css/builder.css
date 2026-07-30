@@ -198,9 +198,16 @@
     flex-shrink:0;
   }
 
-  /* Divisor de seccion del inspector: 40 campos planos no se leian */
-  .propDivider{
-    margin:22px -4px 10px;
+  /* Secciones plegables del inspector: 40 campos planos no se leian.
+     <details> nativo: sin JS y el estado abierto/cerrado lo lleva el DOM. */
+  .propGroup{
+    margin:14px -4px 0;
+  }
+
+  .propGroup summary{
+    display:flex;
+    align-items:center;
+    gap:8px;
     padding:8px 10px 8px 12px;
     border-radius:8px;
     background: color-mix(in oklab, var(--soft) 70%, transparent);
@@ -209,9 +216,37 @@
     letter-spacing:.07em;
     text-transform:uppercase;
     color:var(--muted);
+    cursor:pointer;
+    user-select:none;
+    list-style:none;
   }
 
-  .propDivider:first-of-type{ margin-top:14px; }
+  .propGroup summary::-webkit-details-marker{ display:none; }
+
+  /* La flecha dice que esto se pliega; girada, que esta abierto */
+  .propGroup summary::before{
+    content:'';
+    width:7px;
+    height:7px;
+    border-right:1.5px solid currentColor;
+    border-bottom:1.5px solid currentColor;
+    transform:rotate(-45deg);
+    transition:transform .14s ease;
+    flex-shrink:0;
+  }
+
+  .propGroup[open] > summary::before{
+    transform:rotate(45deg);
+  }
+
+  .propGroup summary:hover{
+    color:var(--ink);
+  }
+
+  .propGroup > .field:first-of-type,
+  .propGroup > .row2:first-of-type{
+    margin-top:10px;
+  }
 
   .paletteSearch{
     padding:0 0 12px;

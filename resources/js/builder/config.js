@@ -319,7 +319,7 @@ export const BLOCK_DEFAULTS = {
     w: 200,
     h: null,
     props: {
-      html: 'Etiqueta',
+      html: 'NUEVO',
       align: 'center',
       required: false,
       options: null,
@@ -340,7 +340,7 @@ export const BLOCK_DEFAULTS = {
     w: 200,
     h: null,
     props: {
-      html: 'Etiqueta',
+      html: 'IMPORTANTE',
       align: 'center',
       required: false,
       options: null,
@@ -361,7 +361,7 @@ export const BLOCK_DEFAULTS = {
     w: 420,
     h: null,
     props: {
-      html: 'Escribe aquí el contenido del callout.',
+      html: 'Escribe aquí el contenido del recuadro.',
       align: 'left',
       required: false,
       options: null,
@@ -426,7 +426,7 @@ export const BLOCK_DEFAULTS = {
     w: 360,
     h: null,
     props: {
-      html: 'Pregunta',
+      html: 'Escribe aquí tu pregunta',
       align: 'left',
       required: false,
       options: null,
@@ -446,7 +446,7 @@ export const BLOCK_DEFAULTS = {
     w: 360,
     h: null,
     props: {
-      html: 'Pregunta de opción múltiple',
+      html: '¿Cuál opción describe mejor tu caso?',
       align: 'left',
       required: false,
       options: ['Opción 1', 'Opción 2', 'Opción 3'],
@@ -466,7 +466,7 @@ export const BLOCK_DEFAULTS = {
     w: 360,
     h: null,
     props: {
-      html: 'Checkbox múltiple',
+      html: 'Selecciona todas las que apliquen',
       align: 'left',
       required: false,
       options: ['Opción 1', 'Opción 2', 'Opción 3'],
@@ -486,7 +486,7 @@ export const BLOCK_DEFAULTS = {
     w: 360,
     h: null,
     props: {
-      html: 'Combo box',
+      html: 'Elige una opción de la lista',
       align: 'left',
       required: false,
       options: ['Opción 1', 'Opción 2', 'Opción 3'],
@@ -505,7 +505,7 @@ export const BLOCK_DEFAULTS = {
     w: 360,
     h: null,
     props: {
-      html: 'Escala 1–5',
+      html: 'Del 1 al 5, ¿cómo lo calificarías?',
       align: 'left',
       required: false,
       options: null,
@@ -524,7 +524,7 @@ export const BLOCK_DEFAULTS = {
     w: 360,
     h: null,
     props: {
-      html: 'Fecha',
+      html: '¿Qué fecha prefieres?',
       align: 'left',
       required: false,
       options: null,
@@ -583,7 +583,7 @@ export const BLOCK_DEFAULTS = {
     w: 360,
     h: null,
     props: {
-      html: 'Del 1 al 10',
+      html: 'Del 1 al 10, ¿cómo lo evaluarías?',
       align: 'left',
       required: false,
       options: null,
@@ -605,7 +605,7 @@ export const BLOCK_DEFAULTS = {
     w: 420,
     h: null,
     props: {
-      html: 'Contanos con tus palabras',
+      html: 'Cuéntanos con tus palabras',
       align: 'left',
       required: false,
       options: null,
@@ -690,7 +690,7 @@ export const BLOCK_DEFAULTS = {
     w: 420,
     h: null,
     props: {
-      html: 'Adjuntá un archivo',
+      html: 'Adjunta un archivo',
       align: 'left',
       required: false,
       options: null,
@@ -710,7 +710,7 @@ export const BLOCK_DEFAULTS = {
     w: 620,
     h: null,
     props: {
-      html: 'Valorá cada aspecto',
+      html: 'Valora cada aspecto',
       align: 'left',
       required: false,
       // options = columnas; rows = filas
@@ -731,7 +731,7 @@ export const BLOCK_DEFAULTS = {
     w: 460,
     h: null,
     props: {
-      html: 'Ordená según tu prioridad',
+      html: 'Ordena según tu prioridad',
       align: 'left',
       required: false,
       options: ['Precio', 'Calidad', 'Rapidez', 'Atención'],
@@ -989,7 +989,7 @@ export const BLOCK_DEFAULTS = {
     w: 400,
     h: null,
     props: {
-      html: 'Nombre de la Empresa:',
+      html: 'Nombre de la empresa:',
       align: 'left',
       required: false,
       options: null,

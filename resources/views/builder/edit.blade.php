@@ -145,7 +145,8 @@
         <textarea class="textarea" id="propText" placeholder="Escribe aquí..." spellcheck="false"></textarea>
       </div>
 
-      <div class="propDivider">Texto</div>
+      <details class="propGroup" open>
+        <summary>Texto</summary>
 
       <div class="row2">
         <div class="field">
@@ -197,17 +198,7 @@
         </div>
       </div>
 
-      <div class="propDivider">Aspecto</div>
-
-      <div class="field">
-        <label>Transparencia</label>
-        <div class="rangeRow">
-          <input id="propAlpha" type="range" min="0" max="100" value="100">
-          <span class="mini" id="propAlphaVal">100%</span>
-        </div>
-      </div>
-
-      {{-- Estilo del bloque. Los controles se enlazan solos desde la tabla
+{{-- Estilo del bloque. Los controles se enlazan solos desde la tabla
            STYLE_CONTROLS de render.js: agregar uno es agregar una fila alli. --}}
       <div class="field">
         <label>Estilo de texto</label>
@@ -218,7 +209,37 @@
         </div>
       </div>
 
+<div class="field">
+        <label>Interlineado</label>
+        <div class="rangeRow">
+          <input id="propLineHeight" type="range" min="1" max="3" step="0.05" value="1.5" data-default="1.5">
+          <span class="mini" id="propLineHeightVal">1.5</span>
+        </div>
+      </div>
+
+<div class="field">
+        <label>Espaciado de letras</label>
+        <div class="rangeRow">
+          <input id="propLetterSpacing" type="range" min="-2" max="12" step="0.5" value="0" data-default="0">
+          <span class="mini" id="propLetterSpacingVal">0px</span>
+        </div>
+      </div>
+
+
+      </details>
+
+      <details class="propGroup" open>
+        <summary>Aspecto</summary>
+
       <div class="field">
+        <label>Transparencia</label>
+        <div class="rangeRow">
+          <input id="propAlpha" type="range" min="0" max="100" value="100">
+          <span class="mini" id="propAlphaVal">100%</span>
+        </div>
+      </div>
+
+            <div class="field">
         <label>Redondeo</label>
         <div class="rangeRow">
           <input id="propRadius" type="range" min="0" max="48" value="0" data-default="0">
@@ -244,23 +265,7 @@
         </select>
       </div>
 
-      <div class="field">
-        <label>Interlineado</label>
-        <div class="rangeRow">
-          <input id="propLineHeight" type="range" min="1" max="3" step="0.05" value="1.5" data-default="1.5">
-          <span class="mini" id="propLineHeightVal">1.5</span>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>Espaciado de letras</label>
-        <div class="rangeRow">
-          <input id="propLetterSpacing" type="range" min="-2" max="12" step="0.5" value="0" data-default="0">
-          <span class="mini" id="propLetterSpacingVal">0px</span>
-        </div>
-      </div>
-
-      <div class="field">
+                  <div class="field">
         <label>Degradado de fondo</label>
         <div class="styleToggleRow">
           <label class="styleToggle" style="flex:0 0 auto;"><input id="propGradient" type="checkbox"><span>On</span></label>
@@ -273,7 +278,10 @@
       </div>
 
       {{-- Examen: solo tiene sentido en bloques de pregunta. --}}
-      <div class="propDivider">Examen y lógica</div>
+      </details>
+
+      <details class="propGroup" open>
+        <summary>Examen y lógica</summary>
 
       <div class="field quizField" id="quizWrap" style="display:none;">
         <label>Examen</label>
@@ -326,7 +334,10 @@
         <input type="checkbox" id="propRequired">
       </div>
 
-      <div class="propDivider">Ajustes del bloque</div>
+      </details>
+
+      <details class="propGroup" open>
+        <summary>Ajustes del bloque</summary>
 
       <div class="field" id="propOptionsWrap" style="display:none;">
         <label>Opciones (una por línea)</label>
@@ -487,6 +498,7 @@
         </div>
       </div>
 
+      </details>
     </div>
 
     <div class="propCard" style="margin-top:14px;">

@@ -157,6 +157,35 @@ class OrtografiaTest extends TestCase
         $this->assertSame([], $fallos, 'Etiquetas de paleta con anglicismo o sin tilde: '.implode(', ', $fallos));
     }
 
+    /**
+     * Los textos de ejemplo de los bloques orientan, no confunden.
+     *
+     * Un bloque recien soltado publicaba "Checkbox múltiple" o "Combo box"
+     * como enunciado si nadie lo editaba, y habia voseo en un producto que
+     * tutea. El ejemplo es lo primero que la persona lee: tiene que parecer
+     * una pregunta, no el nombre del control.
+     */
+    public function test_block_example_texts_guide_instead_of_confusing(): void
+    {
+        // config.js trae los defaults y render.js los fallbacks: los dos
+        // publican texto si nadie lo edita, asi que se vigilan los dos.
+        $ejemplos = file_get_contents(__DIR__.'/../../resources/js/builder/config.js')
+            .file_get_contents(__DIR__.'/../../resources/js/builder/render.js');
+
+        $prohibidas = ['Checkbox', 'Combo box', 'del callout', 'Contanos',
+            'Adjuntá', 'Valorá', 'Ordená', 'Escribí', 'opción múltiple'];
+
+        $fallos = [];
+
+        foreach ($prohibidas as $mala) {
+            if (str_contains($ejemplos, $mala)) {
+                $fallos[] = $mala;
+            }
+        }
+
+        $this->assertSame([], $fallos, 'Textos de ejemplo con jerga o voseo: '.implode(', ', $fallos));
+    }
+
     /** Toda pregunta del catalogo que cierra con ? tiene que abrir con ¿. */
     public function test_every_question_mark_opens_and_closes(): void
     {
