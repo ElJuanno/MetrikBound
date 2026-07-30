@@ -131,6 +131,9 @@ class QuizGrader
 
             $detalle[$index] = [
                 'block_id' => $block['id'] ?? null,
+                // Sin el enunciado, la correccion es una lista de ✓ y ✕ sin
+                // decir de que pregunta habla cada linea.
+                'pregunta' => strip_tags((string) ($props['html'] ?? $props['label'] ?? '')),
                 'correcta' => $acierta,
                 'puntos' => $puntos,
                 'obtenidos' => $acierta ? $puntos : 0.0,

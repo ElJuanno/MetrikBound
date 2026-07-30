@@ -255,7 +255,11 @@ The builder shows a live `Examen · N preguntas · X pts` chip whenever a questi
 
 `q_check` answer keys are a **multi-select**. The control was single-choice while `esCorrecta()` compares the whole set, so a select-all-that-apply question with points could not be answered correctly at all.
 
-The old sentence: a survey becomes an exam through `settings_json.quiz.enabled`. Each question carries `points`, `correct` and `feedback` in its props, and `App\Support\QuizGrader` scores the submission. **The answer key never reaches the browser** — sending it so the client could grade would publish it in the HTML. `settings_json.quiz.showAnswers` controls whether the corrected detail comes back after submitting; with it off, the respondent sees only the score.
+The old sentence: a survey becomes an exam through `settings_json.quiz.enabled`. Each question carries `points`, `correct` and `feedback` in its props, and `App\Support\QuizGrader` scores the submission. **The answer key never reaches the browser** — sending it so the client could grade would publish it in the HTML. `settings_json.quiz` holds two separate decisions — `showScore` and `showAnswers` — written by `SurveyQuizSettingsController` from a panel on the results page, next to the response window. Neither was reachable before: `QuizGrader` read them and nothing wrote them, so the corrected detail never appeared and the per-question `feedback` the author writes was never seen by anyone.
+
+They are separate on purpose. The score is usually meant to be shown; the answer key almost never is, because **whoever submits once walks away with it** and can pass it on. The panel says so, since that is a decision to take before handing out the link rather than after.
+
+Each row of the corrected detail carries its question text. Without it the respondent got a list of ✓ and ✕ with no way to tell which question each one referred to.
 
 `answers.awarded_points` holds what each single answer earned. The automatic pass writes it on submit, so **grading by hand is just editing that number** and the person's score is always its sum — there is never a second source of truth to reconcile. `GradingController` recomputes `responses.score` from the column and checks both that the caller owns the survey *and* that the answer belongs to it, the same pair of checks as the file download.
 

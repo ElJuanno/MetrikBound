@@ -9,6 +9,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicSurveyController;
 use App\Http\Controllers\ResultsController;
 use App\Http\Controllers\SurveyController;
+use App\Http\Controllers\SurveyQuizSettingsController;
 use App\Http\Controllers\SurveyScheduleController;
 use Illuminate\Support\Facades\Route;
 
@@ -54,6 +55,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/surveys/from-template', [SurveyController::class, 'createFromTemplate'])->name('surveys.createFromTemplate');
     Route::post('/surveys/{survey}/publish', [SurveyController::class, 'publish'])->name('surveys.publish');
     Route::put('/surveys/{survey}/ventana', [SurveyScheduleController::class, 'update'])->name('surveys.schedule');
+    Route::put('/surveys/{survey}/examen', [SurveyQuizSettingsController::class, 'update'])->name('surveys.quizSettings');
     Route::post('/surveys/{survey}/duplicate', [SurveyController::class, 'duplicate'])->name('surveys.duplicate');
     Route::delete('/surveys/{survey}', [SurveyController::class, 'destroy'])->name('surveys.destroy');
 

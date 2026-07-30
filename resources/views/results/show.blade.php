@@ -92,6 +92,50 @@
         @endforeach
     </section>
 
+    @if($esDueno && $quiz)
+        <section class="card">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-950">Al terminar el examen</h2>
+                    <p class="mt-1 text-sm text-slate-500">
+                        Qué ve quien responde justo después de entregar.
+                    </p>
+                </div>
+
+                <form method="POST" action="{{ route('surveys.quizSettings', $survey) }}" class="flex flex-wrap items-center gap-5">
+                    @csrf @method('PUT')
+                    @php
+                        $q = $survey->settings_json['quiz'] ?? [];
+                        $verNota = $q['showScore'] ?? true;
+                        $verClave = $q['showAnswers'] ?? false;
+                    @endphp
+
+                    <label class="flex items-center gap-2 text-sm text-slate-700">
+                        <input type="hidden" name="show_score" value="0">
+                        <input type="checkbox" name="show_score" value="1" @checked($verNota)>
+                        Su nota
+                    </label>
+
+                    <label class="flex items-center gap-2 text-sm text-slate-700">
+                        <input type="hidden" name="show_answers" value="0">
+                        <input type="checkbox" name="show_answers" value="1" @checked($verClave)>
+                        Qué falló y por qué
+                    </label>
+
+                    <button type="submit" class="btn-secondary">Guardar</button>
+                </form>
+            </div>
+
+            {{-- Quien entrega una vez se lleva la clave: conviene decirlo
+                 antes de que reparta el enlace, no despues. --}}
+            <p class="mt-3 text-xs text-slate-500">
+                Mostrar qué falló incluye la respuesta correcta y tu comentario de cada pregunta.
+                Quien entregue una vez se lleva la clave, así que en un examen con nota déjalo apagado
+                hasta que todos hayan contestado.
+            </p>
+        </section>
+    @endif
+
     @if($esDueno)
         <section class="card">
             <div class="flex flex-wrap items-start justify-between gap-4">

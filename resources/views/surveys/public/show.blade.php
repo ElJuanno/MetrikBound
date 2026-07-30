@@ -442,7 +442,8 @@
 
         .quiz-detail li.ok .quiz-mark { background: #1a7f4b; }
         .quiz-detail li.bad .quiz-mark { background: #b42318; }
-        .quiz-feedback { display: block; margin-top: 2px; color: #767e88; font-style: normal; font-size: 12.5px; }
+        .quiz-feedback { display: block; margin-top: 2px; color: #656d77; font-style: normal; font-size: 12.5px; }
+        .quiz-q { display: block; color: #14171a; font-weight: 600; margin-bottom: 1px; }
 
         @media (max-width: 860px) {
             .quiz-card { flex-direction: column; text-align: center; gap: 16px; }
@@ -617,6 +618,9 @@
                             <li class="{{ $d['correcta'] ? 'ok' : 'bad' }}">
                                 <span class="quiz-mark">{{ $d['correcta'] ? '✓' : '✕' }}</span>
                                 <span>
+                                    @if(!empty($d['pregunta']))
+                                        <strong class="quiz-q">{{ \Illuminate\Support\Str::limit($d['pregunta'], 70) }}</strong>
+                                    @endif
                                     {{ $d['correcta'] ? 'Correcta' : 'Incorrecta' }}
                                     @if(!$d['correcta'])
                                         — esperado: <strong>{{ is_array($d['esperado']) ? implode(', ', $d['esperado']) : $d['esperado'] }}</strong>
