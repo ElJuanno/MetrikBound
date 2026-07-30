@@ -293,6 +293,24 @@ The respondents table shows **each person's score**, not just the group average.
 
 The score is stored on `responses.score`/`max_score` rather than recomputed on demand: the key lives in `builder_state` and can change later, and recomputing would then show a different mark than the one the person saw when they submitted.
 
+### The author's HTML is sanitised before the respondent sees it
+
+The editor stores `props.html` as typed and the public view renders it unescaped, because formatting has to show. Without a filter any author could put a `<script>` in a text block and run it in the browser of everyone who opened the link — and a survey link is shared with people who don't know its author. `App\Support\SafeHtml::clean()` is a **whitelist**: `b/strong/i/em/u/s/br/span/p` survive, every attribute is dropped (that is where `onclick` and `style: url()` live), `script/style/iframe/object/embed/svg` are removed with their contents, and any other tag is *unwrapped* so its text stays.
+
+`tests/Feature/SeguridadHtmlTest.php` proves both directions: scripts, handlers and iframes never reach the page, formatting does, and `test_every_raw_render_comes_from_the_sanitiser` fails if an eleventh unescaped render appears that does not come from `$html`.
+
+The same pass found the page rendering two ways at once — six kinds showed formatting and eighteen escaped it, so bold typed in the editor came out as literal `<b>` in most blocks. Now sanitising happens once, at the single place `$html` is defined, and every branch renders it the same way.
+
+### Accessibility of the respondent form
+
+The survey title is drawn as a design block, so the page had **no `<h1>`** — a screen reader never announced which survey it was. There is one now, visually hidden (`.visualmente-oculto`) because the title is already drawn on the paper.
+
+Radio and checkbox groups carry `role="radiogroup"`/`role="group"` + `aria-labelledby` pointing at the question label: without it the options are read loose, with no way to tell which question they belong to. The required `*` is `aria-hidden` with a real "(obligatoria)" beside it, because "required" cannot depend on seeing a colour.
+
+### Error pages speak Spanish and offer a way out
+
+`resources/views/errors/` replaces the framework's white "Not Found" page: branded, in Spanish, explaining what happened and always with a link home. A 403 says *who to ask* for access rather than slamming the door.
+
 ### Uploaded files never touch `public/`
 
 `q_file` answers are stored on the **private** disk via `App\Support\AnswerFiles`, with a random filename — the name the respondent sent is kept only as data. The single way to reach a file is `results.file`, which checks both that the caller owns the survey *and* that the answer belongs to that survey. Putting these under `public/` would let an uploaded `.html` or `.svg` run scripts on our own domain.

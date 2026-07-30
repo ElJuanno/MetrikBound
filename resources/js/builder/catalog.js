@@ -23,7 +23,7 @@ export const PALETTE = {
     { kind: 'title', label: 'Título serif', preset: { html: 'Título serif', fontSize: 26, font: 'merriweather' } },
     { kind: 'title', label: 'Subtítulo', preset: { html: 'Subtítulo', fontSize: 20, color: '#5b636d' } },
     { kind: 'text', label: 'Párrafo', preset: { html: 'Un párrafo para describir o explicar algo.', fontSize: 14 } },
-    { kind: 'text', label: 'Nota', preset: { html: 'Nota o aclaración.', fontSize: 12, color: '#767e88' } },
+    { kind: 'text', label: 'Nota', preset: { html: 'Nota o aclaración.', fontSize: 12, color: '#656d77' } },
 
     { group: 'Listas y datos' },
     { kind: 'list', label: 'Lista', preset: {} },

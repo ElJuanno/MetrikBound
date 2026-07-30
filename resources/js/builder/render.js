@@ -296,7 +296,7 @@ function buildBlockInnerHtml(block) {
     }
 
     if (variant === 'text') {
-      const textColor = block.props.color || '#64748b';
+      const textColor = block.props.color || '#5b636d';
       const fontSize = block.props.fontSize || 13;
       return `
         <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
@@ -349,7 +349,7 @@ function buildBlockInnerHtml(block) {
   }
 
   if (block.kind === 'quote') {
-    const quoteColor = block.props.quoteColor || '#6366f1';
+    const quoteColor = block.props.quoteColor || '#4f46e5';
     const textColor = block.props.color || '#334155';
     const fontSize = block.props.fontSize || 16;
     const fontFamily = (FONT_LIST.find(f => f.k === (block.props.font || 'merriweather'))?.css) || 'Merriweather, serif';
@@ -384,7 +384,7 @@ function buildBlockInnerHtml(block) {
   if (block.kind === 'callout') {
     const icon = block.props.calloutIcon || '💡';
     const title = block.props.calloutTitle || 'Nota';
-    const borderColor = block.props.borderColor || '#6366f1';
+    const borderColor = block.props.borderColor || '#4f46e5';
     const bgColor = block.props.bg || '#f8fafc';
     const textColor = block.props.color || '#1e293b';
     const fontSize = block.props.fontSize || 14;
@@ -403,7 +403,7 @@ function buildBlockInnerHtml(block) {
 
   if (block.kind === 'number_heading') {
     const num = block.props.sectionNumber || '01';
-    const numColor = block.props.numberColor || '#6366f1';
+    const numColor = block.props.numberColor || '#4f46e5';
     const textColor = block.props.color || '#0f172a';
     const fontSize = block.props.fontSize || 18;
 
@@ -730,7 +730,7 @@ function buildBlockInnerHtml(block) {
 
   if (block.kind === 'document_note') {
     const fontSize = block.props.fontSize || 12;
-    const noteColor = block.props.color || '#64748b';
+    const noteColor = block.props.color || '#5b636d';
     
     return `
       <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
@@ -1395,7 +1395,7 @@ export function selectBlockById(id) {
 
   if (block.kind === 'quote') {
     const qc = document.getElementById('propQuoteColor');
-    if (qc) { qc.value = block.props.quoteColor || '#6366f1'; qc.dispatchEvent(new Event('input')); }
+    if (qc) { qc.value = block.props.quoteColor || '#4f46e5'; qc.dispatchEvent(new Event('input')); }
   }
 
   if (block.kind === 'callout') {
@@ -1404,14 +1404,14 @@ export function selectBlockById(id) {
     const cc = document.getElementById('propCalloutColor');
     if (ci) ci.value = block.props.calloutIcon || '💡';
     if (ct) ct.value = block.props.calloutTitle || 'Nota';
-    if (cc) { cc.value = block.props.borderColor || '#6366f1'; cc.dispatchEvent(new Event('input')); }
+    if (cc) { cc.value = block.props.borderColor || '#4f46e5'; cc.dispatchEvent(new Event('input')); }
   }
 
   if (block.kind === 'number_heading') {
     const sn = document.getElementById('propSectionNumber');
     const nc = document.getElementById('propNumberColor');
     if (sn) sn.value = block.props.sectionNumber || '01';
-    if (nc) { nc.value = block.props.numberColor || '#6366f1'; nc.dispatchEvent(new Event('input')); }
+    if (nc) { nc.value = block.props.numberColor || '#4f46e5'; nc.dispatchEvent(new Event('input')); }
   }
 
   // Sincronizar propiedades de formas
