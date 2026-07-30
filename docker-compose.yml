@@ -3,7 +3,7 @@
 # Solo la base corre en Docker: PHP, artisan y vite siguen en el host, asi que
 # el flujo de trabajo no cambia (php artisan serve, npm run dev).
 #
-#   docker compose up -d          levanta MySQL y Adminer
+#   docker compose up -d          levanta MySQL, Adminer y Mailpit
 #   docker compose down           los detiene (los datos sobreviven)
 #   docker compose down -v        los detiene y BORRA los datos
 services:
@@ -45,6 +45,23 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+
+  mailpit:
+    # Buzon de desarrollo: recoge todo lo que la aplicacion envie y no deja
+    # que salga nada de verdad. Sin esto, recuperar la contrasena fallaba al
+    # conectar: .env apuntaba a un servicio que no existia.
+    image: axllent/mailpit:latest
+    container_name: metrikbound_mailpit
+    restart: unless-stopped
+    ports:
+      # SMTP, al que conecta Laravel desde el host
+      - '1025:1025'
+      # La bandeja, para leer los correos en el navegador
+      - '8025:8025'
+    environment:
+      MP_MAX_MESSAGES: 200
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
 
 volumes:
   mysql_data:

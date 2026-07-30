@@ -32,7 +32,9 @@ Database — MySQL 8 runs in Docker (`docker-compose.yml`); PHP, artisan and vit
 docker compose up -d
 ```
 
-That creates two databases: `metrikbound` (dev, used by `.env`) and `metrikbound_testing` (used by `.env.testing`). Adminer is on `http://localhost:8081`. `docker compose down -v` deletes the data.
+That creates two databases: `metrikbound` (dev, used by `.env`) and `metrikbound_testing` (used by `.env.testing`). Adminer is on `http://localhost:8081` and **Mailpit on `http://localhost:8025`** — every mail the app sends lands there and none of it leaves the machine.
+
+`MAIL_HOST` is `127.0.0.1`, not `mailpit`, for the same reason `DB_HOST` is: what connects is artisan, from the host, outside Docker's network. The container name only resolves between containers. Before this, `.env` named the container *and* the container did not exist, so "¿Olvidaste tu contraseña?" failed on connect — a broken recovery flow is invisible until somebody is locked out. `tests/Feature/CorreoDeDesarrolloTest.php` pins both halves. `docker compose down -v` deletes the data.
 
 ```bash
 php artisan migrate
