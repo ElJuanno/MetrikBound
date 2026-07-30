@@ -257,6 +257,12 @@ The builder shows a live `Examen · N preguntas · X pts` chip whenever a questi
 
 The old sentence: a survey becomes an exam through `settings_json.quiz.enabled`. Each question carries `points`, `correct` and `feedback` in its props, and `App\Support\QuizGrader` scores the submission. **The answer key never reaches the browser** — sending it so the client could grade would publish it in the HTML. `settings_json.quiz.showAnswers` controls whether the corrected detail comes back after submitting; with it off, the respondent sees only the score.
 
+`answers.awarded_points` holds what each single answer earned. The automatic pass writes it on submit, so **grading by hand is just editing that number** and the person's score is always its sum — there is never a second source of truth to reconcile. `GradingController` recomputes `responses.score` from the column and checks both that the caller owns the survey *and* that the answer belongs to it, the same pair of checks as the file download.
+
+Manual grading exists because exact-match comparison cannot work on free text: "Nilo", "el Nilo" and "río Nilo" are the same correct answer and only the first one scored. The control appears on `q_text`/`q_textarea` questions that carry points, and accepts half marks — grading is not always pass or fail.
+
+The respondents table shows **each person's score**, not just the group average. Without it the results page said 68% overall and gave no way to find out who got what.
+
 The score is stored on `responses.score`/`max_score` rather than recomputed on demand: the key lives in `builder_state` and can change later, and recomputing would then show a different mark than the one the person saw when they submitted.
 
 ### Uploaded files never touch `public/`

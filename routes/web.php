@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\BuilderController;
 use App\Http\Controllers\CollaboratorController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GradingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicSurveyController;
 use App\Http\Controllers\ResultsController;
@@ -73,6 +74,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/results/{survey}', [ResultsController::class, 'show'])->name('results.show');
     Route::get('/results/{survey}/export', [ResultsController::class, 'export'])->name('results.export');
     Route::get('/results/{survey}/archivo/{answer}', [ResultsController::class, 'downloadFile'])->name('results.file');
+
+    // Correccion a mano: el texto libre no se puede comparar letra a letra
+    Route::put('/results/{survey}/nota/{answer}', [GradingController::class, 'update'])->name('results.grade');
 
     // Colaboradores: solo lectura de resultados, administrados por el dueno
     Route::post('/results/{survey}/colaboradores', [CollaboratorController::class, 'store'])->name('collaborators.store');

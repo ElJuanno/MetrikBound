@@ -283,9 +283,32 @@
                                         @else
                                             <p class="text-sm leading-6 text-slate-800">{{ $answer['value'] ?: '(Sin respuesta)' }}</p>
                                         @endif
-                                        @if(isset($answer['date']))
-                                            <p class="mt-3 label-eyebrow">{{ \Carbon\Carbon::parse($answer['date'])->format('d/m/Y H:i') }}</p>
-                                        @endif
+                                        <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                                            @if(isset($answer['date']))
+                                                <p class="label-eyebrow">{{ \Carbon\Carbon::parse($answer['date'])->format('d/m/Y H:i') }}</p>
+                                            @else
+                                                <span></span>
+                                            @endif
+
+                                            {{-- Correccion a mano. La automatica compara el texto tal
+                                                 cual, y nadie escribe "Nilo", "el Nilo" y "rio Nilo"
+                                                 igual siendo las tres correctas. --}}
+                                            @if($esDueno && ($stat['correccion_manual'] ?? false))
+                                                <form method="POST"
+                                                      action="{{ route('results.grade', [$survey, $answer['answer_id']]) }}"
+                                                      class="flex items-center gap-2">
+                                                    @csrf @method('PUT')
+                                                    <label class="text-xs text-slate-500" for="nota-{{ $answer['answer_id'] }}">Puntos</label>
+                                                    <input id="nota-{{ $answer['answer_id'] }}"
+                                                           type="number" name="awarded_points"
+                                                           min="0" max="{{ $stat['points'] }}" step="0.5"
+                                                           value="{{ $answer['awarded_points'] ?? 0 }}"
+                                                           class="input w-20 text-center tabular-nums">
+                                                    <span class="text-xs text-slate-500">de {{ rtrim(rtrim(number_format($stat['points'], 2, ',', ''), '0'), ',') }}</span>
+                                                    <button type="submit" class="btn-secondary px-3 py-1.5 text-xs">Guardar</button>
+                                                </form>
+                                            @endif
+                                        </div>
                                     </article>
                                 @empty
                                     <p class="text-sm text-slate-500">No hay respuestas para esta pregunta.</p>
@@ -308,6 +331,9 @@
                             <tr>
                                 <th class="py-3 pr-4">Nombre</th>
                                 <th class="py-3 pr-4">Correo</th>
+                                @if($quiz)
+                                    <th class="py-3 pr-4">Nota</th>
+                                @endif
                                 <th class="py-3 pr-4">Fecha</th>
                             </tr>
                         </thead>
@@ -321,6 +347,27 @@
                                     <tr>
                                         <td class="py-3 pr-4 font-semibold text-slate-950">{{ $rName ?? '-' }}</td>
                                         <td class="py-3 pr-4 text-slate-600">{{ $rEmail ?? '-' }}</td>
+                                        @if($quiz)
+                                            {{-- La nota de cada persona: sin esto la pagina daba el
+                                                 promedio del grupo y no habia forma de saber quien
+                                                 saco que. --}}
+                                            @php
+                                                $pct = $resp->max_score > 0
+                                                    ? (int) round($resp->score / $resp->max_score * 100)
+                                                    : null;
+                                            @endphp
+                                            <td class="py-3 pr-4">
+                                                @if($resp->max_score > 0)
+                                                    <span class="{{ $pct >= 60 ? 'badge-success' : 'badge-gray' }} tabular-nums">
+                                                        {{ rtrim(rtrim(number_format((float) $resp->score, 2, ',', ''), '0'), ',') }}
+                                                        / {{ rtrim(rtrim(number_format((float) $resp->max_score, 2, ',', ''), '0'), ',') }}
+                                                        · {{ $pct }}%
+                                                    </span>
+                                                @else
+                                                    <span class="text-slate-400">—</span>
+                                                @endif
+                                            </td>
+                                        @endif
                                         <td class="py-3 pr-4 text-slate-500">{{ $resp->completed_at ? $resp->completed_at->format('d/m/Y H:i') : '-' }}</td>
                                     </tr>
                                 @endif

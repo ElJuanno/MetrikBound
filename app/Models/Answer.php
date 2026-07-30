@@ -17,9 +17,11 @@ class Answer extends Model
         'block_id',
         'block_index',
         'value',
+        'awarded_points',
     ];
 
     protected $casts = [
+        'awarded_points' => 'float',
         'block_index' => 'integer',
     ];
 

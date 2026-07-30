@@ -112,7 +112,9 @@ class ResultsController extends Controller
         // Examen: promedio y aprobados, en SQL para no traer las notas
         $quiz = null;
 
-        if (QuizGrader::isQuiz($survey->settings_json, $blocks)) {
+        $esExamen = QuizGrader::isQuiz($survey->settings_json, $blocks);
+
+        if ($esExamen) {
             $fila = Response::where('survey_id', $survey->id)
                 ->whereNotNull('score')
                 ->selectRaw('AVG(score) as promedio, MAX(max_score) as maximo, COUNT(*) as total')
@@ -272,6 +274,14 @@ class ResultsController extends Controller
                 $stat['truncated'] = $resumen['n'] > count($resumen['sample']);
             }
 
+            // El texto libre no se puede comparar letra a letra: si la pregunta
+            // puntua, el dueno tiene que poder ajustar cada respuesta a mano.
+            // $props ya son las de este bloque.
+            $stat['points'] = (float) ($props['points'] ?? 0);
+            $stat['correccion_manual'] = $esExamen
+                && $stat['points'] > 0
+                && in_array($kind, ['q_text', 'q_textarea'], true);
+
             $stats[] = $stat;
         }
 
@@ -324,7 +334,8 @@ class ResultsController extends Controller
             ->join('responses', 'responses.id', '=', 'answers.response_id')
             ->where('responses.survey_id', $surveyId)
             ->select('answers.id', 'answers.response_id', 'answers.block_id',
-                'answers.block_index', 'answers.value', 'responses.completed_at')
+                'answers.block_index', 'answers.value', 'answers.awarded_points',
+                'responses.completed_at')
             ->orderBy('answers.id')
             ->chunkById(self::ANSWER_CHUNK, function ($answers) use (&$grouped, &$ordinalPorRespuesta, $questionBlockIndexes, $indexByBlockId) {
                 foreach ($answers as $answer) {
@@ -357,6 +368,7 @@ class ResultsController extends Controller
                             'value' => $answer->value,
                             'answer_id' => $answer->id,
                             'response_id' => $answer->response_id,
+                            'awarded_points' => $answer->awarded_points,
                             'date' => $answer->completed_at,
                         ];
                     }

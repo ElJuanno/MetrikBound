@@ -167,6 +167,10 @@ class PublicSurveyController extends Controller
                     'block_id' => $block['id'] ?? null,
                     'block_index' => $blockIndex,
                     'value' => $value,
+                    // Lo que dio la correccion automatica. Queda por respuesta
+                    // para que el dueno pueda subirlo o bajarlo despues sin
+                    // volver a comparar contra la clave.
+                    'awarded_points' => $nota['detalle'][$blockIndex]['obtenidos'] ?? null,
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];
