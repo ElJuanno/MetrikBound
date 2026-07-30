@@ -204,6 +204,12 @@ The public survey page listed `'Inter'` third in its stack, behind `-apple-syste
 
 Body copy carries `letter-spacing: -0.011em` (Inter's own recommendation at reading sizes) and `font-feature-settings: 'cv05' 1, 'ss03' 1` — a tailed lowercase *l* so it cannot be read as a capital *I*, and rounded commas and quotes. The single-storey *a* (`cv11`) is deliberately left off: that is a style decision, not a refinement.
 
+### Visible copy is spell-checked by a test
+
+`tests/Unit/OrtografiaTest.php` bans exact misspelled forms in visible text ("Contrasena", "Satisfaccion", "Todavia"…), checks the template catalog's strings, and requires every question ending in `?` to open with `¿`. There were **84 unaccented strings** across the template catalog, the auth screens and the listings, plus stray voseo ("Creá", "Volvé", "a vos") in a product that otherwise uses tú — none of it breaks anything, which is why it accumulated. The banned list holds exact wrong forms, not words: telling apart "practica" (verb) from "práctica" (noun) needs context a test does not have.
+
+The guard caught a leftover (`'Operacion'` in a second option list) on its very first run.
+
 ### The brand lives in one component
 
 `resources/views/components/logo.blade.php` holds both lockups as **inline SVG**, not `<img>`, so the four selection handles can animate — the mark is a block selected on a canvas, and making the handles pulse in turn says what the product does. It is the only thing in the interface that moves on its own, and it stops under `prefers-reduced-motion` along with `.entra` and `.alza`.

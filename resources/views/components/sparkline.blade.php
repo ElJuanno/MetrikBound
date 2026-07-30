@@ -33,7 +33,7 @@
 @if($n)
     <svg {{ $attributes->merge(['class' => 'h-8 w-24']) }} viewBox="0 0 {{ $ancho }} {{ $alto }}"
          preserveAspectRatio="none" fill="none" role="img"
-         aria-label="Respuestas de los ultimos {{ $n }} dias">
+         aria-label="Respuestas de los últimos {{ $n }} días">
         <defs>
             <linearGradient id="{{ $id }}" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="currentColor" stop-opacity=".18" />

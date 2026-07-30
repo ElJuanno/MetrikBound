@@ -1326,7 +1326,7 @@
             <div class="empty-survey">
                 <p class="empty-survey-title">Esta encuesta todavía no tiene preguntas</p>
                 <p class="empty-survey-text">
-                    Quien la creó todavía la está armando. Volvé a intentar en un rato.
+                    Quien la creó todavía la está armando. Vuelve a intentarlo en un rato.
                 </p>
             </div>
         @else

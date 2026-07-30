@@ -9,17 +9,17 @@
     $answeredQuestions = collect($stats)->where('total_responses', '>', 0)->count();
     $questionTypes = [
         'q_text' => 'Texto abierto',
-        'q_radio' => 'Opcion unica',
-        'q_check' => 'Seleccion multiple',
+        'q_radio' => 'Opción única',
+        'q_check' => 'Selección múltiple',
         'q_select' => 'Lista desplegable',
-        'q_yesno' => 'Si / No',
+        'q_yesno' => 'Sí / No',
         'q_scale' => 'Escala',
-        'q_numeric' => 'Numero',
+        'q_numeric' => 'Número',
         'q_stars' => 'Estrellas',
         'q_date' => 'Fecha',
         'q_textarea' => 'Texto largo',
         'q_email' => 'Correo',
-        'q_phone' => 'Telefono',
+        'q_phone' => 'Teléfono',
         'q_nps' => 'NPS 0-10',
         'q_matrix' => 'Matriz',
         'q_ranking' => 'Ranking',
@@ -223,8 +223,8 @@
 
     @if($responses->isEmpty())
         <section class="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
-            <h2 class="text-base font-semibold text-slate-950">Aun no hay respuestas</h2>
-            <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">Cuando alguien responda, aqui veras porcentajes, promedios y respuestas abiertas por pregunta.</p>
+            <h2 class="text-base font-semibold text-slate-950">Aún no hay respuestas</h2>
+            <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">Cuando alguien responda, aquí verás porcentajes, promedios y respuestas abiertas por pregunta.</p>
             @if($survey->share_token)
                 <a href="{{ route('surveys.public.show', $survey->share_token) }}?mode=anonymous" target="_blank" class="btn-primary mt-5">Abrir encuesta</a>
             @endif
@@ -268,7 +268,7 @@
 
                     <div class="p-6">
                         @if($stat['total_responses'] === 0)
-                            <p class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-500">Todavia nadie respondio esta pregunta.</p>
+                            <p class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-500">Todavía nadie respondió esta pregunta.</p>
                         @elseif($isChoice)
                             @if($topOption)
                                 <div class="mb-5 rounded-lg bg-slate-50 p-4">
@@ -366,7 +366,7 @@
 
         @if($hasRegistered)
             <section class="card p-6">
-                <h2 class="text-lg font-semibold text-slate-950">Respondentes registrados</h2>
+                <h2 class="text-lg font-semibold text-slate-950">Quiénes respondieron</h2>
                 <p class="mt-1 text-sm text-slate-500">Personas identificadas que contestaron esta encuesta.</p>
 
                 <div class="mt-5 overflow-x-auto">

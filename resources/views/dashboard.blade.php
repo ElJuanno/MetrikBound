@@ -18,7 +18,7 @@
             <h1 class="page-title">Panel <span class="page-title-soft">de encuestas</span></h1>
             <p class="mt-1 text-sm text-slate-500">
                 @if($surveysCount === 0)
-                    Creá tu primera encuesta para empezar.
+                    Crea tu primera encuesta para empezar.
                 @else
                     {{ $surveysCount }} {{ $surveysCount === 1 ? 'encuesta' : 'encuestas' }},
                     {{ $totalResponses }} {{ $totalResponses === 1 ? 'respuesta' : 'respuestas' }} recibidas.
@@ -55,7 +55,7 @@
                     @else
                         {{-- Sin semana previa con datos, un porcentaje seria inventado --}}
                         <span class="text-xs text-slate-500">
-                            {{ array_sum($serie) }} en los ultimos 14 dias
+                            {{ array_sum($serie) }} en los últimos 14 días
                         </span>
                     @endif
                 </div>
@@ -104,9 +104,9 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5h6M9 9h6M9 13h3M7 3h10a2 2 0 012 2v14l-4-2-4 2-4-2-4 2V5a2 2 0 012-2z"/>
                             </svg>
                         </div>
-                        <h3 class="mt-4 text-lg font-semibold text-slate-950">Todavia no hay encuestas</h3>
+                        <h3 class="mt-4 text-lg font-semibold text-slate-950">Todavía no hay encuestas</h3>
                         <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
-                            Empieza con una pregunta clara. Luego podras agregar opciones, publicarla y revisar respuestas aqui.
+                            Empieza con una pregunta clara. Luego podrás agregar opciones, publicarla y revisar respuestas aquí.
                         </p>
                         <a href="{{ route('surveys.create') }}" class="btn-primary mt-5">
                             Crear primera encuesta
@@ -123,7 +123,7 @@
                                     </div>
 
                                     <p class="mt-2 text-sm leading-6 text-slate-600">
-                                        {{ $survey->description ? Str::limit($survey->description, 115) : 'Sin descripcion. Agrega contexto para que el objetivo de la encuesta sea claro.' }}
+                                        {{ $survey->description ? Str::limit($survey->description, 115) : 'Sin descripción. Agrega contexto para que el objetivo de la encuesta sea claro.' }}
                                     </p>
 
                                     <div class="mt-3 flex flex-wrap gap-3 text-xs text-slate-500">

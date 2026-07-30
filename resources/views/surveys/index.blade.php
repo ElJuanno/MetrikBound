@@ -24,7 +24,7 @@
                 <article class="entra grid gap-4 px-6 py-5 transition-colors hover:bg-slate-50 lg:grid-cols-[minmax(0,1fr)_120px_120px_260px] lg:items-center" style="--i: {{ $loop->index }}">
                     <div class="min-w-0">
                         <h2 class="truncate text-base font-semibold text-slate-950">{{ $s->title }}</h2>
-                        <p class="mt-1 text-sm text-slate-600">{{ Str::limit($s->description ?: 'Sin descripcion. Agrega contexto en el builder para que sea clara.', 130) }}</p>
+                        <p class="mt-1 text-sm text-slate-600">{{ Str::limit($s->description ?: 'Sin descripción. Agrega contexto en el builder para que sea clara.', 130) }}</p>
                     </div>
 
                     <div>
@@ -51,7 +51,7 @@
             @empty
                 <div class="p-10 text-center">
                     <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-slate-100 text-2xl font-semibold text-slate-500">+</div>
-                    <h2 class="mt-4 text-xl font-semibold text-slate-950">Todavia no tienes encuestas</h2>
+                    <h2 class="mt-4 text-xl font-semibold text-slate-950">Todavía no tienes encuestas</h2>
                     <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">Crea la primera y abre el builder para agregar preguntas.</p>
                     <a href="{{ route('surveys.create') }}" class="btn-primary mt-5">Crear primera encuesta</a>
                 </div>

@@ -110,7 +110,7 @@
                    reparte y recien ahi se entera de que no abria. --}}
               <div class="shareWarn">
                 <strong>Todavía es un borrador.</strong>
-                Este enlace te funciona a vos, pero a nadie más hasta que la publiques.
+                Este enlace te funciona a ti, pero a nadie más hasta que la publiques.
                 <form method="POST" action="{{ route('surveys.publish', $survey) }}">
                   @csrf
                   <button type="submit" class="shareWarnBtn">Publicar ahora</button>

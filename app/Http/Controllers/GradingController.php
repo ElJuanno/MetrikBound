@@ -30,7 +30,7 @@ class GradingController extends Controller
         $datos = $request->validate([
             'awarded_points' => ['required', 'numeric', 'min:0', 'max:'.$maximo],
         ], [
-            'awarded_points.max' => "Esa pregunta vale $maximo puntos como maximo.",
+            'awarded_points.max' => "Esa pregunta vale $maximo puntos como máximo.",
         ]);
 
         $answer->update(['awarded_points' => $datos['awarded_points']]);

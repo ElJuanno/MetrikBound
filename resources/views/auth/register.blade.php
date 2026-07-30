@@ -63,13 +63,13 @@
                         </div>
 
                         <div>
-                            <label for="password" class="mb-2 block text-sm font-semibold text-slate-800">Contrasena</label>
+                            <label for="password" class="mb-2 block text-sm font-semibold text-slate-800">Contraseña</label>
                             <input id="password" name="password" type="password" required class="input" placeholder="Minimo 8 caracteres">
                         </div>
 
                         <div>
-                            <label for="password_confirmation" class="mb-2 block text-sm font-semibold text-slate-800">Confirmar contrasena</label>
-                            <input id="password_confirmation" name="password_confirmation" type="password" required class="input" placeholder="Repite tu contrasena">
+                            <label for="password_confirmation" class="mb-2 block text-sm font-semibold text-slate-800">Confirmar contraseña</label>
+                            <input id="password_confirmation" name="password_confirmation" type="password" required class="input" placeholder="Repite tu contraseña">
                         </div>
 
                         <button type="submit" class="btn-primary w-full">Crear cuenta</button>
@@ -79,7 +79,7 @@
 
                     <p class="mt-6 text-center text-sm text-slate-600">
                         Ya tienes cuenta?
-                        <a href="{{ route('login') }}" class="font-semibold text-slate-700">Iniciar sesion</a>
+                        <a href="{{ route('login') }}" class="font-semibold text-slate-700">Iniciar sesión</a>
                     </p>
                 </div>
             </div>

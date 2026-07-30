@@ -29,7 +29,7 @@
         <div class="card">
             <p class="label-eyebrow">Encuestas publicadas</p>
             <p class="mt-3 text-4xl font-semibold text-slate-950">{{ $activeSurveys }}</p>
-            <p class="mt-2 text-sm text-slate-500">Disponibles para responder en linea.</p>
+            <p class="mt-2 text-sm text-slate-500">Disponibles para responder en línea.</p>
         </div>
 
         <div class="card">
@@ -41,8 +41,8 @@
 
     @if($surveys->isEmpty())
         <section class="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
-            <h2 class="text-xl font-semibold text-slate-950">Aun no hay encuestas para analizar</h2>
-            <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">Crea una encuesta, comparte el enlace y aqui veras los resultados de forma automatica.</p>
+            <h2 class="text-xl font-semibold text-slate-950">Aún no hay encuestas para analizar</h2>
+            <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">Crea una encuesta, comparte el enlace y aquí verás los resultados de forma automática.</p>
             <a href="{{ route('surveys.create') }}" class="btn-primary mt-5">Crear encuesta</a>
         </section>
     @else

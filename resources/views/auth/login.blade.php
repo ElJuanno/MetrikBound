@@ -56,8 +56,8 @@
                         </div>
 
                         <div>
-                            <label for="password" class="mb-2 block text-sm font-semibold text-slate-800">Contrasena</label>
-                            <input id="password" name="password" type="password" required class="input" placeholder="Tu contrasena">
+                            <label for="password" class="mb-2 block text-sm font-semibold text-slate-800">Contraseña</label>
+                            <input id="password" name="password" type="password" required class="input" placeholder="Tu contraseña">
                         </div>
 
                         <div class="flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
@@ -66,7 +66,7 @@
                                 Recordarme
                             </label>
                             @if (Route::has('password.request'))
-                                <a href="{{ route('password.request') }}" class="font-semibold text-slate-700 hover:text-slate-800">Olvide mi contrasena</a>
+                                <a href="{{ route('password.request') }}" class="font-semibold text-slate-700 hover:text-slate-800">Olvidé mi contraseña</a>
                             @endif
                         </div>
 

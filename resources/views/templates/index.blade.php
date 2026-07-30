@@ -10,7 +10,7 @@
     <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
             <h1 class="page-title">Plantillas <span class="page-title-soft">listas para usar</span></h1>
-            <p class="page-subtitle">Cada plantilla crea una encuesta real con preguntas, opciones y diseno base compatible con el builder.</p>
+            <p class="page-subtitle">Cada plantilla crea una encuesta real con preguntas, opciones y diseño base compatible con el builder.</p>
         </div>
         <a href="{{ route('surveys.create') }}" class="btn-primary">Crear desde cero</a>
     </div>

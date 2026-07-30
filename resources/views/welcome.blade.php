@@ -65,7 +65,7 @@
                     </div>
 
                     <div class="mt-4 space-y-3 rounded-lg bg-white p-4">
-                        <p class="text-sm font-semibold text-slate-900">1. Que tan facil fue completar tu compra?</p>
+                        <p class="text-sm font-semibold text-slate-900">1. Que tan fácil fue completar tu compra?</p>
                         <div class="grid grid-cols-5 gap-2">
                             @foreach([1,2,3,4,5] as $score)
                                 <div class="flex h-10 items-center justify-center rounded-lg border {{ $score === 4 ? 'border-slate-300 bg-slate-50 text-slate-700' : 'border-slate-200 bg-white text-slate-500' }} text-sm font-semibold">{{ $score }}</div>
