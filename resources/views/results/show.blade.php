@@ -65,7 +65,7 @@
                 <div>
                     <p class="label-eyebrow">Aprobados</p>
                     <p class="mt-1 text-3xl font-semibold text-slate-950">{{ $quiz['aprobados'] }}<span class="text-lg text-slate-500">/{{ $quiz['total'] }}</span></p>
-                    <p class="mt-1 text-sm text-slate-500">Con 60% o más</p>
+                    <p class="mt-1 text-sm text-slate-500">Con {{ $quiz['corte'] }}% o más</p>
                 </div>
 
                 <div class="min-w-[180px] flex-1">
@@ -125,6 +125,13 @@
                         <input type="hidden" name="show_answers" value="0">
                         <input type="checkbox" name="show_answers" value="1" @checked($verClave)>
                         Qué falló y por qué
+                    </label>
+
+                    <label class="flex items-center gap-2 text-sm text-slate-700">
+                        Se aprueba con
+                        <input type="number" name="pass_mark" min="1" max="100" class="input w-20"
+                               value="{{ old('pass_mark', $quiz['corte']) }}">
+                        %
                     </label>
 
                     <button type="submit" class="btn-secondary">Guardar</button>

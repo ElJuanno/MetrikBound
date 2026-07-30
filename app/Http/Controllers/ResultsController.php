@@ -116,10 +116,18 @@ class ResultsController extends Controller
         $esExamen = QuizGrader::isQuiz($survey->settings_json, $blocks);
 
         if ($esExamen) {
+            // La nota de corte la elige el autor: el 0.6 estaba escrito aqui y
+            // la pantalla de quien responde usaba 50 por su cuenta, asi que un
+            // 55 salia aprobado de un lado y suspenso del otro.
+            $corte = QuizGrader::passMark($survey->settings_json);
+
             $fila = Response::where('survey_id', $survey->id)
                 ->whereNotNull('score')
                 ->selectRaw('AVG(score) as promedio, MAX(max_score) as maximo, COUNT(*) as total')
-                ->selectRaw('SUM(CASE WHEN max_score > 0 AND score / max_score >= 0.6 THEN 1 ELSE 0 END) as aprobados')
+                ->selectRaw(
+                    'SUM(CASE WHEN max_score > 0 AND score / max_score >= ? THEN 1 ELSE 0 END) as aprobados',
+                    [$corte / 100]
+                )
                 ->first();
 
             $maximo = (float) ($fila->maximo ?? 0);
@@ -131,6 +139,7 @@ class ResultsController extends Controller
                 'porcentaje' => QuizGrader::percentage($promedio, $maximo),
                 'total' => (int) ($fila->total ?? 0),
                 'aprobados' => (int) ($fila->aprobados ?? 0),
+                'corte' => $corte,
             ];
         }
 

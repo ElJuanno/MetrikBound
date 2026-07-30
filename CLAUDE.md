@@ -325,6 +325,14 @@ Every `BuilderController` action calls `authorizeSurvey()` / `authorizeBlock()` 
 
 Auth is Laravel Breeze (Blade) plus Socialite Google OAuth (`/auth/google`).
 
+### There were two pass marks, and the author chose neither
+
+The respondent's card said *Aprobado* from 50% up; `ResultsController`'s SQL counted `aprobados` from `score / max_score >= 0.6`; the results page printed a hardcoded "Con 60% o más". At 55% the same submission was **passed for the person who took it and failed for the person grading it**, and no author had picked either number.
+
+`QuizGrader::passMark()` / `aprueba()` are now the single predicate, reading `settings_json.quiz.passMark` with 60 as the default, clamped to 1–100 — at 0 a blank sheet passes and above 100 nobody does, and both make the exam meaningless. The SQL binds the value instead of interpolating it, the public card asks the same function, and the respondent is **told the threshold** (`se aprueba con N%`): without it a 65 doesn't say whether you passed.
+
+`test_no_view_hardcodes_a_pass_threshold` is the guard against the number coming back; putting `0.6` back into the SQL fails two tests, not just that one.
+
 ### Counting who opened the link, not only who answered
 
 `survey_views` was in the first migration and **nothing ever wrote to it** — the fourth case in this codebase of a table built and never wired. Results could only count responses, and "0 respuestas" does not distinguish *nobody received the link* from *they opened it and left*; the two ask for opposite fixes (spread it wider vs. shorten the survey).
@@ -347,6 +355,4 @@ That second render-time clean is why `test_every_raw_render_comes_from_the_sanit
 
 - `survey_access` and `survey_drafts` tables exist in migrations but have no models or code references.
 - The FK migrations declare each foreign key twice (named + unnamed), producing duplicate indexes.
-- The pass mark is hardcoded at 60% in `ResultsController`'s SQL (`score / max_score >= 0.6`). It is neither configurable nor shown to the respondent, so "aprobados" counts against a threshold nobody agreed to.
-
-Two entries were removed from this list because they had stopped being true: `survey_views` and `survey_collaborators` now have models and code, and **the builder does have undo/redo** (`pushHistory`/`undo`/`redo` in `store.js`, documented above). A stale known-issues list is worse than none — it sends you to re-solve what is already solved.
+Three entries were removed from this list because they had stopped being true: `survey_views` and `survey_collaborators` now have models and code, **the builder does have undo/redo** (`pushHistory`/`undo`/`redo` in `store.js`, documented above), and the pass mark is now configurable. A stale known-issues list is worse than none — it sends you to re-solve what is already solved.

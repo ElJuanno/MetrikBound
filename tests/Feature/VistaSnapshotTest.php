@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Response;
 use App\Models\Survey;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,6 +45,7 @@ class VistaSnapshotTest extends TestCase
             'resultados' => route('results.index'),
             'resultados-detalle' => route('results.show', $encuestas['conRespuestas']),
             'resultados-vacio' => route('results.show', $encuestas['borrador']),
+            'resultados-examen' => route('results.show', $encuestas['examen']),
             'perfil' => route('profile.edit'),
             'builder' => route('builder.edit', $encuestas['conRespuestas']),
             'builder-examen' => route('builder.edit', $encuestas['examen']),
@@ -268,6 +270,19 @@ class VistaSnapshotTest extends TestCase
                 'props' => ['html' => '¿Cuales son paises?', 'options' => ['París', 'España', 'Portugal'],
                     'points' => 6, 'correct' => ['España', 'Portugal'], 'page' => 0]],
         ]]]);
+
+        // Entregas corregidas, para poder mirar el panel del examen: sin ellas
+        // resultados del examen se veia igual que el de una encuesta normal y
+        // la nota de corte no aparecia en ninguna pantalla del banco.
+        foreach ([[10.0, 'ana'], [5.5, 'beto'], [4.0, 'caro']] as [$nota, $quien]) {
+            Response::create([
+                'survey_id' => $examen->id,
+                'ip_hash' => hash('sha256', $quien),
+                'score' => $nota,
+                'max_score' => 10,
+                'completed_at' => now()->subHours(3),
+            ]);
+        }
 
         $vacia = Survey::create($base + ['title' => 'Encuesta nueva', 'status' => 'draft']);
         $vacia->update(['builder_state' => ['v' => 2, 'page' => null, 'blocks' => []]]);

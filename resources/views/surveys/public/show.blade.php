@@ -433,6 +433,8 @@
         .quiz-body { min-width: 0; }
         .quiz-title { margin: 0; font-size: 18px; font-weight: 600; color: #14171a; letter-spacing: -.01em; }
         .quiz-score { margin: 3px 0 0; font-size: 13.5px; color: #5b636d; }
+        /* El corte acompana a la nota, no compite con ella */
+        .quiz-corte { white-space: nowrap; color: #6b737d; }
 
         .quiz-detail { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
 
@@ -622,17 +624,28 @@
                 <span class="quiz-pct">{{ $__q['percentage'] }}<small>%</small></span>
             </div>
 
+            @php
+                // La misma nota de corte que cuenta los aprobados en resultados.
+                // Estaba en 50 aqui y en 60 alli: un 55 aprobaba en esta
+                // pantalla y no en la del autor.
+                $__corte = \App\Support\QuizGrader::passMark($survey->settings_json);
+                $__aprobado = \App\Support\QuizGrader::aprueba($__q['percentage'], $survey->settings_json);
+            @endphp
+
             <div class="quiz-body">
                 <h2 class="quiz-title">
                     @if($__q['percentage'] >= 90) Excelente
                     @elseif($__q['percentage'] >= 70) Muy bien
-                    @elseif($__q['percentage'] >= 50) Aprobado
+                    @elseif($__aprobado) Aprobado
                     @else Hay que repasar @endif
                 </h2>
                 <p class="quiz-score">
                     {{ rtrim(rtrim(number_format($__q['score'], 2, ',', ''), '0'), ',') }}
                     de
                     {{ rtrim(rtrim(number_format($__q['max'], 2, ',', ''), '0'), ',') }} puntos
+                    {{-- Saber el corte es parte de entender la nota: sin el, un
+                         65 no dice si aprobo o no. --}}
+                    <span class="quiz-corte">· se aprueba con {{ $__corte }}%</span>
                 </p>
 
                 @if(!empty($__q['detalle']))

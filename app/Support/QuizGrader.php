@@ -181,4 +181,35 @@ class QuizGrader
     {
         return $max > 0 ? (int) round(($score / $max) * 100) : 0;
     }
+
+    /** Nota de corte por defecto cuando el autor no elige una. */
+    public const APROBADO_POR_DEFECTO = 60;
+
+    /**
+     * A partir de que porcentaje se aprueba.
+     *
+     * Habia dos numeros distintos y ninguno lo elegia el autor: la pantalla de
+     * quien responde decia "Aprobado" desde 50 y el recuento del dueno contaba
+     * aprobados desde 60. Con 55 la misma entrega estaba aprobada para una
+     * mitad del producto y suspensa para la otra.
+     *
+     * Se acota entre 1 y 100: con 0 aprueba una hoja en blanco y por encima de
+     * 100 no aprueba nadie, y las dos dejan el examen sin sentido.
+     */
+    public static function passMark(?array $settings): int
+    {
+        $valor = $settings['quiz']['passMark'] ?? null;
+
+        if (! is_numeric($valor)) {
+            return self::APROBADO_POR_DEFECTO;
+        }
+
+        return max(1, min(100, (int) $valor));
+    }
+
+    /** Unico predicado de "aprobo", para que las dos mitades no discrepen. */
+    public static function aprueba(int $porcentaje, ?array $settings): bool
+    {
+        return $porcentaje >= self::passMark($settings);
+    }
 }
