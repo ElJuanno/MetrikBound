@@ -144,6 +144,8 @@ Fonts follow the same idea: `config/builder.php` is the single catalog, read by 
 VISTAS_OUT=public/_vistas vendor/bin/phpunit --filter VistaSnapshotTest
 ```
 
+Point `VISTAS_OUT` at `public/_vistas` (gitignored) and the dev server serves the dump, so the assets resolve and the builder's JS actually runs. It also writes an `index.html` with every template rendered twice — once in the editor and once as a respondent sees it — plus a bar per A4 sheet showing how full it is, which is how the balancing was checked by eye.
+
 Two heading roles cover the product: `.page-title` inside the app, `.display-title` on the portada and the auth screens. The second half of a title goes in `.page-title-soft`. Pages no longer carry a `.page-kicker` that repeats the heading right above it.
 
 `config/app.php` sets `locale` to `es`. It was `en`, so every `diffForHumans()` rendered "1 day ago" in the middle of Spanish copy; `tests/Unit/FechasEnEspanolTest.php` asserts it. `fallback_locale` stays `en` because there are no `lang/es` files — translation strings fall back instead of coming out blank.

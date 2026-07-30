@@ -20,6 +20,9 @@ class VistaSnapshotTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var array<string, Survey> */
+    private array $plantillas = [];
+
     public function test_dump_every_authenticated_screen(): void
     {
         $destino = getenv('VISTAS_OUT');
@@ -70,7 +73,112 @@ class VistaSnapshotTest extends TestCase
             file_put_contents("$destino/$nombre.html", $this->absolutizar($html));
         }
 
-        $this->assertCount(16, glob("$destino/*.html"));
+        // Una carpeta por plantilla: el editor y lo que ve quien responde
+        foreach ($this->plantillas as $titulo => $encuesta) {
+            $slug = \Illuminate\Support\Str::slug($titulo);
+
+            $editor = $this->actingAs($user)->get(route('builder.edit', $encuesta))->getContent();
+            file_put_contents("$destino/plantilla-$slug-editor.html", $this->absolutizar($editor));
+
+            auth()->logout();
+            session()->flush();
+
+            $publica = $this->get(route('surveys.public.show', $encuesta->share_token))->getContent();
+            file_put_contents("$destino/plantilla-$slug-publica.html", $this->absolutizar($publica));
+        }
+
+        $this->escribirIndice($destino);
+
+        $this->assertGreaterThanOrEqual(16, count(glob("$destino/*.html")));
+    }
+
+    /**
+     * Portada del volcado: una hoja por plantilla, con lo que lleva cada una.
+     *
+     * Va aqui y no en un script suelto para que se regenere junto al resto:
+     * un indice que hay que rehacer a mano queda desfasado en dos cambios.
+     */
+    private function escribirIndice(string $destino): void
+    {
+        $altoHoja = 1123;
+        $filas = '';
+
+        foreach (\App\Support\SurveyTemplates::catalog() as $plantilla) {
+            $bloques = \App\Support\SurveyTemplates::blocks($plantilla);
+            $slug = \Illuminate\Support\Str::slug($plantilla['title']);
+
+            $finPorPagina = [];
+            $preguntasPorPagina = [];
+
+            foreach ($bloques as $b) {
+                $pagina = $b['props']['page'] ?? 0;
+
+                // Las franjas van pegadas al borde y falsearian la medida
+                if (in_array($b['kind'], ['header_band', 'footer_band', 'badge'], true)) {
+                    continue;
+                }
+
+                $finPorPagina[$pagina] = max(
+                    $finPorPagina[$pagina] ?? 0,
+                    ($b['y'] ?? 0) + \App\Support\SurveyTemplates::estimatedHeight($b)
+                );
+
+                if (str_starts_with($b['kind'], 'q_')) {
+                    $preguntasPorPagina[$pagina] = ($preguntasPorPagina[$pagina] ?? 0) + 1;
+                }
+            }
+
+            ksort($finPorPagina);
+
+            $hojas = '';
+            $llenados = [];
+
+            foreach ($finPorPagina as $pagina => $fin) {
+                $pct = (int) round($fin / $altoHoja * 100);
+                $llenados[] = $pct;
+
+                $hojas .= sprintf(
+                    '<div class="hoja"><div class="relleno" style="height:%d%%"></div><span>%d%%<br><b>%d preg</b></span></div>',
+                    $pct, $pct, $preguntasPorPagina[$pagina] ?? 0
+                );
+            }
+
+            $diferencia = count($llenados) > 1 ? max($llenados) - min($llenados) : 0;
+
+            $filas .= sprintf(
+                '<article class="t"><h2>%s</h2><p class="meta">%d preguntas · %d %s · diferencia entre hojas: <b>%d puntos</b></p>'
+                .'<div class="hojas">%s</div>'
+                .'<div class="links"><a href="plantilla-%s-editor.html">Abrir en el editor</a>'
+                .'<a href="plantilla-%s-publica.html">Ver como quien responde</a></div></article>',
+                htmlspecialchars($plantilla['title']),
+                count($plantilla['questions'] ?? []),
+                count($finPorPagina),
+                count($finPorPagina) === 1 ? 'hoja' : 'hojas',
+                $diferencia, $hojas, $slug, $slug
+            );
+        }
+
+        $estilo = 'body{margin:0;padding:40px;background:#f4f5f6;font:14px/1.5 Inter,system-ui,sans-serif;color:#14171a}'
+            .'h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}'
+            .'.sub{color:#656d77;margin:0 0 28px;max-width:640px}'
+            .'.t{background:#fff;border:1px solid #eceef0;border-radius:18px;padding:22px 24px;margin:0 0 16px;max-width:880px}'
+            .'h2{font-size:16px;margin:0}.meta{margin:4px 0 0;color:#656d77;font-size:13px}'
+            .'.hojas{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}'
+            .'.hoja{position:relative;width:66px;height:93px;border:1px solid #cfd4d9;border-radius:6px;background:#fff;overflow:hidden;display:flex;align-items:flex-end}'
+            .'.relleno{width:100%;background:#2f6feb;opacity:.16}'
+            .'.hoja span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:#464d56;text-align:center;line-height:1.35}'
+            .'.links{display:flex;gap:8px;flex-wrap:wrap}'
+            .'.links a{padding:7px 13px;border:1px solid #cfd4d9;border-radius:9px;background:#fff;color:#14171a;text-decoration:none;font-size:13px;font-weight:600}'
+            .'.links a:hover{background:#f4f5f6;border-color:#a2aab3}';
+
+        file_put_contents("$destino/index.html",
+            '<!doctype html><meta charset="utf-8"><title>Plantillas · reparto entre hojas</title>'
+            ."<style>$estilo</style>"
+            .'<h1>Plantillas · reparto entre hojas</h1>'
+            .'<p class="sub">Cada rectángulo es una hoja A4 y lo azul es lo que lleva dentro. '
+            .'Antes se llenaba de arriba abajo: la primera acababa al 89% y la última al 39%.</p>'
+            .$filas
+        );
     }
 
     /** En pruebas APP_URL no lleva puerto; el volcado se sirve desde el
@@ -119,22 +227,30 @@ class VistaSnapshotTest extends TestCase
             ]);
         }
 
-        // Una encuesta armada con una plantilla real, para ver la paginacion
-        $catalogo = \App\Support\SurveyTemplates::catalog();
-        $plantilla = $catalogo[array_key_first($catalogo)];
+        // Encuestas armadas con plantillas reales, para poder mirar la
+        // paginacion y el reparto entre hojas sin crear datos a mano.
+        $catalogo = array_values(\App\Support\SurveyTemplates::catalog());
+        $desdePlantilla = null;
+        $this->plantillas = [];
 
-        $desdePlantilla = Survey::create($base + [
-            'title' => $plantilla['title'],
-            'description' => $plantilla['description'] ?? '',
-            'status' => 'published',
-        ]);
-        $desdePlantilla->update([
-            'builder_state' => [
-                'v' => 2,
-                'page' => \App\Support\SurveyTemplates::defaultPage('#ffffff'),
-                'blocks' => \App\Support\SurveyTemplates::blocks($plantilla),
-            ],
-        ]);
+        foreach ($catalogo as $plantilla) {
+            $encuesta = Survey::create($base + [
+                'title' => $plantilla['title'],
+                'description' => $plantilla['description'] ?? '',
+                'status' => 'published',
+            ]);
+
+            $encuesta->update([
+                'builder_state' => [
+                    'v' => 2,
+                    'page' => \App\Support\SurveyTemplates::defaultPage('#ffffff'),
+                    'blocks' => \App\Support\SurveyTemplates::blocks($plantilla),
+                ],
+            ]);
+
+            $this->plantillas[$plantilla['title']] = $encuesta;
+            $desdePlantilla ??= $encuesta;
+        }
 
         return [
             'conRespuestas' => $conRespuestas,
