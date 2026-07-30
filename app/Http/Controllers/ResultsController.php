@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Answer;
 use App\Models\Response;
 use App\Models\Survey;
+use App\Models\SurveyView;
 use App\Support\AnswerFiles;
 use App\Support\QuizGrader;
 use App\Support\ResponseCsvExporter;
@@ -288,10 +289,31 @@ class ResultsController extends Controller
         $esDueno = $survey->isOwnedBy(auth()->user());
         $colaboradores = $esDueno ? $survey->viewers()->get() : collect();
 
+        // Cuanta gente abrio el enlace frente a cuanta respondio. Es lo unico
+        // que separa "nadie vio el enlace" de "lo vieron y se fueron": la
+        // primera se arregla difundiendo y la segunda acortando la encuesta.
+        $aperturas = SurveyView::where('survey_id', $survey->id)->count();
+
+        $tasa = [
+            'aperturas' => $aperturas,
+            // Las aperturas se cuentan desde que existe la tabla: una encuesta
+            // anterior tiene respuestas y ninguna apertura. Mostrar "0" al
+            // lado de "12 respuestas" se lee como un numero roto, no como la
+            // falta de dato que es.
+            'sinDatos' => $aperturas === 0 && $responseCount > 0,
+            // Se puede responder sin quedar registrado como apertura (enlaces
+            // viejos, anteriores a esta cuenta), asi que el minimo es 0 y no
+            // un negativo que no significa nada.
+            'abandonos' => max(0, $aperturas - $responseCount),
+            'porcentaje' => $aperturas > 0
+                ? (int) round(min($responseCount, $aperturas) / $aperturas * 100)
+                : null,
+        ];
+
         return view('results.show', compact(
             'survey', 'responses', 'stats', 'questions',
             'responseCount', 'latestResponse', 'hasRegistered', 'quiz',
-            'esDueno', 'colaboradores'
+            'esDueno', 'colaboradores', 'tasa'
         ));
     }
 

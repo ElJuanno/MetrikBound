@@ -608,7 +608,11 @@
 @endphp
 
     @if(session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
+        {{-- El autor escribe este mensaje: se limpia otra vez al pintarlo, no
+             solo al guardarlo, para que ninguna via de escritura futura pueda
+             saltarse la lista blanca. --}}
+        @php $gracias = \App\Support\SafeHtml::clean(session('success')); @endphp
+        <div class="alert alert-success">{!! $gracias !!}</div>
     @endif
 
     @if(session('quiz_result'))

@@ -325,8 +325,28 @@ Every `BuilderController` action calls `authorizeSurvey()` / `authorizeBlock()` 
 
 Auth is Laravel Breeze (Blade) plus Socialite Google OAuth (`/auth/google`).
 
+### Counting who opened the link, not only who answered
+
+`survey_views` was in the first migration and **nothing ever wrote to it** — the fourth case in this codebase of a table built and never wired. Results could only count responses, and "0 respuestas" does not distinguish *nobody received the link* from *they opened it and left*; the two ask for opposite fixes (spread it wider vs. shorten the survey).
+
+`PublicSurveyController::registrarApertura()` writes one row per person: it hashes the IP (same as `responses` — enough to avoid counting a reload twice, and it stores nothing about who), and **skips the owner**, who opens their own survey every time they preview it and would otherwise own the whole statistic.
+
+The counter starts the day it was added, so a survey that already had responses has zero openings. Showing `0` next to `12 respuestas` reads as a broken number rather than as missing data, so `$tasa['sinDatos']` renders `—` / *se cuentan desde hoy* instead. A survey with nothing yet still shows a real `0` — there it is true.
+
+The four stat cells stayed four: *Preguntas* and *Con datos* were spending two cells on one subject (the second already said "de N"), so they merged and freed the slot. `tests/Feature/TasaDeRespuestaTest.php` pins the dedupe, the owner exclusion, that the raw IP is never stored, and the "sin datos" case.
+
+### The closing message is the author's, not ours
+
+`'Gracias por responder la encuesta.'` was hardcoded in `PublicSurveyController::submit()` — identical for a satisfaction survey and a course enrolment. It is the one screen read with guaranteed attention (the person just spent their time and wants to know what happens now), and it was spent on a generic thank-you.
+
+`SurveyCierreController` writes `settings_json.gracias` from a panel on the results page. Empty **unsets** the key rather than storing an empty string, so it falls back to the default instead of leaving a blank screen. The text is author-written and read by strangers, so it goes through `SafeHtml::clean()` — at write time *and* again at render, so no future write path can bypass the whitelist.
+
+That second render-time clean is why `test_every_raw_render_comes_from_the_sanitiser` now allows two variables (`$html`, `$gracias`) and asserts **each one is assigned from `SafeHtml::clean`**. Checking only that the string `SafeHtml::clean(` appears somewhere was sufficient with one variable; with two, `$html`'s call would have covered for a `$gracias` coming from anywhere.
+
 ### Known remaining issues
 
-- `survey_access`, `survey_views`, `survey_collaborators`, `survey_drafts` tables exist in migrations but have no models or code references.
+- `survey_access` and `survey_drafts` tables exist in migrations but have no models or code references.
 - The FK migrations declare each foreign key twice (named + unnamed), producing duplicate indexes.
-- The builder has no undo: `Delete`/`Backspace` on a selected block deletes it immediately, server-side included.
+- The pass mark is hardcoded at 60% in `ResultsController`'s SQL (`score / max_score >= 0.6`). It is neither configurable nor shown to the respondent, so "aprobados" counts against a threshold nobody agreed to.
+
+Two entries were removed from this list because they had stopped being true: `survey_views` and `survey_collaborators` now have models and code, and **the builder does have undo/redo** (`pushHistory`/`undo`/`redo` in `store.js`, documented above). A stale known-issues list is worse than none — it sends you to re-solve what is already solved.

@@ -55,7 +55,10 @@ class SeguridadHtmlTest extends TestCase
 
         $this->assertNotEmpty($m[1], 'No se encontro ningun render crudo');
 
-        $permitidas = ['$html'];
+        // Cada variable de esta lista tiene que venir de SafeHtml::clean en la
+        // misma vista: $html es el contenido de los bloques y $gracias el
+        // mensaje de cierre que escribe el autor.
+        $permitidas = ['$html', '$gracias'];
         $sospechosas = array_values(array_diff(array_unique($m[1]), $permitidas));
 
         $this->assertSame(
@@ -66,11 +69,17 @@ class SeguridadHtmlTest extends TestCase
   ', $sospechosas)
         );
 
-        $this->assertStringContainsString(
-            'SafeHtml::clean(',
-            $vista,
-            '$html dejo de limpiarse'
-        );
+        // Y cada una tiene que asignarse desde el saneador. Comprobar solo que
+        // "SafeHtml::clean(" aparece en el archivo alcanzaba con una variable;
+        // con dos, la llamada de $html taparia que $gracias viniera de
+        // cualquier lado.
+        foreach ($permitidas as $variable) {
+            $this->assertMatchesRegularExpression(
+                '/'.preg_quote($variable, '/').'\s*=\s*(\\\\App\\\\Support\\\\)?SafeHtml::clean\(/',
+                $vista,
+                "{$variable} se renderiza crudo pero no se asigna desde SafeHtml::clean"
+            );
+        }
     }
 
     public function test_a_script_tag_never_reaches_the_respondent(): void

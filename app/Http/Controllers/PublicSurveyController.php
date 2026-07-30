@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Answer;
 use App\Models\Response;
 use App\Models\Survey;
+use App\Models\SurveyView;
 use App\Support\AnswerFiles;
 use App\Support\AnswerValidator;
 use App\Support\ConditionEvaluator;
@@ -29,6 +30,8 @@ class PublicSurveyController extends Controller
         if ($cerrada = $this->windowResponse($survey)) {
             return $cerrada;
         }
+
+        $this->registrarApertura($survey, $request);
 
         $mode = $request->get('mode');
 
@@ -203,7 +206,7 @@ class PublicSurveyController extends Controller
         }
 
         return redirect($redirectUrl)
-            ->with('success', 'Gracias por responder la encuesta.');
+            ->with('success', $survey->mensajeGracias());
     }
 
     /**
@@ -250,6 +253,41 @@ class PublicSurveyController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * Anota que alguien abrio el enlace.
+     *
+     * Sirve para una sola cuenta: cuanta gente entro y no respondio. Sin ella
+     * "3 respuestas" no distingue entre nadie abrio el enlace y el formulario
+     * espanta, que piden arreglos opuestos.
+     *
+     * No cuenta al dueno: abre su propia encuesta cada vez que la previsualiza
+     * y se llevaria la estadistica entera. Se guarda una fila por persona, no
+     * por recarga, porque lo que interesa es cuanta gente distinta llego.
+     */
+    private function registrarApertura(Survey $survey, Request $request): void
+    {
+        if (auth()->check() && $survey->isOwnedBy(auth()->user())) {
+            return;
+        }
+
+        $ipHash = hash('sha256', (string) $request->ip());
+
+        // Contar una vez por persona: recargar no es volver a llegar
+        $yaVisto = SurveyView::where('survey_id', $survey->id)
+            ->where('ip_hash', $ipHash)
+            ->exists();
+
+        if ($yaVisto) {
+            return;
+        }
+
+        SurveyView::create([
+            'survey_id' => $survey->id,
+            'ip_hash' => $ipHash,
+            'viewed_at' => now(),
+        ]);
     }
 
     private function alreadyAnswered(Survey $survey, string $ipHash): bool

@@ -108,6 +108,19 @@ class Survey extends Model
         return $this->status === 'published' && ! $this->isScheduled() && ! $this->hasClosed();
     }
 
+    /**
+     * El mensaje que se muestra al entregar.
+     *
+     * Ya viene limpio de SurveyCierreController; aqui solo se elige entre lo
+     * que escribio el autor y el texto por defecto.
+     */
+    public function mensajeGracias(): string
+    {
+        $texto = trim((string) ($this->settings_json['gracias'] ?? ''));
+
+        return $texto !== '' ? $texto : \App\Http\Controllers\SurveyCierreController::POR_DEFECTO;
+    }
+
     public function collaborators()
     {
         return $this->hasMany(SurveyCollaborator::class, 'survey_id');

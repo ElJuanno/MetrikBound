@@ -79,9 +79,14 @@
 
     <section class="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-4">
         @foreach([
-            ['Respuestas', $responseCount, null],
-            ['Preguntas', $questionCount, null],
-            ['Con datos', $answeredQuestions, $questionCount > 0 ? 'de '.$questionCount : null],
+            ['Respuestas', $responseCount, $tasa['porcentaje'] !== null ? $tasa['porcentaje'].'% de quienes la abrieron' : null],
+            // Abrir y no responder es el dato que faltaba: sin el, cero
+            // respuestas no distingue "nadie recibio el enlace" de "lo
+            // abrieron y se fueron", y cada caso pide lo contrario.
+            ['Aperturas',
+                $tasa['sinDatos'] ? '—' : $tasa['aperturas'],
+                $tasa['sinDatos'] ? 'se cuentan desde hoy' : ($tasa['abandonos'] > 0 ? $tasa['abandonos'].' sin responder' : null)],
+            ['Preguntas', $questionCount, $answeredQuestions.' con datos'],
             ['Última', $latestResponse?->completed_at?->diffForHumans() ?? '—', $latestResponse?->completed_at?->format('d/m/Y H:i')],
         ] as [$etiqueta, $valor, $pie])
             <div class="bg-white px-5 py-4">
@@ -137,6 +142,38 @@
     @endif
 
     @if($esDueno)
+        <section class="card">
+            <div>
+                <h2 class="text-base font-semibold text-slate-950">Mensaje de cierre</h2>
+                <p class="mt-1 text-sm text-slate-500">
+                    Lo que lee la persona justo después de enviar. Es la única pantalla
+                    que se lee con atención garantizada: sirve para decir qué pasa ahora.
+                </p>
+            </div>
+
+            <form method="POST" action="{{ route('surveys.cierre', $survey) }}" class="mt-4">
+                @csrf @method('PUT')
+
+                <label for="gracias" class="sr-only">Mensaje de cierre</label>
+                <textarea id="gracias" name="gracias" rows="2"
+                          maxlength="{{ \App\Http\Controllers\SurveyCierreController::LARGO_MAXIMO }}"
+                          class="input w-full"
+                          placeholder="{{ \App\Http\Controllers\SurveyCierreController::POR_DEFECTO }}"
+                          >{{ old('gracias', $survey->settings_json['gracias'] ?? '') }}</textarea>
+
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-xs text-slate-500">
+                        Si lo dejas vacío se muestra «{{ \App\Http\Controllers\SurveyCierreController::POR_DEFECTO }}».
+                    </p>
+                    <button type="submit" class="btn-secondary">Guardar</button>
+                </div>
+
+                @error('gracias')
+                    <p class="mt-2 text-xs text-rose-600">{{ $message }}</p>
+                @enderror
+            </form>
+        </section>
+
         <section class="card">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
