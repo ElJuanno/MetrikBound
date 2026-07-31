@@ -325,6 +325,20 @@ Every `BuilderController` action calls `authorizeSurvey()` / `authorizeBlock()` 
 
 Auth is Laravel Breeze (Blade) plus Socialite Google OAuth (`/auth/google`).
 
+### The question's text lives in the numbered heading, and the public view didn't know
+
+Templates put the enunciado in the `number_heading` and ship the question block with `props.html = ''`. The public view read it as `$props['html'] ?? $props['label'] ?? 'Pregunta'` — and **`??` only catches `null`**, so an empty string rendered an empty `<label>`; where the value really was `null`, respondents were shown the literal placeholder word **"Pregunta"**.
+
+The worse half was invisible: the option group's `aria-labelledby` pointed at that empty label, so the accessible name of every `radiogroup` was the empty string — the attribute existed precisely to stop the options being read loose. Measured on the customer-satisfaction template: 6 empty labels, 2 unnamed groups.
+
+`$textoCrudo`/`$tieneTexto` now treat blank as absent: no label element is drawn, and the group is named from `$__ultimoEncabezado`, the last `number_heading` seen while looping the page. A question that does carry its own text still labels itself by `id` as before.
+
+`--h` had the same shape of bug: `$node['h'] ?? 120` invented a height for every block the template left null. On desktop it changed nothing (blocks are absolutely positioned by `--y`), but the flow layout below 860px overrides `height` and **not** `min-height`, so a 29px badge sat in a 120px box. Across the first ten blocks that was ~400px of dead air, and every element carried identical vertical weight — the page read as flat and unfinished. Flow mode now sets `min-height: 0`, except `.s-flush` bands and images where the box *is* the design.
+
+Star ratings hid their radio with `display: none`, which removes it from the tab order **and** the accessibility tree: the control could not be operated without a mouse. They use `.visualmente-oculto` with an `aria-label` now, plus a `:focus-within` ring, since the input itself is invisible.
+
+`tests/Feature/PreguntaSinTextoPropioTest.php` pins all of it. None of these had a test because every existing fixture gave its questions explicit text — which is exactly why it shipped.
+
 ### There were two pass marks, and the author chose neither
 
 The respondent's card said *Aprobado* from 50% up; `ResultsController`'s SQL counted `aprobados` from `score / max_score >= 0.6`; the results page printed a hardcoded "Con 60% o más". At 55% the same submission was **passed for the person who took it and failed for the person grading it**, and no author had picked either number.

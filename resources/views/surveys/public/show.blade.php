@@ -56,9 +56,13 @@
             width: var(--sheet-w, 794px);
             min-height: var(--sheet-h, 1123px);
             background: #ffffff;
-            border-radius: 8px;
+            border-radius: 12px;
             border: 1px solid #e3e6e9;
-            box-shadow: 0 1px 2px rgba(20,23,26,.06);
+            /* Dos capas: un trazo de contacto y una sombra larga y suave. Con
+               una sola de 1px la hoja no se despegaba del fondo y la pagina se
+               leia como un documento plano en vez de como papel. */
+            box-shadow: 0 1px 2px rgba(20,23,26,.05),
+                        0 14px 34px -14px rgba(20,23,26,.18);
             overflow: visible;
         }
 
@@ -234,10 +238,33 @@
         .star-label {
             cursor: pointer;
             transition: transform .12s;
+            border-radius: 8px;
         }
 
         .star-label:hover {
             transform: scale(1.15);
+        }
+
+        /* El foco tiene que verse: el input esta oculto a la vista, asi que
+           sin esto quien navega con teclado no sabe donde esta. */
+        .star-label:focus-within {
+            outline: 2px solid #2f6feb;
+            outline-offset: 2px;
+        }
+
+        /* Marca redonda del recuadro con titulo */
+        .callout-mark {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 700;
+            font-style: normal;
+            line-height: 1;
+            flex: 0 0 auto;
         }
 
         /* Opciones: fila con area propia, estado hover y seleccion visible.
@@ -254,7 +281,10 @@
             transition: border-color .15s, background-color .15s;
         }
 
-        .q-opt:hover { border-color: #cfd4d9; background: #fbfcfd; }
+        .q-opt:hover {
+            border-color: #c3c9d0;
+            background: #fbfcfd;
+        }
 
         /* Despues del hover a proposito: la seleccion tiene que ganar aunque
            el puntero este encima. */
@@ -262,6 +292,15 @@
         .q-opt:hover:has(input:checked) {
             border-color: #2f6feb;
             background: #f5f8ff;
+            /* Un segundo trazo en vez de un borde mas grueso: engordar el
+               borde mueve el texto un pixel al marcar y la fila da un salto. */
+            box-shadow: inset 0 0 0 1px #2f6feb;
+        }
+
+        /* El foco se ve en la fila entera, no solo en el circulito nativo. */
+        .q-opt:focus-within {
+            outline: 2px solid #2f6feb;
+            outline-offset: 2px;
         }
 
         .q-opt input[type="radio"],
@@ -554,9 +593,20 @@
                 position: static;
                 width: 100%;
                 height: auto;
+                /* En flujo el alto del lienzo ya no significa nada: aqui manda
+                   el contenido y el margen de abajo da el ritmo. Sin esto,
+                   min-height seguia aplicando el alto del editor y un badge de
+                   29px se dibujaba dentro de una caja de 120: cada bloque
+                   arrastraba entre 42 y 87px de aire vacio y la pagina perdia
+                   toda jerarquia — todo pesaba igual. */
+                min-height: 0;
                 padding: 0;
                 margin: 0 0 22px;
             }
+
+            /* Salvo donde el alto es la figura y no una caja de contenido:
+               las bandas y las imagenes se aplastarian sin el. */
+            .s-block.s-flush { min-height: var(--h, 0); }
 
             .s-block.s-decor { display: none; }
 
@@ -691,6 +741,14 @@
             <div class="sheet-watermark">MetrikBound.com</div>
             @php $__paginas = \App\Support\SurveyPages::group($nodes); @endphp
             @foreach($__paginas as $__p => $__nodosPagina)
+            @php
+                // Las plantillas ponen el enunciado en el encabezado numerado y
+                // dejan la pregunta sin texto propio. Se recuerda el ultimo
+                // encabezado para poder nombrar al grupo de opciones: sin esto
+                // su aria-labelledby apuntaba a una etiqueta vacia y el lector
+                // de pantalla anunciaba el grupo sin decir de que pregunta era.
+                $__ultimoEncabezado = '';
+            @endphp
             <div class="survey-page" data-page="{{ $__p }}" @if($__p > 0) hidden @endif>
             @foreach($__nodosPagina as $i => $node)
                 @php
@@ -701,12 +759,31 @@
                     // Obtener el texto/título del bloque
                     // El autor escribe este HTML y aqui se muestra sin escapar
                     // a gente que no lo conoce: pasa por la lista blanca.
-                    $html = \App\Support\SafeHtml::clean($props['html'] ?? $props['label'] ?? 'Pregunta');
+                    //
+                    // Cadena vacia cuenta como "sin texto": "?? " solo atrapa
+                    // null, y las plantillas mandan '' a proposito porque el
+                    // enunciado vive en el encabezado numerado. Antes eso
+                    // pintaba una etiqueta vacia, o la palabra "Pregunta"
+                    // cuando el valor era null — un marcador de posicion
+                    // publicado a quien responde.
+                    $textoCrudo = trim((string) ($props['html'] ?? $props['label'] ?? ''));
+                    $tieneTexto = $textoCrudo !== '';
+                    $html = \App\Support\SafeHtml::clean($textoCrudo);
+
+                    // Nombre accesible del grupo cuando la pregunta no trae
+                    // texto propio: el encabezado numerado que la precede.
+                    $etiquetaGrupo = $tieneTexto ? '' : $__ultimoEncabezado;
+
+                    if ($kind === 'number_heading') {
+                        $__ultimoEncabezado = trim(strip_tags($textoCrudo));
+                    }
 
                     $x = $node['x'] ?? 0;
                     $y = $node['y'] ?? 0;
                     $w = $node['w'] ?? 320;
-                    $h = $node['h'] ?? 120;
+                    // Sin alto declarado no se inventa uno: 120 era una
+                    // constante arbitraria que no describe a ningun bloque.
+                    $h = $node['h'] ?? null;
 
                     $required = !empty($props['required']);
                     $inputName = "answers[".$originalIndex."]";
@@ -745,7 +822,7 @@
                     --x: {{ $x }}px;
                     --y: {{ $y }}px;
                     --w: {{ $w }}px;
-                    @if($needsHeight)--h: {{ $h }}px;@endif
+                    @if($needsHeight && $h)--h: {{ $h }}px;@endif
                     font-family: {{ $fontFamily }};
                     {{ $boxStyle }}
                 ">
@@ -839,9 +916,11 @@
                         @endif
 
                     @elseif($kind === 'q_text')
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
 
                         <input
                             type="text"
@@ -852,13 +931,15 @@
                         >
 
                     @elseif($kind === 'q_radio')
+                        @if($tieneTexto)
                         <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
 
                         {{-- role + aria-labelledby: sin esto el lector de pantalla
                              lee las opciones sueltas, sin decir de que pregunta son. --}}
-                        <div role="radiogroup" aria-labelledby="etq-{{ $originalIndex }}"
+                        <div role="radiogroup" @if($tieneTexto)aria-labelledby="etq-{{ $originalIndex }}"@elseif($etiquetaGrupo !== '')aria-label="{{ $etiquetaGrupo }}"@endif
                              style="display:flex; flex-direction:column; gap:10px; margin-top:8px;">
                             @foreach($options as $option)
                                 <label class="q-opt" style="font-size:{{ $fontSize }}px;">
@@ -869,11 +950,13 @@
                         </div>
 
                     @elseif($kind === 'q_check')
+                        @if($tieneTexto)
                         <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
 
-                        <div role="group" aria-labelledby="etq-{{ $originalIndex }}"
+                        <div role="group" @if($tieneTexto)aria-labelledby="etq-{{ $originalIndex }}"@elseif($etiquetaGrupo !== '')aria-label="{{ $etiquetaGrupo }}"@endif
                              style="display:flex; flex-direction:column; gap:10px; margin-top:8px;">
                             @foreach($options as $option)
                                 <label class="q-opt" style="font-size:{{ $fontSize }}px;">
@@ -884,9 +967,11 @@
                         </div>
 
                     @elseif($kind === 'q_select')
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
 
                         <select
                             name="{{ $inputName }}"
@@ -900,9 +985,11 @@
                         </select>
 
                     @elseif($kind === 'q_date')
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
 
                         <input
                             type="date"
@@ -917,9 +1004,11 @@
                             $max = (int)($props['max'] ?? 5);
                         @endphp
 
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
 
                         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
                             @for($r = $min; $r <= $max; $r++)
@@ -931,9 +1020,11 @@
                         </div>
 
                     @elseif($kind === 'q_yesno')
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
 
                         <div style="display:flex; gap:10px; margin-top:10px;">
                             <label class="yesno-btn yes">
@@ -951,15 +1042,24 @@
                             $stars = (int)($props['stars'] ?? 5);
                         @endphp
 
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
 
                         <div style="display:flex; gap:6px; margin-top:10px; justify-content:center;">
                             @for($s = 1; $s <= $stars; $s++)
                                 <label class="star-label">
-                                    <input type="radio" name="{{ $inputName }}" value="{{ $s }}" style="display:none;" {{ $required ? 'required' : '' }}>
-                                    <svg style="width:32px;height:32px;fill:#e5e7eb;transition:fill 0.2s;" class="star-icon" viewBox="0 0 24 24">
+                                    {{-- Oculto a la vista pero no al teclado: con display:none
+                                         el input sale del orden de tabulacion y del arbol de
+                                         accesibilidad, asi que la puntuacion no se podia dar
+                                         sin raton ni anunciar en un lector de pantalla. --}}
+                                    <input type="radio" name="{{ $inputName }}" value="{{ $s }}"
+                                           class="visualmente-oculto"
+                                           aria-label="{{ $s }} {{ $s === 1 ? 'estrella' : 'estrellas' }}"
+                                           {{ $required ? 'required' : '' }}>
+                                    <svg style="width:32px;height:32px;fill:#d7dbe0;transition:fill 0.2s;" class="star-icon" viewBox="0 0 24 24">
                                         <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                                     </svg>
                                 </label>
@@ -973,9 +1073,11 @@
                             $range = $max - $min + 1;
                         @endphp
 
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
 
                         @if($range <= 15)
                             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
@@ -1083,7 +1185,12 @@
                         @endphp
                         <div style="border:1.5px solid {{ $borde }}; border-radius:14px; background:{{ $fondo }}; overflow:hidden;">
                             <div style="display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid {{ $borde }}20; background:{{ $borde }}10;">
-                                <span aria-hidden="true">{{ $icono }}</span>
+                                {{-- Marca redonda: las plantillas mandan una letra suelta
+                                     ("i") y sin caja se leia como un signo perdido al lado
+                                     del titulo. Con el circulo, tanto una letra como un
+                                     emoji quedan como icono. --}}
+                                <span class="callout-mark" aria-hidden="true"
+                                      style="background:{{ $borde }}1a; color:{{ $borde }};">{{ $icono }}</span>
                                 <strong style="font-size:13px; color:{{ $borde }};">{{ $titulo }}</strong>
                             </div>
                             <div style="padding:12px 14px; font-size:{{ $fontSize }}px; color:{{ $props['color'] ?? '#1e293b' }}; line-height:1.6;">{!! $html !!}</div>
@@ -1200,25 +1307,31 @@
                         </div>
 
                     @elseif($kind === 'q_textarea')
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
                         <textarea name="{{ $inputName }}" class="q-input" rows="{{ (int)($props['rows'] ?? 4) }}"
                                   placeholder="{{ $props['placeholder'] ?? 'Escribe tu respuesta' }}"
                                   style="resize:vertical;" {{ $required ? 'required' : '' }}></textarea>
 
                     @elseif($kind === 'q_email' || $kind === 'q_phone')
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
                         <input type="{{ $kind === 'q_email' ? 'email' : 'tel' }}" name="{{ $inputName }}" class="q-input"
                                placeholder="{{ $props['placeholder'] ?? ($kind === 'q_email' ? 'nombre@correo.com' : '+54 11 1234 5678') }}"
                                {{ $required ? 'required' : '' }}>
 
                     @elseif($kind === 'q_file')
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
                         <input type="file" name="{{ $inputName }}" class="q-file"
                                accept="{{ \App\Support\AnswerFiles::accept() }}"
                                {{ $required ? 'required' : '' }}>
@@ -1228,9 +1341,11 @@
                         </p>
 
                     @elseif($kind === 'q_nps')
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
                         <div style="display:flex;gap:4px;margin-top:8px;">
                             @for($n = 0; $n <= 10; $n++)
                                 <label class="scale-label" style="flex:1;min-width:0;">
@@ -1249,9 +1364,11 @@
                             $cols = $props['options'] ?? [];
                             $matrixRows = $props['rows'] ?? [];
                         @endphp
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
                         <table style="width:100%;border-collapse:collapse;">
                             <thead>
                                 <tr>
@@ -1278,9 +1395,11 @@
                         </table>
 
                     @elseif($kind === 'q_ranking')
+                        @if($tieneTexto)
                         <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
+                        @endif
                         {{-- Arrastrar para ordenar. Las posiciones las renumera el JS
                              al soltar, asi que nunca puede haber dos iguales. --}}
                         <div class="rank-list" style="display:flex;flex-direction:column;gap:8px;">
@@ -1427,7 +1546,7 @@ document.addEventListener('DOMContentLoaded', () => {
         label.addEventListener('mouseenter', () => {
             group.forEach((l, i) => {
                 const svg = l.querySelector('.star-icon');
-                if (svg) svg.style.fill = i <= idx ? '#fbbf24' : '#e5e7eb';
+                if (svg) svg.style.fill = i <= idx ? '#fbbf24' : '#d7dbe0';
             });
         });
 
@@ -1435,14 +1554,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const checked = group.findIndex(l => l.querySelector('input')?.checked);
             group.forEach((l, i) => {
                 const svg = l.querySelector('.star-icon');
-                if (svg) svg.style.fill = (checked >= 0 && i <= checked) ? '#fbbf24' : '#e5e7eb';
+                if (svg) svg.style.fill = (checked >= 0 && i <= checked) ? '#fbbf24' : '#d7dbe0';
             });
         });
 
         label.addEventListener('click', () => {
             group.forEach((l, i) => {
                 const svg = l.querySelector('.star-icon');
-                if (svg) svg.style.fill = i <= idx ? '#fbbf24' : '#e5e7eb';
+                if (svg) svg.style.fill = i <= idx ? '#fbbf24' : '#d7dbe0';
             });
         });
     });
