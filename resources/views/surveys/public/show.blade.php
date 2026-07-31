@@ -793,7 +793,7 @@
                     $color = $props['color'] ?? '#0f172a';
                     $fontFamily = \App\Support\BuilderFonts::cssStack($props['font'] ?? null);
                     // radius, sombra, padding, interlineado, negrita, degradado...
-                    $boxStyle = \App\Support\BlockStyles::boxString($props);
+                    $boxStyle = \App\Support\BlockStyles::boxString($props, $kind);
                 @endphp
 
                 @php

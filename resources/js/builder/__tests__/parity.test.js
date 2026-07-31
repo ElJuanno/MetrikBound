@@ -26,7 +26,7 @@ describe('estilos de bloque coinciden con App\\Support\\BlockStyles', () => {
   });
 
   it.each(casos.map((c, i) => [i, c]))('caso %i: %j', (_i, caso) => {
-    expect(resolveBoxStyleString(caso.props)).toBe(caso.esperado);
+    expect(resolveBoxStyleString(caso.props, caso.kind ?? null)).toBe(caso.esperado);
   });
 });
 

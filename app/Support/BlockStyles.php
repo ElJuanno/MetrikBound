@@ -21,6 +21,25 @@ class BlockStyles
     ];
 
     /**
+     * Tipos cuyo contenido ya dibuja su propia figura con props.bg.
+     *
+     * En un badge, bg es el color de la pastilla; en un recuadro, el de la
+     * tarjeta. Si ademas se pinta la caja del bloque, la misma propiedad
+     * colorea dos superficies: la plantilla ponia bg blanco en el badge para
+     * la pastilla y salia un rectangulo blanco de 150x63 alrededor de una
+     * pastilla de 88x29, flotando sobre la franja verde. La caja es el marco,
+     * no la figura.
+     */
+    private const FONDO_LO_PINTA_EL_CONTENIDO = [
+        'badge', 'badge_solid', 'callout', 'callout_tip',
+    ];
+
+    public static function contenidoPintaSuFondo(?string $kind): bool
+    {
+        return $kind !== null && in_array($kind, self::FONDO_LO_PINTA_EL_CONTENIDO, true);
+    }
+
+    /**
      * Fondo del bloque: color plano o degradado si props.gradient esta activo.
      */
     public static function background(array $props): string
@@ -45,7 +64,7 @@ class BlockStyles
      *
      * @return array<string, string>
      */
-    public static function box(array $props): array
+    public static function box(array $props, ?string $kind = null): array
     {
         $out = [];
 
@@ -84,7 +103,8 @@ class BlockStyles
             $out['text-decoration'] = 'underline';
         }
 
-        $background = self::background($props);
+        // El fondo va a la caja salvo en los tipos que ya lo dibujan dentro
+        $background = self::contenidoPintaSuFondo($kind) ? '' : self::background($props);
         if ($background !== '') {
             $out['background'] = $background;
         }
@@ -95,11 +115,11 @@ class BlockStyles
     /**
      * Cadena lista para un atributo style.
      */
-    public static function boxString(array $props): string
+    public static function boxString(array $props, ?string $kind = null): string
     {
         $parts = [];
 
-        foreach (self::box($props) as $property => $value) {
+        foreach (self::box($props, $kind) as $property => $value) {
             $parts[] = "{$property}:{$value}";
         }
 

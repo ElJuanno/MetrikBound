@@ -133,5 +133,47 @@
       "lineHeight": "1.25"
     },
     "esperado": "border-radius:8px;padding:4px;line-height:1.25"
+  },
+  {
+    "_nota": "El fondo va a la caja cuando el tipo no dibuja figura propia",
+    "kind": "text",
+    "props": {
+      "bg": "#ffffff"
+    },
+    "esperado": "background:#ffffff"
+  },
+  {
+    "_nota": "En badge, bg es la pastilla: la caja no se pinta o queda un rectangulo opaco alrededor",
+    "kind": "badge",
+    "props": {
+      "bg": "#ffffff"
+    },
+    "esperado": ""
+  },
+  {
+    "_nota": "Lo mismo en recuadro con titulo: bg es la tarjeta",
+    "kind": "callout",
+    "props": {
+      "bg": "#f8fafc",
+      "radius": 14
+    },
+    "esperado": "border-radius:14px"
+  },
+  {
+    "_nota": "El resto de propiedades del badge si siguen yendo a la caja",
+    "kind": "badge",
+    "props": {
+      "bg": "#ffffff",
+      "padding": 12,
+      "shadow": "sm"
+    },
+    "esperado": "padding:12px;box-shadow:0 1px 3px rgba(15,23,42,.12)"
+  },
+  {
+    "_nota": "Sin kind se comporta como siempre",
+    "props": {
+      "bg": "#eef2ff"
+    },
+    "esperado": "background:#eef2ff"
   }
 ]

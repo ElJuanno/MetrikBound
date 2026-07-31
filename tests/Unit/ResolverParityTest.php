@@ -38,7 +38,7 @@ class ResolverParityTest extends TestCase
         foreach ($casos as $i => $caso) {
             $this->assertSame(
                 $caso['esperado'],
-                BlockStyles::boxString($caso['props']),
+                BlockStyles::boxString($caso['props'], $caso['kind'] ?? null),
                 "Caso {$i}: BlockStyles difiere de la fixture. Si el cambio es a "
                 .'proposito, actualizar tests/fixtures/block-styles.json y revisar '
                 .'resources/js/builder/styles.js.'

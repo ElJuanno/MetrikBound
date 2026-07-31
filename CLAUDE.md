@@ -325,6 +325,16 @@ Every `BuilderController` action calls `authorizeSurvey()` / `authorizeBlock()` 
 
 Auth is Laravel Breeze (Blade) plus Socialite Google OAuth (`/auth/google`).
 
+### `props.bg` was painting two surfaces
+
+In a `badge`, `bg` is the pill's colour; in a `callout`, the card's. But the box resolver also put it on the block's own box, so one property coloured two things. The template sets the badge's `bg` to white so the pill reads against the green header band — and that produced a **white 150×63 rectangle around an 88×29 pill**, floating on the band. On the editor canvas it was worse: the pill is white on a white box, so all you saw was the slab.
+
+`BlockStyles::box()` / `resolveBoxStyle()` now take the block's `kind` and skip the box background for `FONDO_LO_PINTA_EL_CONTENIDO` (`badge`, `badge_solid`, `callout`, `callout_tip`). Everything else about the box — radius, padding, shadow — still applies; only the background is withheld. `kind` defaults to null, so every existing call behaves exactly as before.
+
+Three call sites had to pass it: the public view's `boxString`, and `render.js` (four `applyBoxStyle` calls plus two places that set `el.style.background` from `block.props.bg` directly). The direct ones are why fixing only the resolver would have left the canvas broken.
+
+`tests/fixtures/block-styles.json` carries an optional `kind` per case and both parity suites read it, so the two resolvers stay pinned to the same rule. `tests/Unit/FondoDeLaCajaTest.php` covers the PHP side including the gradient path, which reaches the background through a different branch.
+
 ### The question's text lives in the numbered heading, and the public view didn't know
 
 Templates put the enunciado in the `number_heading` and ship the question block with `props.html = ''`. The public view read it as `$props['html'] ?? $props['label'] ?? 'Pregunta'` — and **`??` only catches `null`**, so an empty string rendered an empty `<label>`; where the value really was `null`, respondents were shown the literal placeholder word **"Pregunta"**.

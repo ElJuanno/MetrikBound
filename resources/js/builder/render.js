@@ -1,5 +1,5 @@
 import { FONT_LIST, SIZE_LIST } from './config';
-import { applyBoxStyle } from './styles';
+import { applyBoxStyle, contenidoPintaSuFondo } from './styles';
 import { HANDLES } from './resize';
 import { OPERATORS } from './conditions';
 
@@ -950,7 +950,7 @@ export function renderBlockElement(block) {
 
   el.style.zIndex = String(block.z || 1);
   el.style.textAlign = block.props.align || 'left';
-  applyBoxStyle(el, block.props);
+  applyBoxStyle(el, block.props, block.kind);
 
   if (block.kind === 'divider') {
     el.style.minWidth = '280px';
@@ -994,7 +994,9 @@ export function renderBlockElement(block) {
     el.style.color = block.props.color;
   }
 
-  if (block.props.bg) {
+  // El fondo lo pinta el contenido en badge y recuadro: pintarlo tambien en
+  // la caja deja un rectangulo opaco alrededor de la pastilla.
+  if (block.props.bg && !contenidoPintaSuFondo(block.kind)) {
     el.style.background = block.props.bg;
   }
 
@@ -1181,7 +1183,7 @@ export function rebuildBlock(id) {
   el.style.width = `${block.w}px`;
   el.style.zIndex = String(block.z || 1);
   el.style.textAlign = block.props.align || 'left';
-  applyBoxStyle(el, block.props);
+  applyBoxStyle(el, block.props, block.kind);
 
   const fixedHeightKinds = ['shape_rect', 'shape_triangle', 'shape_diagonal', 'header_band', 'footer_band', 'field_signature'];
   
@@ -1205,7 +1207,7 @@ export function rebuildBlock(id) {
   }
 
   // background, radius, sombra, padding, interlineado, etc.
-  applyBoxStyle(el, block.props);
+  applyBoxStyle(el, block.props, block.kind);
 
   applyFont(el, block.props.font || 'system');
   applyFontSize(el, block);
@@ -1261,7 +1263,7 @@ function _patchBlockEl(el, block) {
     el.style.removeProperty('color');
   }
 
-  if (block.props.bg) {
+  if (block.props.bg && !contenidoPintaSuFondo(block.kind)) {
     el.style.background = block.props.bg;
   } else {
     el.style.removeProperty('background');
@@ -1513,7 +1515,7 @@ function bindStyleControls() {
       }
 
       const node = dom.paper?.querySelector(`.block[data-id="${block.id}"]`);
-      if (node) applyBoxStyle(node, block.props);
+      if (node) applyBoxStyle(node, block.props, block.kind);
 
       window.builderAutosave?.();
       window.builderPersistSelected?.();

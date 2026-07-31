@@ -22,6 +22,23 @@ function num(value, fallback) {
 }
 
 /**
+ * Tipos cuyo contenido ya dibuja su propia figura con props.bg.
+ *
+ * En un badge, bg es el color de la pastilla; en un recuadro, el de la
+ * tarjeta. Si ademas se pinta la caja del bloque, la misma propiedad colorea
+ * dos superficies: la plantilla ponia bg blanco en el badge para la pastilla
+ * y salia un rectangulo blanco de 150x63 alrededor de una pastilla de 88x29,
+ * flotando sobre la franja verde. La caja es el marco, no la figura.
+ *
+ * Gemelo de BlockStyles::FONDO_LO_PINTA_EL_CONTENIDO.
+ */
+const FONDO_LO_PINTA_EL_CONTENIDO = ['badge', 'badge_solid', 'callout', 'callout_tip'];
+
+export function contenidoPintaSuFondo(kind) {
+  return FONDO_LO_PINTA_EL_CONTENIDO.includes(kind);
+}
+
+/**
  * Fondo del bloque: color plano o degradado si props.gradient esta activo.
  */
 export function resolveBackground(props = {}) {
@@ -40,7 +57,7 @@ export function resolveBackground(props = {}) {
  * Se devuelven pares en vez de una cadena para que el editor pueda aplicarlas
  * con el.style sin volver a parsear.
  */
-export function resolveBoxStyle(props = {}) {
+export function resolveBoxStyle(props = {}, kind = null) {
   const out = [];
 
   const radius = num(props.radius, 0);
@@ -66,15 +83,16 @@ export function resolveBoxStyle(props = {}) {
   if (props.italic) out.push(['font-style', 'italic']);
   if (props.underline) out.push(['text-decoration', 'underline']);
 
-  const background = resolveBackground(props);
+  // El fondo va a la caja salvo en los tipos que ya lo dibujan dentro
+  const background = contenidoPintaSuFondo(kind) ? '' : resolveBackground(props);
   if (background) out.push(['background', background]);
 
   return out;
 }
 
 /** Misma informacion como cadena CSS, para inyectar en un atributo style. */
-export function resolveBoxStyleString(props = {}) {
-  return resolveBoxStyle(props)
+export function resolveBoxStyleString(props = {}, kind = null) {
+  return resolveBoxStyle(props, kind)
     .map(([prop, value]) => `${prop}:${value}`)
     .join(';');
 }
@@ -95,10 +113,10 @@ const MANAGED_PROPERTIES = [
   'background',
 ];
 
-export function applyBoxStyle(el, props = {}) {
+export function applyBoxStyle(el, props = {}, kind = null) {
   if (!el) return;
 
-  const resolved = new Map(resolveBoxStyle(props));
+  const resolved = new Map(resolveBoxStyle(props, kind));
 
   MANAGED_PROPERTIES.forEach((property) => {
     if (resolved.has(property)) {
