@@ -7,9 +7,9 @@ use App\Support\QuizGrader;
 use Illuminate\Http\Request;
 
 /**
- * Que ve quien responde despues de entregar un examen.
+ * Los ajustes del examen: nota de corte, intentos y que ve quien responde.
  *
- * Son dos decisiones distintas y ninguna puede darse por supuesta: la nota se
+ * Son decisiones distintas y ninguna puede darse por supuesta: la nota se
  * suele querer mostrar, y las respuestas correctas casi nunca, porque quien
  * entrega una vez se lleva la clave y se la pasa al siguiente.
  *
@@ -17,6 +17,11 @@ use Illuminate\Http\Request;
  * settings_json.quiz y no las escribia nadie, asi que el detalle corregido no
  * se mostraba jamas y el comentario que se escribe por pregunta no llegaba a
  * verse nunca.
+ *
+ * Ahora entran por dos sitios: el formulario de la pagina de resultados, que
+ * recarga, y el panel del editor, que guarda por fetch. Por eso responde JSON
+ * cuando se lo piden — el editor no puede recargarse sin perder la seleccion
+ * y el zoom.
  */
 class SurveyQuizSettingsController extends Controller
 {
@@ -30,6 +35,7 @@ class SurveyQuizSettingsController extends Controller
             // Con 0 aprueba una hoja en blanco y con mas de 100 no aprueba
             // nadie: las dos dejan el examen sin sentido.
             'pass_mark' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'single_attempt' => ['nullable', 'boolean'],
         ]);
 
         $settings = $survey->settings_json ?? [];
@@ -40,8 +46,29 @@ class SurveyQuizSettingsController extends Controller
             'passMark' => (int) ($datos['pass_mark'] ?? QuizGrader::APROBADO_POR_DEFECTO),
         ]);
 
-        $survey->update(['settings_json' => $settings]);
+        $cambios = ['settings_json' => $settings];
 
-        return back()->with('success', 'Se actualizó qué ve quien responde.');
+        // Solo si viene en la peticion. El formulario de resultados no manda
+        // este campo, y tratarlo como "no marcado" le abriria los intentos
+        // multiples a cada encuesta cuyo dueno tocara la nota de corte desde
+        // alli — un ajuste que nadie pidio cambiar.
+        if ($request->has('single_attempt')) {
+            $cambios['allow_multiple_responses'] = ! (bool) ($datos['single_attempt'] ?? false);
+        }
+
+        $survey->update($cambios);
+
+        $mensaje = 'Se guardaron los ajustes del examen.';
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'ok' => true,
+                'mensaje' => $mensaje,
+                'quiz' => $settings['quiz'],
+                'single_attempt' => ! $survey->allow_multiple_responses,
+            ]);
+        }
+
+        return back()->with('success', $mensaje);
     }
 }

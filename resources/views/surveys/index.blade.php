@@ -23,7 +23,15 @@
             @forelse($surveys as $s)
                 <article class="entra grid gap-4 px-6 py-5 transition-colors hover:bg-slate-50 lg:grid-cols-[minmax(0,1fr)_120px_120px_260px] lg:items-center" style="--i: {{ $loop->index }}">
                     <div class="min-w-0">
-                        <h2 class="truncate text-base font-semibold text-slate-950">{{ $s->title }}</h2>
+                        {{-- Un examen y una encuesta se administran distinto — nota
+                             de corte, una sola entrega, correccion — y hasta aqui
+                             se veian iguales en la lista. --}}
+                        <div class="flex min-w-0 items-center gap-2">
+                            <h2 class="truncate text-base font-semibold text-slate-950">{{ $s->title }}</h2>
+                            @if(\App\Support\QuizGrader::isQuiz($s->settings_json, $s->builder_state['blocks'] ?? []))
+                                <span class="badge-primary shrink-0">Examen</span>
+                            @endif
+                        </div>
                         <p class="mt-1 text-sm text-slate-600">{{ Str::limit($s->description ?: 'Sin descripción. Agrega contexto en el builder para que sea clara.', 130) }}</p>
                     </div>
 

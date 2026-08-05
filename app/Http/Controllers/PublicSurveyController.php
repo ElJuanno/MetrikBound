@@ -116,7 +116,15 @@ class PublicSurveyController extends Controller
 
         // Se corrige en el servidor: mandar la clave al navegador seria
         // regalar las respuestas en el HTML.
-        $nota = QuizGrader::isQuiz($survey->settings_json, $blocks)
+        // corrige() y no isQuiz(): isQuiz() responde a "se declaro como
+        // examen", y desde que el alta escribe quiz.enabled eso es cierto
+        // desde el primer segundo, sin una sola pregunta puntuada. Con
+        // isQuiz() aqui, publicar un examen antes de poner los puntos
+        // calificaba TODA entrega sobre cero — score 0, max 0 — y quien
+        // respondia recibia "0%, hay que repasar" en vez del mensaje de
+        // cierre. La nota no se recalcula a proposito, asi que esas filas se
+        // quedaban en 0/0 para siempre y entraban en el promedio.
+        $nota = QuizGrader::corrige($survey->settings_json, $blocks)
             ? QuizGrader::grade($blocks, $answersInput)
             : null;
 

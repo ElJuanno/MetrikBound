@@ -113,7 +113,10 @@ class ResultsController extends Controller
         // Examen: promedio y aprobados, en SQL para no traer las notas
         $quiz = null;
 
-        $esExamen = QuizGrader::isQuiz($survey->settings_json, $blocks);
+        // Mismo criterio que al corregir la entrega: un examen declarado y sin
+        // preguntas puntuadas no tiene promedio ni aprobados que enseñar, y la
+        // tarjeta saldria diciendo 0% sobre 0 puntos.
+        $esExamen = QuizGrader::corrige($survey->settings_json, $blocks);
 
         if ($esExamen) {
             // La nota de corte la elige el autor: el 0.6 estaba escrito aqui y
@@ -292,11 +295,41 @@ class ResultsController extends Controller
                 && $stat['points'] > 0
                 && in_array($kind, ['q_text', 'q_textarea'], true);
 
+            // Sin clave, la correccion del servidor no dio veredicto: esas
+            // respuestas estan sin mirar, no falladas. Con clave si lo dio, y
+            // lo que queda es ajustarlo, no revisarlo.
+            $stat['sin_clave'] = ! isset($props['correct'])
+                || $props['correct'] === ''
+                || $props['correct'] === [];
+
             $stats[] = $stat;
         }
 
         $esDueno = $survey->isOwnedBy(auth()->user());
         $colaboradores = $esDueno ? $survey->viewers()->get() : collect();
+
+        // Correccion a mano: cuanto queda por mirar. Sin este numero habia que
+        // abrir pregunta por pregunta para descubrir si faltaba algo, y una
+        // nota a medio corregir se ve igual que una terminada.
+        $correccion = [
+            'preguntas' => count(GradingController::preguntasCorregibles($blocks)),
+            'sinRevisar' => 0,
+        ];
+
+        // Puntos sin revisar de cada entrega, solo de las que se estan
+        // mostrando: esta pantalla no materializa todas las respuestas y esto
+        // no puede ser la excepcion.
+        $pendientesPorEntrega = [];
+
+        if ($esDueno && $correccion['preguntas'] > 0) {
+            $correccion['sinRevisar'] = GradingController::sinRevisar($survey->id, $blocks);
+
+            $pendientesPorEntrega = GradingController::puntosSinRevisarPorEntrega(
+                $survey->id,
+                $blocks,
+                $responses->pluck('id')->all()
+            );
+        }
 
         // Cuanta gente abrio el enlace frente a cuanta respondio. Es lo unico
         // que separa "nadie vio el enlace" de "lo vieron y se fueron": la
@@ -322,7 +355,7 @@ class ResultsController extends Controller
         return view('results.show', compact(
             'survey', 'responses', 'stats', 'questions',
             'responseCount', 'latestResponse', 'hasRegistered', 'quiz',
-            'esDueno', 'colaboradores', 'tasa'
+            'esDueno', 'colaboradores', 'tasa', 'correccion', 'pendientesPorEntrega'
         ));
     }
 
@@ -366,7 +399,7 @@ class ResultsController extends Controller
             ->where('responses.survey_id', $surveyId)
             ->select('answers.id', 'answers.response_id', 'answers.block_id',
                 'answers.block_index', 'answers.value', 'answers.awarded_points',
-                'responses.completed_at')
+                'answers.graded_at', 'responses.completed_at')
             ->orderBy('answers.id')
             ->chunkById(self::ANSWER_CHUNK, function ($answers) use (&$grouped, &$ordinalPorRespuesta, $questionBlockIndexes, $indexByBlockId) {
                 foreach ($answers as $answer) {
@@ -400,6 +433,9 @@ class ResultsController extends Controller
                             'answer_id' => $answer->id,
                             'response_id' => $answer->response_id,
                             'awarded_points' => $answer->awarded_points,
+                            // Sin esto, una respuesta corregida con 0 y otra que
+                            // nadie ha mirado se dibujan igual.
+                            'graded_at' => $answer->graded_at,
                             'date' => $answer->completed_at,
                         ];
                     }

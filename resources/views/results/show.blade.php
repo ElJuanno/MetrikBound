@@ -44,6 +44,12 @@
             @if($responseCount > 0)
                 <a href="{{ route('results.export', $survey) }}" class="btn-secondary">Descargar CSV</a>
             @endif
+            {{-- Aquí abajo solo se ven las primeras 200 respuestas de cada
+                 pregunta abierta; la pantalla de corrección las pagina todas,
+                 que es la única forma de llegar a la 201. --}}
+            @if($esDueno && $correccion['preguntas'] > 0)
+                <a href="{{ route('results.corregir', $survey) }}" class="btn-secondary">Corregir a mano{{ $correccion['sinRevisar'] > 0 ? ' · '.$correccion['sinRevisar'].' sin revisar' : '' }}</a>
+            @endif
             @if($esDueno)
                 <a href="{{ route('builder.edit', $survey) }}" class="btn-primary">Editar encuesta</a>
             @endif
@@ -356,6 +362,11 @@
                             @if($stat['truncated'] ?? false)
                                 <p class="mb-3 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
                                     Se muestran las primeras {{ count($stat['data']) }} de {{ $stat['total_responses'] }} respuestas.
+                                    @if($esDueno && ($stat['correccion_manual'] ?? false))
+                                        {{-- Aquí no caben todas, y las que faltan son justo las
+                                             que no se podían corregir desde ningún sitio. --}}
+                                        <a href="{{ route('results.corregir', $survey) }}" class="font-semibold text-accent-700 hover:underline">Corregirlas todas</a>
+                                    @endif
                                 </p>
                             @endif
                             <div class="grid gap-3">
@@ -393,6 +404,9 @@
                                                            value="{{ $answer['awarded_points'] ?? 0 }}"
                                                            class="input w-20 text-center tabular-nums">
                                                     <span class="text-xs text-slate-500">de {{ rtrim(rtrim(number_format($stat['points'], 2, ',', ''), '0'), ',') }}</span>
+                                                    @if(($stat['sin_clave'] ?? false) && empty($answer['graded_at']))
+                                                        <span class="badge-warning">Sin revisar</span>
+                                                    @endif
                                                     <button type="submit" class="btn-secondary px-3 py-1.5 text-xs">Guardar</button>
                                                 </form>
                                             @endif
@@ -408,10 +422,15 @@
             @endforeach
         </div>
 
-        @if($hasRegistered)
+        {{-- En un examen la tabla se dibuja aunque nadie se haya identificado:
+             antes solo aparecía con respuestas registradas, así que en un
+             examen anónimo no se veía la nota de nadie. --}}
+        @if($hasRegistered || $quiz)
             <section class="card p-6">
                 <h2 class="text-lg font-semibold text-slate-950">Quiénes respondieron</h2>
-                <p class="mt-1 text-sm text-slate-500">Personas identificadas que contestaron esta encuesta.</p>
+                <p class="mt-1 text-sm text-slate-500">
+                    {{ $hasRegistered ? 'Personas identificadas que contestaron esta encuesta.' : 'Cada entrega y su nota. Nadie se identificó, así que se numeran por entrega.' }}
+                </p>
 
                 <div class="mt-5 overflow-x-auto">
                     <table class="w-full text-left text-sm">
@@ -430,10 +449,14 @@
                                 @php
                                     $rName  = $resp->user?->name  ?? ($resp->meta_json['user_name']  ?? null);
                                     $rEmail = $resp->user?->email ?? ($resp->meta_json['user_email'] ?? null);
+                                    // Sin nombre no hay forma de referirse a una entrega, y en un
+                                    // examen hay que poder hablar de la nota de alguien.
+                                    $rAnonimo = 'Anónimo #'.$resp->id;
+                                    $sinRevisar = $pendientesPorEntrega[$resp->id] ?? 0;
                                 @endphp
-                                @if($rName || $rEmail)
+                                @if($rName || $rEmail || $quiz)
                                     <tr>
-                                        <td class="py-3 pr-4 font-semibold text-slate-950">{{ $rName ?? '-' }}</td>
+                                        <td class="py-3 pr-4 font-semibold text-slate-950">{{ $rName ?? ($rEmail ? '-' : $rAnonimo) }}</td>
                                         <td class="py-3 pr-4 text-slate-600">{{ $rEmail ?? '-' }}</td>
                                         @if($quiz)
                                             {{-- La nota de cada persona: sin esto la pagina daba el
@@ -453,6 +476,15 @@
                                                     </span>
                                                 @else
                                                     <span class="text-slate-500">—</span>
+                                                @endif
+
+                                                {{-- Una nota provisional que no dice que es provisional
+                                                     es una nota mal dada: hasta que se revise el texto
+                                                     libre, ese número todavía puede subir. --}}
+                                                @if($sinRevisar > 0)
+                                                    <span class="ml-1 whitespace-nowrap text-xs text-slate-500 tabular-nums">
+                                                        quedan {{ rtrim(rtrim(number_format((float) $sinRevisar, 2, ',', ''), '0'), ',') }} puntos por revisar
+                                                    </span>
                                                 @endif
                                             </td>
                                         @endif

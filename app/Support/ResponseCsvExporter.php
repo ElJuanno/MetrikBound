@@ -27,9 +27,15 @@ class ResponseCsvExporter
         $blocks = self::blocks($survey);
         $columnas = self::columnas($blocks);
 
+        // En un examen las notas tienen que salir del producto: sin estas
+        // columnas, pasar las calificaciones a una planilla obligaba a
+        // copiarlas a mano de la pantalla de resultados.
+        $esExamen = QuizGrader::corrige($survey->settings_json, $blocks);
+        $ajustes = $survey->settings_json;
+
         $nombre = self::nombreArchivo($survey);
 
-        return response()->streamDownload(function () use ($survey, $columnas) {
+        return response()->streamDownload(function () use ($survey, $columnas, $esExamen, $ajustes) {
             $salida = fopen('php://output', 'w');
 
             // BOM: sin esto Excel abre los acentos como mojibake
@@ -37,13 +43,14 @@ class ResponseCsvExporter
 
             fputcsv($salida, array_merge(
                 ['Respuesta', 'Fecha', 'Nombre', 'Correo'],
+                $esExamen ? ['Nota', 'Máximo', '%', 'Aprobado'] : [],
                 array_column($columnas, 'titulo')
             ), ';');
 
             Response::where('survey_id', $survey->id)
                 ->with('user')
                 ->orderBy('id')
-                ->chunkById(self::LOTE, function ($respuestas) use ($salida, $columnas) {
+                ->chunkById(self::LOTE, function ($respuestas) use ($salida, $columnas, $esExamen, $ajustes) {
                     $valores = self::valoresPorRespuesta($respuestas->pluck('id')->all());
 
                     foreach ($respuestas as $respuesta) {
@@ -53,6 +60,10 @@ class ResponseCsvExporter
                             $respuesta->user?->name ?? ($respuesta->meta_json['user_name'] ?? ''),
                             $respuesta->user?->email ?? ($respuesta->meta_json['user_email'] ?? ''),
                         ];
+
+                        if ($esExamen) {
+                            $fila = array_merge($fila, self::nota($respuesta, $ajustes));
+                        }
 
                         $deEsta = $valores[$respuesta->id] ?? [];
 
@@ -132,6 +143,41 @@ class ResponseCsvExporter
         }
 
         return $columnas;
+    }
+
+    /**
+     * Nota, maximo, porcentaje y si aprobo.
+     *
+     * Quien aprueba lo decide QuizGrader::aprueba() y nadie mas: si el CSV
+     * comparase contra su propio numero, la planilla diria una cosa y la
+     * pantalla otra sobre la misma entrega.
+     *
+     * @return array<int, string|int>
+     */
+    private static function nota(Response $respuesta, ?array $ajustes): array
+    {
+        // Entrega anterior a que la encuesta puntuara: no tiene nota, y un 0
+        // diria que esa persona fallo todo.
+        if ($respuesta->score === null || $respuesta->max_score === null) {
+            return ['', '', '', ''];
+        }
+
+        $nota = (float) $respuesta->score;
+        $maximo = (float) $respuesta->max_score;
+        $porcentaje = QuizGrader::percentage($nota, $maximo);
+
+        return [
+            self::numero($nota),
+            self::numero($maximo),
+            $porcentaje,
+            QuizGrader::aprueba($porcentaje, $ajustes) ? 'Sí' : 'No',
+        ];
+    }
+
+    /** Coma decimal: el separador de columnas ya es ';', como en la region. */
+    private static function numero(float $valor): string
+    {
+        return rtrim(rtrim(number_format($valor, 2, ',', ''), '0'), ',');
     }
 
     private static function deLista(?string $valor, int $i): string

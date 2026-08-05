@@ -1,0 +1,226 @@
+[
+  {
+    "_nota": "Un examen bien puesto no genera ningun aviso",
+    "settings": { "quiz": { "enabled": true } },
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_radio",
+        "props": {
+          "html": "¿Capital de Francia?",
+          "options": ["Madrid", "París", "Roma"],
+          "points": 4,
+          "correct": "París"
+        }
+      }
+    ],
+    "esperado": []
+  },
+  {
+    "_nota": "Puntos sin clave: la pregunta no la acierta nadie jamas",
+    "settings": null,
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_radio",
+        "props": {
+          "html": "¿Capital de Francia?",
+          "options": ["Madrid", "París"],
+          "points": 4,
+          "correct": ""
+        }
+      }
+    ],
+    "esperado": [
+      { "codigo": "sin_clave", "blockId": "b1", "gravedad": "alta" }
+    ]
+  },
+  {
+    "_nota": "El texto libre puntuado y sin clave NO es un aviso: se corrige a mano",
+    "settings": null,
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_textarea",
+        "props": { "html": "Explica el ciclo del agua", "points": 10 }
+      }
+    ],
+    "esperado": []
+  },
+  {
+    "_nota": "La clave dejo de estar entre las opciones (alguien renombro una)",
+    "settings": null,
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_radio",
+        "props": {
+          "html": "¿Color?",
+          "options": ["Rojo", "Azul"],
+          "points": 2,
+          "correct": "Verde"
+        }
+      }
+    ],
+    "esperado": [
+      { "codigo": "clave_fuera_de_opciones", "blockId": "b1", "gravedad": "alta" }
+    ]
+  },
+  {
+    "_nota": "Seleccion multiple: basta con que una de las elegidas no exista",
+    "settings": null,
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_check",
+        "props": {
+          "html": "¿Cuáles son países?",
+          "options": ["España", "Portugal", "París"],
+          "points": 6,
+          "correct": ["España", "Francia"]
+        }
+      }
+    ],
+    "esperado": [
+      { "codigo": "clave_fuera_de_opciones", "blockId": "b1", "gravedad": "alta" }
+    ]
+  },
+  {
+    "_nota": "Clave 10 en una escala de 1 a 5: no se puede alcanzar",
+    "settings": null,
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_scale",
+        "props": { "html": "Del 1 al 5", "min": 1, "max": 5, "points": 3, "correct": 10 }
+      }
+    ],
+    "esperado": [
+      { "codigo": "clave_fuera_de_rango", "blockId": "b1", "gravedad": "alta" }
+    ]
+  },
+  {
+    "_nota": "Clave escrita como texto en una pregunta de estrellas",
+    "settings": null,
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_stars",
+        "props": { "html": "¿Qué tal?", "stars": 5, "points": 2, "correct": "5 estrellas" }
+      }
+    ],
+    "esperado": [
+      { "codigo": "clave_no_numerica", "blockId": "b1", "gravedad": "alta" }
+    ]
+  },
+  {
+    "_nota": "Estrellas dentro de rango: sin aviso",
+    "settings": null,
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_stars",
+        "props": { "html": "¿Qué tal?", "stars": 5, "points": 2, "correct": 5 }
+      }
+    ],
+    "esperado": []
+  },
+  {
+    "_nota": "Fecha en formato del pais: el navegador compara aaaa-mm-dd",
+    "settings": null,
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_date",
+        "props": { "html": "¿Cuándo?", "points": 2, "correct": "12/03/2026" }
+      }
+    ],
+    "esperado": [
+      { "codigo": "fecha_mal_formada", "blockId": "b1", "gravedad": "alta" }
+    ]
+  },
+  {
+    "_nota": "Fecha bien escrita: sin aviso",
+    "settings": null,
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_date",
+        "props": { "html": "¿Cuándo?", "points": 2, "correct": "2026-03-12" }
+      }
+    ],
+    "esperado": []
+  },
+  {
+    "_nota": "Puntuada y escondida tras una condicion: suma al total sin verse",
+    "settings": null,
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_radio",
+        "props": {
+          "html": "¿Y entonces?",
+          "options": ["Sí", "No"],
+          "points": 5,
+          "correct": "Sí",
+          "condition": { "blockId": "b0", "operator": "eq", "value": "Sí" }
+        }
+      }
+    ],
+    "esperado": [
+      { "codigo": "puntuada_condicionada", "blockId": "b1", "gravedad": "media" }
+    ]
+  },
+  {
+    "_nota": "Declarada como examen y sin una sola pregunta puntuada",
+    "settings": { "quiz": { "enabled": true } },
+    "blocks": [
+      { "id": "b1", "kind": "q_text", "props": { "html": "¿Tu nombre?" } }
+    ],
+    "esperado": [
+      { "codigo": "examen_sin_preguntas", "blockId": null, "gravedad": "alta" }
+    ]
+  },
+  {
+    "_nota": "Sin declarar y sin puntos: no es un examen, no hay nada que revisar",
+    "settings": null,
+    "blocks": [
+      { "id": "b1", "kind": "q_text", "props": { "html": "¿Tu nombre?" } }
+    ],
+    "esperado": []
+  },
+  {
+    "_nota": "Las graves van antes que las medias, y dentro de cada grupo manda el orden de la hoja",
+    "settings": null,
+    "blocks": [
+      {
+        "id": "b1",
+        "kind": "q_radio",
+        "props": {
+          "html": "Condicionada",
+          "options": ["Sí"],
+          "points": 5,
+          "correct": "Sí",
+          "condition": { "blockId": "b0", "operator": "eq", "value": "Sí" }
+        }
+      },
+      {
+        "id": "b2",
+        "kind": "q_radio",
+        "props": { "html": "Sin clave", "options": ["A", "B"], "points": 3, "correct": "" }
+      }
+    ],
+    "esperado": [
+      { "codigo": "sin_clave", "blockId": "b2", "gravedad": "alta" },
+      { "codigo": "puntuada_condicionada", "blockId": "b1", "gravedad": "media" }
+    ]
+  },
+  {
+    "_nota": "Una pregunta sin puntos no se revisa aunque le falte todo",
+    "settings": null,
+    "blocks": [
+      { "id": "b1", "kind": "q_radio", "props": { "html": "Suelta", "options": ["A"], "points": 0 } }
+    ],
+    "esperado": []
+  }
+]

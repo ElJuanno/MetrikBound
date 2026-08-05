@@ -70,18 +70,58 @@ class QuizGrader
      * si una dijera que cuenta y la otra que no, la encuesta se corregiria
      * sobre un maximo distinto del que se ve al armarla.
      */
+    /**
+     * Tipos que no se pueden comparar solos.
+     *
+     * "Nilo", "el Nilo" y "rio Nilo" son la misma respuesta correcta y la
+     * comparacion exacta solo acierta la primera, asi que estos se corrigen a
+     * mano. Cuentan para la nota igual — con clave o sin ella — porque si no
+     * entraran en el maximo, dar puntos a mano produciria una nota mayor que
+     * el total: score > max_score, que no significa nada.
+     */
+    private const TEXTO_LIBRE = ['q_text', 'q_textarea'];
+
+    public static function esTextoLibre(string $kind): bool
+    {
+        return in_array($kind, self::TEXTO_LIBRE, true);
+    }
+
     private static function cuentaParaLaNota(array $block): bool
     {
-        if (! str_starts_with($block['kind'] ?? '', 'q_')) {
+        $kind = $block['kind'] ?? '';
+
+        if (! str_starts_with($kind, 'q_')) {
             return false;
         }
 
         $props = $block['props'] ?? [];
 
-        return (float) ($props['points'] ?? 0) > 0
-            && isset($props['correct'])
+        if ((float) ($props['points'] ?? 0) <= 0) {
+            return false;
+        }
+
+        // El texto libre puntuado cuenta aunque no tenga clave: lo corrige una
+        // persona despues.
+        if (self::esTextoLibre($kind)) {
+            return true;
+        }
+
+        return isset($props['correct'])
             && $props['correct'] !== ''
             && $props['correct'] !== [];
+    }
+
+    /**
+     * Hay algo que calificar de verdad.
+     *
+     * isQuiz() responde a "esto se declaro como examen", que es intencion.
+     * Esta responde a "y ademas tiene preguntas puntuadas", que es lo unico
+     * que permite poner una nota: un examen declarado y todavia vacio se
+     * corregiria sobre cero y a todo el mundo le saldria 0/0.
+     */
+    public static function corrige(?array $settings, array $blocks): bool
+    {
+        return self::isQuiz($settings, $blocks) && self::hasScoredQuestions($blocks);
     }
 
     public static function showsScore(?array $settings): bool
@@ -123,7 +163,15 @@ class QuizGrader
 
             $max += $puntos;
 
-            $acierta = self::esCorrecta($kind, $props['correct'], $respuestas[$index] ?? null);
+            // El texto libre sin clave no esta mal: esta sin corregir. Marcarlo
+            // como fallo diria que la respuesta es incorrecta cuando todavia no
+            // la ha mirado nadie, y ademas la nota subiria despues sin
+            // explicacion cuando el autor la califique.
+            $sinClave = self::esTextoLibre($kind)
+                && (! isset($props['correct']) || $props['correct'] === '' || $props['correct'] === []);
+
+            $acierta = ! $sinClave
+                && self::esCorrecta($kind, $props['correct'] ?? null, $respuestas[$index] ?? null);
 
             if ($acierta) {
                 $score += $puntos;
@@ -135,9 +183,10 @@ class QuizGrader
                 // decir de que pregunta habla cada linea.
                 'pregunta' => strip_tags((string) ($props['html'] ?? $props['label'] ?? '')),
                 'correcta' => $acierta,
+                'pendiente' => $sinClave,
                 'puntos' => $puntos,
                 'obtenidos' => $acierta ? $puntos : 0.0,
-                'esperado' => $props['correct'],
+                'esperado' => $props['correct'] ?? null,
                 'feedback' => $props['feedback'] ?? null,
             ];
         }

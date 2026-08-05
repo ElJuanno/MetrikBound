@@ -31,7 +31,17 @@ class TemplateCreationTest extends TestCase
             $this->assertSame($template['description'], $survey->description);
             $this->assertTrue($survey->is_public);
             $this->assertSame('draft', $survey->status);
-            $this->assertSame('anonymous', $survey->response_mode, "Template {$templateId} no deberia pedir registro.");
+            // Una encuesta no pide registro; un examen si. No es una
+            // preferencia: sin saber quien entrega, "una entrega por persona"
+            // acaba siendo una por IP, y en un aula detras de un NAT el
+            // primero que entrega bloquea a todos los demas.
+            $esperado = ! empty($template['examen']) ? 'registered' : 'anonymous';
+
+            $this->assertSame(
+                $esperado,
+                $survey->response_mode,
+                "Template {$templateId}: una encuesta no debe pedir registro y un examen si."
+            );
             $this->assertNotEmpty($survey->share_token);
 
             $blocks = $survey->builder_state['blocks'] ?? [];

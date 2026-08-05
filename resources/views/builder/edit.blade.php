@@ -156,6 +156,63 @@
   </main>
 
   <aside class="rightPanel">
+    {{-- Los ajustes del examen vivian en la pagina de Resultados, a la que solo
+         se llega despues de publicar: la nota de corte y "qué ve quien
+         responde" se elegian cuando el enlace ya estaba repartido. Aqui son
+         parte de armar la encuesta, y por eso salen del mismo panel donde se
+         edita todo lo demas — que debajo de 1360px ya es un cajon que entra
+         desde la derecha.
+
+         Se guarda por fetch: recargar el editor perderia la seleccion, el zoom
+         y la pagina abierta. --}}
+    <div class="propCard" id="examenPanel" style="margin-bottom:14px;" hidden>
+      <h3 class="propTitle">Examen</h3>
+      <p class="propSub" id="examenPanelResumen">Ninguna pregunta tiene puntos todavía.</p>
+
+      <div class="field">
+        <label for="examenPassMark">Nota de corte <span class="mini">% para aprobar</span></label>
+        <input id="examenPassMark" type="number" min="1" max="100" step="1" style="width:90px;">
+        <p class="fieldHint">Quien responde lo ve junto a su nota: sin el número, un 65 no dice si aprobó.</p>
+      </div>
+
+      <div class="field">
+        <label>Intentos</label>
+        <div class="toggleRow">
+          <span>Un solo intento</span>
+          <input type="checkbox" id="examenUnIntento">
+        </div>
+        <p class="fieldHint">Cada persona entrega una vez. Sin esto, quien vuelva a abrir el enlace responde de nuevo.</p>
+      </div>
+
+      <div class="field">
+        <label>Qué ve quien responde al entregar</label>
+        <div class="toggleRow">
+          <span>Su nota</span>
+          <input type="checkbox" id="examenVerNota">
+        </div>
+        <div class="toggleRow" style="margin-top:8px;">
+          <span>Qué falló y por qué</span>
+          <input type="checkbox" id="examenVerRespuestas">
+        </div>
+        {{-- Son dos decisiones distintas: la nota se suele querer mostrar y la
+             clave casi nunca, porque quien entrega una vez se la lleva. --}}
+        <p class="fieldHint">Lo segundo incluye la respuesta correcta y tu comentario de cada pregunta. Quien entregue una vez se lleva la clave y puede pasarla, así que decídelo antes de repartir el enlace.</p>
+      </div>
+
+      <div class="field">
+        <label>Revisión</label>
+        {{-- La llena revisarExamen() desde resources/js/builder/examen.js --}}
+        <div id="examenAvisos"></div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        {{-- El guardado es por fetch y no recarga: sin este acuse, nada
+             confirma que el cambio llegó. --}}
+        <span class="mini" id="examenGuardado" role="status"></span>
+        <button type="button" class="shareWarnBtn" id="examenCerrar" style="width:auto;margin:0;">Cerrar</button>
+      </div>
+    </div>
+
     <div class="propHead">
       <h3 class="propTitle">Propiedades</h3>
       <p class="propSub" id="propHint">Selecciona un bloque para editar su contenido y estilo.</p>
@@ -313,13 +370,22 @@
           <span class="mini">puntos</span>
         </div>
 
+        {{-- La clave se elige donde el tipo tiene dominio conocido: el input
+             cambia de type según la pregunta (número con su min/max, fecha,
+             lista de opciones). Escrita a mano salían claves como "5
+             estrellas" o "12/03/2026", que no acierta nadie. --}}
         <div id="quizCorrectWrap" style="margin-top:8px;">
           <select id="quizCorrectSelect" style="display:none;"></select>
           <input id="quizCorrect" type="text" placeholder="Respuesta correcta">
+          <p class="fieldHint" id="quizCorrectHint"></p>
         </div>
 
         <input id="quizFeedback" type="text" placeholder="Comentario al corregir (opcional)" style="margin-top:8px;">
         <p class="fieldHint">Con 0 puntos o sin respuesta correcta, la pregunta no entra en la nota.</p>
+
+        {{-- Segunda entrada al panel: el chip de la barra vive en .topCenter,
+             que desaparece por debajo de 1180px. --}}
+        <button type="button" class="shareWarnBtn" id="quizAbrirPanel">Ajustes del examen…</button>
       </div>
 
       {{-- Lógica condicional. La lista de preguntas la llena render.js con las
@@ -571,6 +637,30 @@
   window.__BUILDER_TEMPLATES_URL__ = @json(route('builder.templates'));
   window.__CSRF__ = @json(csrf_token());
 
+  {{-- Ajustes del examen: la ruta ya existia (la usa el formulario de
+       Resultados) y el panel del editor escribe contra ella.
+
+       Los valores salen de QuizGrader, no de settings_json en crudo, para que
+       el panel arranque mostrando exactamente el corte con el que se va a
+       calificar y no un 60 supuesto. --}}
+  @php
+      // El arreglo se arma aqui y no dentro de @json(...): con varias lineas y
+      // comentarios dentro, el analizador de argumentos de Blade no encontraba
+      // el cierre del corchete y la vista entera dejaba de compilar — el editor
+      // devolvia 500 para cualquier encuesta.
+      $__examen = [
+          'passMark' => \App\Support\QuizGrader::passMark($survey->settings_json),
+          'showScore' => \App\Support\QuizGrader::showsScore($survey->settings_json),
+          'showAnswers' => \App\Support\QuizGrader::showsAnswers($survey->settings_json),
+          // La columna guarda lo contrario: un solo intento es no permitir varios.
+          'singleAttempt' => ! $survey->allow_multiple_responses,
+          // null = nadie lo declaro y manda lo que digan las preguntas.
+          'enabled' => $survey->settings_json['quiz']['enabled'] ?? null,
+      ];
+  @endphp
+  window.__EXAMEN_URL__ = @json(route('surveys.quizSettings', $survey));
+  window.__EXAMEN_AJUSTES__ = @json($__examen);
+
   window.addEventListener('DOMContentLoaded', () => {
     const myLogoUrl = @json(asset('images/logo-metrikbound.svg'));
     window.dispatchEvent(new CustomEvent('builder:setLogo', { detail: { dataUrl: myLogoUrl } }));
@@ -664,6 +754,10 @@
 
         // Guardar preferencia
         localStorage.setItem('builderViewMode', mode);
+
+        // La marca de puntos es ayuda del editor y no puede quedarse en la
+        // vista final: renderCanvas la vuelve a decidir con el modo ya puesto.
+        window.renderCanvas && window.renderCanvas();
       });
 
       // Observar nuevos bloques agregados

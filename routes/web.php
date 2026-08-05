@@ -79,7 +79,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/results/{survey}/export', [ResultsController::class, 'export'])->name('results.export');
     Route::get('/results/{survey}/archivo/{answer}', [ResultsController::class, 'downloadFile'])->name('results.file');
 
-    // Correccion a mano: el texto libre no se puede comparar letra a letra
+    // Correccion a mano: el texto libre no se puede comparar letra a letra.
+    // La pantalla dedicada pagina las respuestas; resultados solo muestra las
+    // primeras 200 de cada pregunta, asi que sin ella la 201 no se podia
+    // corregir desde ningun lado.
+    Route::get('/results/{survey}/corregir', [GradingController::class, 'corregir'])->name('results.corregir');
+    Route::put('/results/{survey}/corregir', [GradingController::class, 'batch'])->name('results.corregir.guardar');
     Route::put('/results/{survey}/nota/{answer}', [GradingController::class, 'update'])->name('results.grade');
 
     // Colaboradores: solo lectura de resultados, administrados por el dueno

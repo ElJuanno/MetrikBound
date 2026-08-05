@@ -29,92 +29,9 @@
     'resources/js/builder.js',
   ])
 
-  {{-- Estilos del aviso, que es markup nuevo de este mismo archivo. Los
-       colores salen de los tokens de builder.css, no de hexes propios, para
-       que el aviso siga al tema del cromo en vez de quedarse aparte. --}}
-  <style>
-    /* Flota sobre el editor en vez de empujarlo hacia abajo: .builderApp mide
-       calc(100vh - 78px) contando solo la barra superior, asi que una franja
-       con altura propia dejaria el pie del editor fuera de la pantalla. */
-    .avisoEditor{
-      position:fixed;
-      top:88px;
-      left:50%;
-      transform:translateX(-50%);
-      z-index:130;
-      max-width:min(760px, calc(100vw - 36px));
-      display:flex;
-      align-items:center;
-      gap:10px;
-      padding:10px 12px;
-      border-radius:var(--r-flota, 14px);
-      box-shadow:var(--flota, 0 14px 30px -12px rgba(0,0,0,.45));
-      background:var(--bg2);
-      color:var(--ink);
-      font-size:12.5px;
-    }
-
-    .avisoEditor[hidden]{ display:none; }
-
-    /* Con la barra superior en tres filas, un top fijo caeria encima */
-    @media (max-width: 860px){
-      .avisoEditor{
-        position:static;
-        transform:none;
-        max-width:100%;
-        border-radius:0;
-      }
-    }
-
-    .avisoPunto{
-      width:9px;
-      height:9px;
-      flex:0 0 auto;
-      border-radius:999px;
-      background:var(--good);
-    }
-
-    .avisoEditor[data-tono="error"] .avisoPunto{ background:var(--danger); }
-
-    .avisoTexto{ font-weight:600; }
-
-    .avisoEnlace{
-      flex:1 1 240px;
-      min-width:0;
-      max-width:520px;
-      padding:6px 9px;
-      border:1px solid var(--line);
-      border-radius:5px;
-      /* El enlace es un campo de solo lectura: se hunde, no se levanta */
-      background:var(--bg);
-      color:var(--muted);
-      font-size:12px;
-    }
-
-    .avisoCopiar,
-    .avisoCerrar{
-      border:1px solid var(--line);
-      background:var(--panel2);
-      color:var(--ink);
-      border-radius:5px;
-      padding:6px 11px;
-      font-size:12px;
-      font-weight:600;
-      cursor:pointer;
-    }
-
-    .avisoCerrar{
-      margin-left:auto;
-      padding:6px 10px;
-      line-height:1;
-    }
-
-    .publicarForm{
-      display:flex;
-      margin:0;
-    }
-  </style>
-
+  {{-- Nada de <style> aqui: el CSS del editor vive entero en
+       resources/css/builder.css, y el aviso se dibuja con las clases que ese
+       archivo ya declara. --}}
   @stack('styles')
 </head>
 <body>
@@ -137,13 +54,21 @@
           <div class="zoomVal" id="builderZoomVal">100%</div>
         </div>
 
-        {{-- Se enciende solo cuando alguna pregunta lleva puntos. Sin esto,
-             ponias la clave de correccion y nada te confirmaba que la
-             encuesta hubiera pasado a ser un examen. --}}
-        <div class="examenChip" id="examenChip" hidden>
-          <span class="examenPunto"></span>
+        {{-- Se enciende solo cuando alguna pregunta lleva puntos, y abre los
+             ajustes del examen. La nota de corte vivia en Resultados, a donde
+             solo se llega despues de publicar: el examen se terminaba de
+             configurar cuando ya estaba repartido.
+
+             El acento queda para lo que pide atencion — el punto, el filo y
+             los avisos —; el recuento en si es tinta normal, porque un examen
+             sano no es una advertencia. --}}
+        <button type="button" class="examenChip" id="examenChip" hidden
+                aria-expanded="false" aria-controls="examenPanel"
+                style="border:0;cursor:pointer;font-family:inherit;color:var(--ink);">
+          <span class="examenPunto" aria-hidden="true"></span>
           <span id="examenTexto">Examen</span>
-        </div>
+          <span id="examenAvisosChip" style="color:var(--acento-lectura);"></span>
+        </button>
 
         <div class="cloudStatus">
           <span class="cloudDot" id="cloudDot"></span>
@@ -211,41 +136,55 @@
           </div>
         </div>
 
-        @if(isset($survey))
-          {{-- Publicar vivia dentro del menu Compartir: para poner una encuesta
-               en el aire habia que abrir un menu que promete otra cosa. El
-               envio lo retrasa main.js hasta que el autosave termina. --}}
-          <form method="POST" action="{{ route('surveys.publish', $survey) }}" data-publicar class="publicarForm">
-            @csrf
-            <button type="submit" class="topBtn primary" id="publicarBtn">
-              {{ $survey->status === 'published' ? 'Publicar cambios' : 'Publicar' }}
-            </button>
-          </form>
-        @endif
+        @php
+          $avisoTexto = session('success') ?? session('error');
+          $avisoEnlace = session('enlacePublico');
+        @endphp
+
+        {{-- El aviso cuelga del boton que se acaba de pulsar: publicar deja
+             aqui la confirmacion y el enlace que empieza a funcionar. Flota en
+             vez de ocupar una franja porque .builderApp mide
+             calc(100vh - 78px) contando solo la barra, y una franja con altura
+             propia dejaria el pie del editor fuera de la pantalla.
+
+             Sigue en el DOM aunque no haya nada que decir: main.js lo reutiliza
+             con mostrarAviso() cuando falla un guardado antes de publicar, y
+             por eso se oculta con el atributo hidden y no con una clase que le
+             fije el display. --}}
+        <div class="shareWrap">
+          @if(isset($survey))
+            {{-- Publicar vivia dentro del menu Compartir: para poner una
+                 encuesta en el aire habia que abrir un menu que promete otra
+                 cosa. El envio lo retrasa main.js hasta que el autosave
+                 termina. --}}
+            <form method="POST" action="{{ route('surveys.publish', $survey) }}" data-publicar style="margin:0;display:flex;">
+              @csrf
+              <button type="submit" class="topBtn primary" id="publicarBtn">
+                {{ $survey->status === 'published' ? 'Publicar cambios' : 'Publicar' }}
+              </button>
+            </form>
+          @endif
+
+          {{-- role="status" para que el aviso se anuncie al aparecer: el filo
+               de acento no es informacion para quien no lo ve. --}}
+          <div class="shareWarn" id="avisoEditor" role="status"
+               data-tono="{{ session('error') ? 'error' : 'ok' }}"
+               style="position:absolute;z-index:120;top:calc(100% + 10px);right:0;margin:0;width:min(310px, calc(100vw - 36px));box-shadow:var(--flota), inset 2px 0 0 var(--acento);"
+               @if(! $avisoTexto) hidden @endif>
+            <strong id="avisoTexto">{{ $avisoTexto }}</strong>
+
+            @if($avisoEnlace)
+              <input class="shareInput" id="avisoEnlace" type="text" readonly
+                     value="{{ $avisoEnlace }}" aria-label="Enlace público de la encuesta"
+                     style="margin-top:8px;">
+              <button type="button" class="shareWarnBtn" id="avisoCopiar">Copiar enlace</button>
+            @endif
+
+            <button type="button" class="shareWarnBtn" id="avisoCerrar">Cerrar</button>
+          </div>
+        </div>
       </div>
     </header>
-
-    @php
-      $avisoTexto = session('success') ?? session('error');
-      $avisoEnlace = session('enlacePublico');
-    @endphp
-
-    {{-- publish() vuelve al editor con el aviso en sesion, y hasta ahora este
-         layout no leia session(): publicabas y la pantalla quedaba igual, sin
-         confirmacion y sin el enlace que acababa de empezar a funcionar. --}}
-    {{-- role="status" para que el aviso se anuncie al aparecer: el color del
-         punto no es informacion para quien no lo ve. --}}
-    <div class="avisoEditor" id="avisoEditor" role="status" data-tono="{{ session('error') ? 'error' : 'ok' }}" @if(! $avisoTexto) hidden @endif>
-      <span class="avisoPunto" aria-hidden="true"></span>
-      <span class="avisoTexto" id="avisoTexto">{{ $avisoTexto }}</span>
-
-      @if($avisoEnlace)
-        <input class="avisoEnlace" id="avisoEnlace" type="text" readonly value="{{ $avisoEnlace }}" aria-label="Enlace público de la encuesta">
-        <button type="button" class="avisoCopiar" id="avisoCopiar">Copiar enlace</button>
-      @endif
-
-      <button type="button" class="avisoCerrar" id="avisoCerrar" aria-label="Cerrar el aviso">&times;</button>
-    </div>
 
     <div class="builderViewport">
       @yield('content')

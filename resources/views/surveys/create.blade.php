@@ -12,8 +12,53 @@
                 @csrf
 
                 <div class="space-y-5">
+                    @php
+                        // El examen no era una decision: aparecia solo si alguien
+                        // escribia un numero de puntos en el inspector, sin que
+                        // nada lo anunciara. Se elige aqui, con la diferencia
+                        // dicha en una linea.
+                        $tipoElegido = old('tipo', 'encuesta');
+
+                        $tipos = [
+                            [
+                                'valor' => 'encuesta',
+                                'titulo' => 'Encuesta',
+                                'texto' => 'Recoge respuestas y las resume. Nadie recibe una nota.',
+                            ],
+                            [
+                                'valor' => 'examen',
+                                'titulo' => 'Examen (con nota)',
+                                'texto' => 'Se califica solo y muestra la nota al entregar. Pide iniciar sesión, para saber de quién es cada nota y aceptar una entrega por persona.',
+                            ],
+                        ];
+                    @endphp
+
+                    <fieldset>
+                        <legend class="mb-2 text-sm font-semibold text-slate-800">¿Qué vas a crear?</legend>
+
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            @foreach($tipos as $opcion)
+                                <label class="relative flex cursor-pointer flex-col rounded-lg border border-slate-200 bg-slate-50 p-4 transition-colors hover:border-slate-300">
+                                    <input type="radio" name="tipo" value="{{ $opcion['valor'] }}" class="peer sr-only" @checked($tipoElegido === $opcion['valor'])>
+                                    <span class="text-sm font-semibold text-slate-900">{{ $opcion['titulo'] }}</span>
+                                    <span class="mt-1 text-sm leading-6 text-slate-600">{{ $opcion['texto'] }}</span>
+                                    {{-- El bermellon marca lo elegido como trazo, no como
+                                         relleno: es la misma marca que la seleccion del
+                                         lienzo. Tambien se enciende con el foco, porque el
+                                         radio esta oculto a la vista pero no al teclado. --}}
+                                    <span aria-hidden="true" class="pointer-events-none absolute inset-0 rounded-lg opacity-0 ring-2 ring-accent-600 transition-opacity peer-checked:opacity-100 peer-focus-visible:opacity-100"></span>
+                                </label>
+                            @endforeach
+                        </div>
+
+                        @error('tipo')
+                            <p class="mt-2 border-l-2 border-accent-600 pl-3 text-sm text-accent-700">{{ $message }}</p>
+                        @enderror
+                    </fieldset>
+
                     <div>
-                        <label for="title" class="mb-2 block text-sm font-semibold text-slate-800">Título de la encuesta</label>
+                        {{-- Sin "de la encuesta": desde aqui tambien se crea un examen. --}}
+                        <label for="title" class="mb-2 block text-sm font-semibold text-slate-800">Título</label>
                         <input id="title" name="title" type="text" value="{{ old('title') }}" required placeholder="Ej. Satisfaccion despues de compra" class="input">
                         @error('title')
                             <p class="mt-2 border-l-2 border-accent-600 pl-3 text-sm text-accent-700">{{ $message }}</p>

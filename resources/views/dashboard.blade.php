@@ -120,6 +120,12 @@
                                     <div class="flex flex-wrap items-center gap-2">
                                         <h3 class="truncate text-base font-semibold text-slate-950">{{ $survey->title }}</h3>
                                         <x-estado-encuesta :survey="$survey" />
+                                        {{-- Publicada dice si acepta respuestas; esto dice
+                                             si ademas pone nota. Son dos cosas distintas y
+                                             el panel solo contaba la primera. --}}
+                                        @if(\App\Support\QuizGrader::isQuiz($survey->settings_json, $survey->builder_state['blocks'] ?? []))
+                                            <span class="badge-primary">Examen</span>
+                                        @endif
                                     </div>
 
                                     <p class="mt-2 text-sm leading-6 text-slate-600">

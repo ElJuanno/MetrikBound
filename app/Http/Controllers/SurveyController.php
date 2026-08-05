@@ -32,21 +32,42 @@ class SurveyController extends Controller
             'title' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:2000'],
             'is_public' => ['nullable'],
+            'tipo' => ['nullable', 'in:encuesta,examen'],
         ]);
+
+        // El examen se declara al crear. Antes aparecia porque alguien habia
+        // escrito un numero de puntos en el inspector: nada lo anunciaba y
+        // nada lo comprobaba. Sin tipo se sigue creando una encuesta, que es
+        // lo que hacia esta pantalla desde el principio.
+        $esExamen = ($data['tipo'] ?? 'encuesta') === 'examen';
 
         $survey = Survey::create([
             'user_id' => $request->user()->id,
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'status' => 'draft',
-            'response_mode' => 'anonymous',
-            'allow_multiple_responses' => true,
+            // Un examen identifica a quien lo hace. No es una preferencia: la
+            // nota por persona, la correccion a mano y el recuento de
+            // aprobados no significan nada sin saber de quien es cada entrega.
+            //
+            // Y sin identidad, "una entrega por persona" no se puede cumplir:
+            // con respondente anonimo el guardia de duplicados compara el hash
+            // de la IP, asi que en un aula o una oficina detras de un NAT el
+            // primero que entrega bloquea a los demas y sus respuestas no se
+            // guardan. Prometer una cosa y aplicar otra es peor que no
+            // prometer nada.
+            'response_mode' => $esExamen ? 'registered' : 'anonymous',
+            // Salia a true para todo el mundo. Un examen que admite intentos
+            // infinitos no mide nada: quien repite termina acertando.
+            'allow_multiple_responses' => ! $esExamen,
             'is_public' => $request->has('is_public'),
             'visibility' => $request->has('is_public') ? 'public' : 'private',
             'share_token' => Str::uuid()->toString(),
             'builder_state' => ['v' => 2, 'page' => SurveyTemplates::defaultPage(), 'blocks' => []],
             'theme_json' => SurveyTemplates::defaultTheme(),
-            'settings_json' => SurveyTemplates::defaultSettings(),
+            'settings_json' => $esExamen
+                ? SurveyTemplates::ajustesDeExamen()
+                : SurveyTemplates::defaultSettings(),
         ]);
 
         if (! \Route::has('builder.edit')) {
@@ -140,13 +161,22 @@ class SurveyController extends Controller
             return back()->withErrors(['template_id' => 'Plantilla no encontrada.']);
         }
 
+        // Una plantilla de examen trae las claves puestas; si ademas hubiera
+        // que abrir los ajustes para declararla, entregaria un examen que no
+        // corrige y eso es justo lo que no se ve al mirar la hoja.
+        $esExamen = ! empty($template['examen']);
+
         $survey = Survey::create([
             'user_id' => $request->user()->id,
             'title' => $data['title'],
             'description' => $template['description'],
             'status' => 'draft',
-            'response_mode' => $template['response_mode'] ?? 'anonymous',
-            'allow_multiple_responses' => true,
+            // Mismo criterio que el alta: un examen identifica a quien lo
+            // hace, o "una entrega por persona" acaba siendo una por IP.
+            'response_mode' => $esExamen
+                ? 'registered'
+                : ($template['response_mode'] ?? 'anonymous'),
+            'allow_multiple_responses' => ! $esExamen,
             'is_public' => true,
             'visibility' => 'public',
             'share_token' => Str::uuid()->toString(),
@@ -159,12 +189,16 @@ class SurveyController extends Controller
                 'blocks' => SurveyTemplates::blocks($template),
             ],
             'theme_json' => SurveyTemplates::defaultTheme($template['accent'] ?? '#0f766e'),
-            'settings_json' => SurveyTemplates::defaultSettings(),
+            'settings_json' => $esExamen
+                ? SurveyTemplates::ajustesDeExamen()
+                : SurveyTemplates::defaultSettings(),
         ]);
 
         return redirect()
             ->route('builder.edit', $survey)
-            ->with('success', 'Encuesta creada desde plantilla.');
+            ->with('success', $esExamen
+                ? 'Examen creado desde plantilla. Ya trae puntos y respuestas correctas.'
+                : 'Encuesta creada desde plantilla.');
     }
 
     /**

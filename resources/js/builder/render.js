@@ -2,6 +2,7 @@ import { FONT_LIST, SIZE_LIST } from './config';
 import { applyBoxStyle, contenidoPintaSuFondo } from './styles';
 import { HANDLES } from './resize';
 import { OPERATORS } from './conditions';
+import { ETIQUETA_CORTA, resumenExamen, revisarExamen } from './examen';
 
 // Ocho manijas por bloque. El data-handle lo lee main.js para saber que
 // borde se esta arrastrando.
@@ -991,6 +992,74 @@ function buildBlockInnerHtml(block) {
   `;
 }
 
+/* ------------------------------------------------------------------ *
+ * Marca de puntos sobre el bloque
+ *
+ * Revisar un examen de 30 preguntas obligaba a abrir el inspector 30 veces
+ * para ver cuanto valia cada una y si le faltaba la clave. Dibujado en la
+ * esquina del bloque, se mira la hoja y ya esta.
+ *
+ * Es cromo del editor: no viaja en builder_state ni se publica, y en "Vista
+ * Final" desaparece con el resto de las ayudas.
+ * ------------------------------------------------------------------ */
+
+const ESTILO_MARCA_PUNTOS = [
+  'position:absolute',
+  'top:-10px',
+  'right:8px',
+  'z-index:5',
+  'display:inline-flex',
+  'align-items:center',
+  'gap:7px',
+  'height:19px',
+  'padding:0 7px',
+  'border-radius:var(--r-micro)',
+  'background:var(--soft)',
+  'box-shadow:inset 0 0 0 1px var(--line)',
+  "font-family:'IBM Plex Mono',ui-monospace,monospace",
+  'font-size:10px',
+  'font-weight:500',
+  'line-height:1',
+  'letter-spacing:.02em',
+  'color:var(--muted)',
+  'white-space:nowrap',
+  // No se puede agarrar: el bloque de debajo tiene que seguir arrastrandose
+  'pointer-events:none',
+].join(';');
+
+/** Puntos de la pregunta, y si le falta la clave, dicho en bermellon. */
+function marcarPuntos(el, block) {
+  const existente = el.querySelector('[data-marca-puntos]');
+  const props = block.props || {};
+  const puntos = Number(props.points || 0);
+  const limpio = dom.paper?.classList.contains('clean-mode');
+
+  if (!String(block.kind || '').startsWith('q_') || !(puntos > 0) || limpio) {
+    existente?.remove();
+
+    return;
+  }
+
+  const clave = props.correct;
+  const sinClave = clave === undefined || clave === null || clave === ''
+    || (Array.isArray(clave) && clave.length === 0);
+
+  // El texto libre sin clave no es un fallo: lo corrige una persona despues.
+  const falta = sinClave && !['q_text', 'q_textarea'].includes(block.kind);
+
+  const marca = existente || document.createElement('div');
+
+  if (!existente) {
+    marca.dataset.marcaPuntos = 'si';
+    marca.setAttribute('aria-hidden', 'true');
+    marca.style.cssText = ESTILO_MARCA_PUNTOS;
+    el.appendChild(marca);
+  }
+
+  marca.innerHTML = `<span>${cifraPuntos(puntos)} pts</span>`
+    + (falta ? '<span style="color:var(--doc-acento-tinta);">sin clave</span>' : '');
+}
+
 export function renderBlockElement(block) {
   const el = document.createElement('div');
   el.className = 'block';
@@ -1086,43 +1155,321 @@ export function renderBlockElement(block) {
     renderImage(el, block.props.img);
   }
 
+  marcarPuntos(el, block);
+
   return el;
 }
 
-/**
- * Refresca el aviso de "esto es un examen" de la barra superior.
+/* ------------------------------------------------------------------ *
+ * El examen: chip de la barra, panel de ajustes y revision previa
  *
- * El total sale de las mismas condiciones que usa el corrector del servidor
- * (puntos > 0 y respuesta correcta puesta), asi que lo que se lee aqui es lo
- * que se va a calificar alli.
+ * El recuento y los avisos salen de examen.js, gemelo de
+ * App\Support\QuizChecklist: lo que se lee aqui es lo que va a calificar el
+ * servidor, no una segunda cuenta con otro criterio.
+ * ------------------------------------------------------------------ */
+
+/**
+ * Ajustes vivos del examen.
+ *
+ * Arrancan de window.__EXAMEN_AJUSTES__ (que los saca de QuizGrader, no de
+ * settings_json en crudo) y se quedan en memoria: el panel guarda por fetch y
+ * la pagina no se recarga, asi que este objeto es lo unico que sabe el estado
+ * actual mientras dura la sesion de edicion.
  */
+const ajustesExamen = {
+  passMark: 60,
+  showScore: true,
+  showAnswers: false,
+  singleAttempt: false,
+  enabled: null,
+};
+
+let ajustesLeidos = false;
+
+function leerAjustesExamen() {
+  if (ajustesLeidos) return ajustesExamen;
+
+  ajustesLeidos = true;
+  Object.assign(ajustesExamen, window.__EXAMEN_AJUSTES__ || {});
+
+  return ajustesExamen;
+}
+
+/**
+ * Los settings con la forma que espera examen.js: {quiz:{enabled}}.
+ *
+ * enabled null significa que nadie lo declaro, y entonces manda lo que digan
+ * las preguntas — la misma regla que QuizGrader::isQuiz().
+ */
+function settingsExamen() {
+  return { quiz: { enabled: leerAjustesExamen().enabled } };
+}
+
+/** 5 y no 5.0: los puntos se leen como los escribio el autor. */
+function cifraPuntos(n) {
+  return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
+}
+
+/**
+ * Los avisos, resumidos en las tres palabras que caben en el chip.
+ *
+ * Cuando todos son del mismo tipo se nombra ("1 sin clave"); mezclados, se
+ * cuentan. Nombrar solo el primero de una mezcla diria que el resto es de esa
+ * clase, que es peor que no decir nada.
+ */
+function resumenDeAvisos(avisos) {
+  if (!avisos.length) return '';
+
+  const codigos = new Set(avisos.map((a) => a.codigo));
+
+  if (codigos.size === 1) {
+    return ` · ${avisos.length} ${ETIQUETA_CORTA[avisos[0].codigo] || 'con avisos'}`;
+  }
+
+  return ` · ${avisos.length} avisos`;
+}
+
+/** Refresca el chip de la barra y, si esta abierto, el panel. */
 function actualizarChipExamen() {
   const chip = document.getElementById('examenChip');
   const texto = document.getElementById('examenTexto');
+  const avisosChip = document.getElementById('examenAvisosChip');
   if (!chip || !texto) return;
 
-  let preguntas = 0;
-  let puntos = 0;
+  const bloques = getBlocks();
+  const settings = settingsExamen();
+  const resumen = resumenExamen(bloques, settings);
 
-  getBlocks().forEach((b) => {
-    if (!String(b.kind || '').startsWith('q_')) return;
+  // La misma pregunta que responde el servidor: "¿esto es un examen?". Asi se
+  // enciende tambien cuando esta declarado y todavia vacio — que es justo el
+  // estado que hay que avisar — y se apaga si el autor lo apago a mano, aunque
+  // queden puntos escritos.
+  chip.hidden = !resumen.esExamen;
 
-    const p = Number(b.props?.points || 0);
-    const clave = b.props?.correct;
-    const tieneClave = Array.isArray(clave) ? clave.length > 0 : clave !== undefined && clave !== '';
+  if (chip.hidden) {
+    if (!document.getElementById('examenPanel')?.hidden) cerrarPanelExamen();
 
-    if (p > 0 && tieneClave) {
-      preguntas++;
-      puntos += p;
+    return;
+  }
+
+  texto.textContent = resumen.preguntas === 0
+    ? 'Examen · sin preguntas puntuadas'
+    : `Examen · ${resumen.preguntas} ${resumen.preguntas === 1 ? 'pregunta' : 'preguntas'} · ${cifraPuntos(resumen.puntos)} pts`;
+
+  if (avisosChip) {
+    // Con 0 preguntas el texto base ya lo dice; repetirlo sobra.
+    avisosChip.textContent = resumen.preguntas === 0
+      ? ''
+      : resumenDeAvisos(revisarExamen(bloques, settings));
+  }
+
+  if (!document.getElementById('examenPanel')?.hidden) actualizarPanelExamen();
+}
+
+/** Avisos de la revision, con un enlace a la pregunta que los provoca. */
+let avisosPintados = [];
+
+function pintarAvisosExamen() {
+  const cont = document.getElementById('examenAvisos');
+  if (!cont) return;
+
+  avisosPintados = revisarExamen(getBlocks(), settingsExamen());
+
+  if (!avisosPintados.length) {
+    cont.innerHTML = '<p class="fieldHint" style="margin:0;">Sin avisos: el examen se puede repartir.</p>';
+
+    return;
+  }
+
+  cont.innerHTML = avisosPintados
+    .map((aviso, i) => `
+      <div class="shareWarn"${i === 0 ? ' style="margin-top:0;"' : ''}>
+        <strong>${escapeHtml(aviso.pregunta || 'Toda la encuesta')}</strong>
+        ${escapeHtml(aviso.mensaje)}
+        ${aviso.blockId ? `<button type="button" class="shareWarnBtn" data-aviso="${i}">Ir a la pregunta</button>` : ''}
+      </div>
+    `)
+    .join('');
+}
+
+function actualizarPanelExamen() {
+  const resumen = resumenExamen(getBlocks(), settingsExamen());
+  const linea = document.getElementById('examenPanelResumen');
+
+  if (linea) {
+    linea.textContent = resumen.preguntas === 0
+      ? 'Ninguna pregunta tiene puntos todavía: así, todo el mundo sacaría 0 de 0.'
+      : `${resumen.preguntas} ${resumen.preguntas === 1 ? 'pregunta puntuada' : 'preguntas puntuadas'} · ${cifraPuntos(resumen.puntos)} puntos en total.`;
+  }
+
+  pintarAvisosExamen();
+}
+
+/** Lleva la seleccion a la pregunta del aviso, abriendo su hoja si hace falta. */
+function irAlBloque(id) {
+  const bloque = getBlockById(id);
+  if (!bloque) return;
+
+  // Cambiar de hoja es cosa de main.js; la pestana es la unica puerta que deja
+  // abierta, y pulsarla hace exactamente lo mismo que haria el autor.
+  const pagina = Number(bloque.props?.page || 0);
+  const pestana = document.querySelectorAll('#pageTabs .pageTab')[pagina];
+
+  if (pestana && !pestana.classList.contains('active')) pestana.click();
+
+  selectBlockById(id);
+
+  dom.paper
+    ?.querySelector(`.block[data-id="${id}"]`)
+    ?.scrollIntoView({ block: 'center', inline: 'center' });
+}
+
+function abrirPanelExamen() {
+  const panel = document.getElementById('examenPanel');
+  if (!panel) return;
+
+  panel.hidden = false;
+  document.getElementById('examenChip')?.setAttribute('aria-expanded', 'true');
+
+  // Debajo de 1360px el inspector es un cajon que solo entra con esta clase.
+  document.querySelector('.builderApp')?.classList.add('editandoBloque');
+
+  sincronizarPanelExamen();
+  actualizarPanelExamen();
+
+  panel.scrollIntoView({ block: 'nearest' });
+  document.getElementById('examenPassMark')?.focus();
+}
+
+function cerrarPanelExamen() {
+  const panel = document.getElementById('examenPanel');
+  if (!panel) return;
+
+  panel.hidden = true;
+
+  const chip = document.getElementById('examenChip');
+  chip?.setAttribute('aria-expanded', 'false');
+
+  // Sin bloque seleccionado el cajon se retira; con uno, sigue haciendo falta.
+  if (!getSelectedId()) document.querySelector('.builderApp')?.classList.remove('editandoBloque');
+
+  if (chip && !chip.hidden) chip.focus();
+}
+
+/** Vuelca los ajustes en sus controles. Reflejar no es editar: no guarda. */
+function sincronizarPanelExamen() {
+  const ajustes = leerAjustesExamen();
+
+  const corte = document.getElementById('examenPassMark');
+  const unIntento = document.getElementById('examenUnIntento');
+  const verNota = document.getElementById('examenVerNota');
+  const verClave = document.getElementById('examenVerRespuestas');
+
+  if (corte) corte.value = String(ajustes.passMark ?? 60);
+  if (unIntento) unIntento.checked = !!ajustes.singleAttempt;
+  if (verNota) verNota.checked = !!ajustes.showScore;
+  if (verClave) verClave.checked = !!ajustes.showAnswers;
+}
+
+function decirGuardado(texto) {
+  const estado = document.getElementById('examenGuardado');
+  if (estado) estado.textContent = texto;
+}
+
+let guardadoPendiente = null;
+
+/**
+ * Guarda contra surveys.quizSettings sin recargar.
+ *
+ * POST con _method=PUT en vez de PUT a secas: es el camino que Laravel tiene
+ * mas trillado para un cuerpo de formulario, y el editor no puede permitirse
+ * que el guardado dependa de como se parsee php://input.
+ */
+async function guardarAjustesExamen() {
+  const url = window.__EXAMEN_URL__;
+  if (!url) return;
+
+  const corte = document.getElementById('examenPassMark');
+  const unIntento = document.getElementById('examenUnIntento');
+  const verNota = document.getElementById('examenVerNota');
+  const verClave = document.getElementById('examenVerRespuestas');
+
+  // Se acota aqui tambien: con 0 aprueba una hoja en blanco y por encima de
+  // 100 no aprueba nadie. El servidor lo rechaza igual; esto evita el viaje.
+  const valor = Math.max(1, Math.min(100, Math.round(Number(corte?.value || 60)) || 60));
+  if (corte) corte.value = String(valor);
+
+  decirGuardado('Guardando…');
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRF-TOKEN': window.__CSRF__,
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: new URLSearchParams({
+        _method: 'PUT',
+        pass_mark: String(valor),
+        show_score: verNota?.checked ? '1' : '0',
+        show_answers: verClave?.checked ? '1' : '0',
+        single_attempt: unIntento?.checked ? '1' : '0',
+      }),
+    });
+
+    if (!res.ok) {
+      decirGuardado('No se pudo guardar');
+
+      return;
     }
+
+    Object.assign(ajustesExamen, {
+      passMark: valor,
+      showScore: !!verNota?.checked,
+      showAnswers: !!verClave?.checked,
+      singleAttempt: !!unIntento?.checked,
+    });
+
+    decirGuardado('Guardado');
+  } catch (e) {
+    decirGuardado('No se pudo guardar');
+  }
+}
+
+function guardarAjustesExamenPronto() {
+  clearTimeout(guardadoPendiente);
+  guardadoPendiente = setTimeout(guardarAjustesExamen, 400);
+}
+
+function bindPanelExamen() {
+  const chip = document.getElementById('examenChip');
+
+  chip?.addEventListener('click', () => {
+    if (document.getElementById('examenPanel')?.hidden) abrirPanelExamen();
+    else cerrarPanelExamen();
   });
 
-  chip.hidden = preguntas === 0;
+  document.getElementById('quizAbrirPanel')?.addEventListener('click', abrirPanelExamen);
+  document.getElementById('examenCerrar')?.addEventListener('click', cerrarPanelExamen);
 
-  if (preguntas > 0) {
-    const redondeado = Number.isInteger(puntos) ? puntos : Math.round(puntos * 100) / 100;
-    texto.textContent = `Examen · ${preguntas} ${preguntas === 1 ? 'pregunta' : 'preguntas'} · ${redondeado} pts`;
-  }
+  ['examenPassMark', 'examenUnIntento', 'examenVerNota', 'examenVerRespuestas'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    el.addEventListener('change', guardarAjustesExamenPronto);
+  });
+
+  document.getElementById('examenAvisos')?.addEventListener('click', (e) => {
+    const boton = e.target.closest('[data-aviso]');
+    if (!boton) return;
+
+    const aviso = avisosPintados[Number(boton.dataset.aviso)];
+    if (aviso?.blockId) irAlBloque(aviso.blockId);
+  });
+
+  sincronizarPanelExamen();
 }
 
 /* ------------------------------------------------------------------ *
@@ -1474,6 +1821,9 @@ export function rebuildBlock(id) {
     renderImage(el, block.props.img);
   }
 
+  // rebuildBlock rehace el innerHTML entero, asi que la marca se va con el
+  marcarPuntos(el, block);
+
   // Restaurar modo de vista
   const savedMode = localStorage.getItem('builderViewMode') || 'block';
   if (savedMode === 'clean') el.classList.add('clean-view');
@@ -1552,6 +1902,8 @@ function _patchBlockEl(el, block) {
   if (block.kind === 'q_select') {
     renderSelect(el, block);
   }
+
+  marcarPuntos(el, block);
 }
 
 export function clearSelectionUI() {
@@ -1561,8 +1913,12 @@ export function clearSelectionUI() {
   if (dom.props) dom.props.style.display = 'none';
   if (dom.propHint) dom.propHint.textContent = 'Selecciona un bloque para editar.';
 
-  // En pantallas angostas el panel es un cajon: sin seleccion, se retira
-  document.querySelector('.builderApp')?.classList.remove('editandoBloque');
+  // En pantallas angostas el panel es un cajon: sin seleccion, se retira. Con
+  // los ajustes del examen abiertos no, porque viven en el mismo cajon y
+  // cerrarlo al soltar la seleccion los haria desaparecer a media edicion.
+  if (document.getElementById('examenPanel')?.hidden !== false) {
+    document.querySelector('.builderApp')?.classList.remove('editandoBloque');
+  }
 
   actualizarEcoRegla();
 }
@@ -1937,6 +2293,37 @@ export function syncConditionControls(block) {
   }
 }
 
+/**
+ * Que control acepta la clave, segun lo que la pregunta puede recibir.
+ *
+ * Escrita a mano salian claves como "5 estrellas" o "12/03/2026": guardadas
+ * tal cual, y sin acertarlas nadie jamas. Los limites son los mismos que mira
+ * examen.js — si el control ofreciera otro rango, el editor dejaria escribir
+ * una clave que su propia revision marca como fuera de rango.
+ */
+function controlDeClave(block) {
+  const props = block.props || {};
+
+  if (block.kind === 'q_date') {
+    return { tipo: 'date', ayuda: 'Se guarda como aaaa-mm-dd, que es lo que compara el corrector.' };
+  }
+
+  if (block.kind === 'q_stars') {
+    const max = Number(props.stars ?? 5);
+
+    return { tipo: 'number', min: 1, max, ayuda: `Un número entre 1 y ${max}.` };
+  }
+
+  if (block.kind === 'q_scale' || block.kind === 'q_numeric') {
+    const min = Number(props.min ?? 1);
+    const max = Number(props.max ?? 5);
+
+    return { tipo: 'number', min, max, ayuda: `Un número entre ${min} y ${max}.` };
+  }
+
+  return { tipo: 'text', ayuda: '' };
+}
+
 /** Campos de examen: puntos, respuesta correcta y comentario. */
 function syncQuizControls(block) {
   const wrap = document.getElementById('quizWrap');
@@ -1956,7 +2343,29 @@ function syncQuizControls(block) {
   const opciones = opcionesDe(block);
   const select = document.getElementById('quizCorrectSelect');
   const input = document.getElementById('quizCorrect');
+  const ayuda = document.getElementById('quizCorrectHint');
   const correcta = block.props?.correct;
+
+  // El input se reconfigura en cada seleccion: un type="date" heredado de la
+  // pregunta anterior no aceptaria el texto de esta.
+  const control = controlDeClave(block);
+
+  if (input) {
+    input.type = control.tipo;
+    input.placeholder = control.tipo === 'text' ? 'Respuesta correcta' : '';
+
+    if (control.tipo === 'number') {
+      input.min = String(control.min);
+      input.max = String(control.max);
+      input.step = '1';
+    } else {
+      input.removeAttribute('min');
+      input.removeAttribute('max');
+      input.removeAttribute('step');
+    }
+  }
+
+  if (ayuda) ayuda.textContent = opciones.length ? '' : control.ayuda;
 
   if (opciones.length && select && input) {
     // Con opciones declaradas se elige: escribirla a mano es la forma mas
@@ -1986,7 +2395,27 @@ function syncQuizControls(block) {
   } else if (select && input) {
     select.style.display = 'none';
     input.style.display = '';
-    input.value = Array.isArray(correcta) ? correcta.join(', ') : correcta ?? '';
+
+    const texto = Array.isArray(correcta) ? correcta.join(', ') : correcta ?? '';
+
+    input.value = texto;
+
+    // El navegador vacia todo valor que el tipo no acepta: una clave heredada
+    // como "5 estrellas" o "12/03/2026" — justo las que este control existe
+    // para evitar — desaparecia del campo al asignarla. Desde ahi, editar
+    // cualquier otra cosa del panel leia el campo vacio y guardaba correct: ''
+    // con autosave. La clave del autor se borraba sola, sin que la tocara.
+    //
+    // Si no sobrevive, el campo vuelve a texto y la enseña: se puede leer y
+    // arreglar. La revision del examen ya avisa de que ese formato no vale.
+    if (input.value === '' && String(texto) !== '') {
+      input.type = 'text';
+      input.value = texto;
+
+      if (ayuda) {
+        ayuda.textContent = 'Esta respuesta no tiene el formato que espera la pregunta. Corrígela para que pueda acertarse.';
+      }
+    }
   }
 }
 
@@ -2011,9 +2440,19 @@ function bindQuizControls() {
       } else if (usaSelect) {
         correcta = select.value;
       } else {
-        const crudo = document.getElementById('quizCorrect')?.value || '';
-        // Sin opciones declaradas se escriben separadas por coma
-        correcta = varias ? crudo.split(',').map((v) => v.trim()).filter(Boolean) : crudo;
+        const campo = document.getElementById('quizCorrect');
+        const crudo = campo?.value || '';
+
+        if (campo?.type === 'number') {
+          // Numero y no cadena: es lo que compara el corrector, y con '' se
+          // guarda vacio en vez de un 0 que si contaria como clave puesta.
+          correcta = crudo === '' ? '' : Number(crudo);
+        } else if (varias) {
+          // Sin opciones declaradas se escriben separadas por coma
+          correcta = crudo.split(',').map((v) => v.trim()).filter(Boolean);
+        } else {
+          correcta = crudo;
+        }
       }
 
       updateBlock(block.id, {
@@ -2023,6 +2462,13 @@ function bindQuizControls() {
           feedback: document.getElementById('quizFeedback')?.value || '',
         },
       });
+
+      // El chip y la marca del lienzo leen el modelo: sin esto la hoja seguiria
+      // diciendo los puntos de antes hasta el siguiente render completo.
+      const nodo = dom.paper?.querySelector(`.block[data-id="${block.id}"]`);
+      if (nodo) marcarPuntos(nodo, getBlockById(block.id));
+
+      actualizarChipExamen();
 
       window.builderAutosave?.();
     });
@@ -2051,6 +2497,7 @@ function bindConditionControls() {
 export function bindInspector() {
   bindConditionControls();
   bindQuizControls();
+  bindPanelExamen();
 
   bindStyleControls();
 

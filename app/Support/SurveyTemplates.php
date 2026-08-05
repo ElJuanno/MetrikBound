@@ -20,6 +20,58 @@ class SurveyTemplates
     public static function catalog(): array
     {
         return [
+            // El examen va primero porque es la unica plantilla que ademas de
+            // preguntas trae la decision de calificar: se abre, se publica y ya
+            // corrige, sin pasar por ningun ajuste.
+            'examen_conocimientos' => [
+                'title' => 'Examen de conocimientos',
+                'description' => 'Un examen corto que se califica solo: cada pregunta llega con sus puntos y su respuesta correcta.',
+                'tag' => 'Examen',
+                'accent' => '#ac371c',
+                'icon' => 'EX',
+                // Lo lee SurveyController al crear: ajustes de examen y una
+                // sola entrega por persona.
+                'examen' => true,
+                'questions' => [
+                    self::conClave(
+                        self::radio('¿Cuál es la capital de Australia?', ['Sídney', 'Camberra', 'Melbourne', 'Brisbane']),
+                        2,
+                        'Camberra',
+                        'Camberra se levantó como capital justamente para no elegir entre Sídney y Melbourne.'
+                    ),
+                    self::conClave(
+                        self::check('¿Cuáles de estos elementos son gases nobles?', ['Helio', 'Neón', 'Oxígeno', 'Argón']),
+                        3,
+                        ['Helio', 'Neón', 'Argón'],
+                        'El oxígeno reacciona con casi todo, así que no entra en el grupo.'
+                    ),
+                    self::conClave(
+                        self::yesNo('¿El agua hierve a 100 grados al nivel del mar?'),
+                        2,
+                        'Sí',
+                        'Cuanto más alto estás, menos presión hay y antes hierve.'
+                    ),
+                    self::conClave(
+                        self::numeric('¿Cuántas caras tiene un dado común?', 1, 6),
+                        2,
+                        '6',
+                        'Un dado es un cubo, y un cubo tiene seis caras.'
+                    ),
+                    self::conClave(
+                        self::select('¿En qué año pisó la Luna el primer ser humano?', ['1957', '1961', '1969', '1972']),
+                        2,
+                        '1969',
+                        'El Apolo 11 alunizó el 20 de julio de 1969.'
+                    ),
+                    // Con puntos y sin clave a proposito: el texto libre se
+                    // corrige a mano y asi la plantilla muestra tambien esa
+                    // mitad del flujo.
+                    self::conClave(
+                        self::textQuestion('Explica con tus palabras por qué el hielo flota en el agua.', 'Escribe tu respuesta en dos o tres líneas'),
+                        3
+                    ),
+                ],
+            ],
             'customer_satisfaction' => [
                 'title' => 'Satisfacción del cliente',
                 'description' => 'Mide experiencia, recomendación y oportunidades de mejora después de una compra o servicio.',
@@ -536,6 +588,30 @@ class SurveyTemplates
     }
 
     /**
+     * Ajustes de una encuesta que nace como examen.
+     *
+     * Aqui esta el unico sitio donde se escribe esa decision, para que crear
+     * desde cero y crear desde plantilla no puedan producir dos examenes
+     * distintos. La nota de corte sale de QuizGrader: escribir 60 a mano seria
+     * el tercer numero suelto que ya hubo una vez.
+     *
+     * showAnswers queda apagado porque quien entrega una vez se lleva la clave
+     * y se la puede pasar al siguiente; mostrar la nota, en cambio, es lo que
+     * casi siempre se quiere.
+     */
+    public static function ajustesDeExamen(): array
+    {
+        return array_merge(self::defaultSettings(), [
+            'quiz' => [
+                'enabled' => true,
+                'passMark' => QuizGrader::APROBADO_POR_DEFECTO,
+                'showScore' => true,
+                'showAnswers' => false,
+            ],
+        ]);
+    }
+
+    /**
      * Estado de hoja de una plantilla.
      *
      * Si se le pasan los bloques, calcula el alto necesario en vez de declarar
@@ -630,7 +706,7 @@ class SurveyTemplates
 
     private static function questionProps(array $question): array
     {
-        return [
+        $props = [
             'html' => $question['label'],
             'fontSize' => 14,
             'color' => '#0f172a',
@@ -646,6 +722,41 @@ class SurveyTemplates
             'font' => 'system',
             'align' => 'left',
         ];
+
+        // Lo que califica solo viaja si la plantilla lo trae. Poner points en
+        // cada bloque, aunque valiera cero, convertiria la palabra "examen" en
+        // ruido dentro de las nueve plantillas que no lo son.
+        foreach (['points', 'correct', 'feedback'] as $clave) {
+            if (array_key_exists($clave, $question)) {
+                $props[$clave] = $question[$clave];
+            }
+        }
+
+        return $props;
+    }
+
+    /**
+     * Vuelve calificable una pregunta del catalogo.
+     *
+     * El texto libre puede llevar puntos sin clave: lo corrige una persona, y
+     * QuizGrader ya lo cuenta en el maximo para que calificar a mano no acabe
+     * dando una nota mayor que el total.
+     *
+     * @param  string|array|null  $correct
+     */
+    private static function conClave(array $pregunta, int $points, $correct = null, ?string $feedback = null): array
+    {
+        $pregunta['points'] = $points;
+
+        if ($correct !== null) {
+            $pregunta['correct'] = $correct;
+        }
+
+        if ($feedback !== null) {
+            $pregunta['feedback'] = $feedback;
+        }
+
+        return $pregunta;
     }
 
     /**
