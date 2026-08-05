@@ -29,6 +29,92 @@
     'resources/js/builder.js',
   ])
 
+  {{-- Estilos del aviso, que es markup nuevo de este mismo archivo. Los
+       colores salen de los tokens de builder.css, no de hexes propios, para
+       que el aviso siga al tema del cromo en vez de quedarse aparte. --}}
+  <style>
+    /* Flota sobre el editor en vez de empujarlo hacia abajo: .builderApp mide
+       calc(100vh - 78px) contando solo la barra superior, asi que una franja
+       con altura propia dejaria el pie del editor fuera de la pantalla. */
+    .avisoEditor{
+      position:fixed;
+      top:88px;
+      left:50%;
+      transform:translateX(-50%);
+      z-index:130;
+      max-width:min(760px, calc(100vw - 36px));
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:10px 12px;
+      border-radius:var(--r-flota, 14px);
+      box-shadow:var(--flota, 0 14px 30px -12px rgba(0,0,0,.45));
+      background:var(--bg2);
+      color:var(--ink);
+      font-size:12.5px;
+    }
+
+    .avisoEditor[hidden]{ display:none; }
+
+    /* Con la barra superior en tres filas, un top fijo caeria encima */
+    @media (max-width: 860px){
+      .avisoEditor{
+        position:static;
+        transform:none;
+        max-width:100%;
+        border-radius:0;
+      }
+    }
+
+    .avisoPunto{
+      width:9px;
+      height:9px;
+      flex:0 0 auto;
+      border-radius:999px;
+      background:var(--good);
+    }
+
+    .avisoEditor[data-tono="error"] .avisoPunto{ background:var(--danger); }
+
+    .avisoTexto{ font-weight:600; }
+
+    .avisoEnlace{
+      flex:1 1 240px;
+      min-width:0;
+      max-width:520px;
+      padding:6px 9px;
+      border:1px solid var(--line);
+      border-radius:5px;
+      /* El enlace es un campo de solo lectura: se hunde, no se levanta */
+      background:var(--bg);
+      color:var(--muted);
+      font-size:12px;
+    }
+
+    .avisoCopiar,
+    .avisoCerrar{
+      border:1px solid var(--line);
+      background:var(--panel2);
+      color:var(--ink);
+      border-radius:5px;
+      padding:6px 11px;
+      font-size:12px;
+      font-weight:600;
+      cursor:pointer;
+    }
+
+    .avisoCerrar{
+      margin-left:auto;
+      padding:6px 10px;
+      line-height:1;
+    }
+
+    .publicarForm{
+      display:flex;
+      margin:0;
+    }
+  </style>
+
   @stack('styles')
 </head>
 <body>
@@ -72,11 +158,11 @@
         <a href="{{ url()->previous() }}" class="topBtn" style="text-decoration:none;">Volver</a>
 
         @if(isset($survey) && !empty($survey->share_token) && \Illuminate\Support\Facades\Route::has('surveys.public.show'))
-          <a href="{{ route('surveys.public.show', $survey->share_token) }}?mode=anonymous" target="_blank" class="topBtn primary" style="text-decoration:none;">
+          <a href="{{ route('surveys.public.show', $survey->share_token) }}?mode=anonymous" target="_blank" class="topBtn" style="text-decoration:none;">
             Vista previa
           </a>
         @else
-          <button type="button" class="topBtn primary" onclick="alert('Esta encuesta aún no tiene token público disponible.')">
+          <button type="button" class="topBtn" onclick="alert('Esta encuesta aún no tiene token público disponible.')">
             Vista previa
           </button>
         @endif
@@ -111,7 +197,7 @@
               <div class="shareWarn">
                 <strong>Todavía es un borrador.</strong>
                 Este enlace te funciona a ti, pero a nadie más hasta que la publiques.
-                <form method="POST" action="{{ route('surveys.publish', $survey) }}">
+                <form method="POST" action="{{ route('surveys.publish', $survey) }}" data-publicar>
                   @csrf
                   <button type="submit" class="shareWarnBtn">Publicar ahora</button>
                 </form>
@@ -124,8 +210,42 @@
             @endif
           </div>
         </div>
+
+        @if(isset($survey))
+          {{-- Publicar vivia dentro del menu Compartir: para poner una encuesta
+               en el aire habia que abrir un menu que promete otra cosa. El
+               envio lo retrasa main.js hasta que el autosave termina. --}}
+          <form method="POST" action="{{ route('surveys.publish', $survey) }}" data-publicar class="publicarForm">
+            @csrf
+            <button type="submit" class="topBtn primary" id="publicarBtn">
+              {{ $survey->status === 'published' ? 'Publicar cambios' : 'Publicar' }}
+            </button>
+          </form>
+        @endif
       </div>
     </header>
+
+    @php
+      $avisoTexto = session('success') ?? session('error');
+      $avisoEnlace = session('enlacePublico');
+    @endphp
+
+    {{-- publish() vuelve al editor con el aviso en sesion, y hasta ahora este
+         layout no leia session(): publicabas y la pantalla quedaba igual, sin
+         confirmacion y sin el enlace que acababa de empezar a funcionar. --}}
+    {{-- role="status" para que el aviso se anuncie al aparecer: el color del
+         punto no es informacion para quien no lo ve. --}}
+    <div class="avisoEditor" id="avisoEditor" role="status" data-tono="{{ session('error') ? 'error' : 'ok' }}" @if(! $avisoTexto) hidden @endif>
+      <span class="avisoPunto" aria-hidden="true"></span>
+      <span class="avisoTexto" id="avisoTexto">{{ $avisoTexto }}</span>
+
+      @if($avisoEnlace)
+        <input class="avisoEnlace" id="avisoEnlace" type="text" readonly value="{{ $avisoEnlace }}" aria-label="Enlace público de la encuesta">
+        <button type="button" class="avisoCopiar" id="avisoCopiar">Copiar enlace</button>
+      @endif
+
+      <button type="button" class="avisoCerrar" id="avisoCerrar" aria-label="Cerrar el aviso">&times;</button>
+    </div>
 
     <div class="builderViewport">
       @yield('content')
@@ -227,6 +347,32 @@
           shareMenu.classList.remove('show');
         }
       });
+
+      // Aviso de sesion: el enlace se copia desde aquí porque es lo primero
+      // que se hace tras publicar, y buscarlo otra vez en Compartir sobra.
+      const avisoEditor = document.getElementById('avisoEditor');
+      const avisoEnlace = document.getElementById('avisoEnlace');
+      const avisoCopiar = document.getElementById('avisoCopiar');
+      const avisoCerrar = document.getElementById('avisoCerrar');
+
+      if (avisoCopiar && avisoEnlace) {
+        avisoCopiar.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(avisoEnlace.value);
+          } catch (e) {
+            avisoEnlace.select();
+            document.execCommand('copy');
+          }
+
+          const antes = avisoCopiar.textContent;
+          avisoCopiar.textContent = 'Enlace copiado';
+          setTimeout(() => avisoCopiar.textContent = antes, 1200);
+        });
+      }
+
+      if (avisoCerrar && avisoEditor) {
+        avisoCerrar.addEventListener('click', () => avisoEditor.hidden = true);
+      }
 
       refreshShareLink();
     });

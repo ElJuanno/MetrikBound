@@ -99,7 +99,7 @@
             <div class="p-6">
                 @if($recentSurveys->isEmpty())
                     <div class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-                        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                        <div class="icon-chip mx-auto h-14 w-14">
                             <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5h6M9 9h6M9 13h3M7 3h10a2 2 0 012 2v14l-4-2-4 2-4-2-4 2V5a2 2 0 012-2z"/>
                             </svg>
@@ -135,13 +135,18 @@
                                 <div class="flex shrink-0 flex-wrap gap-2">
                                     <a href="{{ route('builder.edit', $survey) }}" class="btn-secondary">Editar</a>
                                     @if($survey->status === 'published' && $survey->share_token)
-                                        <a href="{{ route('surveys.public.show', $survey->share_token) }}" target="_blank" class="btn-primary">
+                                        {{-- ?mode=anonymous porque desde aqui el autor viene a
+                                             mirar su propia encuesta, no a responderla: asi lo
+                                             que entregue cuenta como prueba y no se guarda.
+                                             Sin el parametro, probar el examen propio metia una
+                                             fila real en el promedio y en los aprobados. --}}
+                                        <a href="{{ route('surveys.public.show', $survey->share_token) }}?mode=anonymous" target="_blank" class="btn-primary">
                                             Abrir
                                         </a>
                                     @endif
                                     <button
                                         onclick="confirmDelete({{ $survey->id }}, '{{ addslashes($survey->title) }}')"
-                                        class="inline-flex items-center justify-center rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                                        class="btn-secondary px-3 py-2 text-accent-700 hover:bg-accent-50"
                                         aria-label="Eliminar encuesta"
                                     >
                                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -182,7 +187,7 @@
 <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
     <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-2xl">
         <div class="flex items-start gap-4">
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-600">
+            <div class="icon-chip h-11 w-11 bg-accent-50 text-accent-700">
                 <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5 19h14L12 5 5 19z"/>
                 </svg>
@@ -200,7 +205,7 @@
             <form id="deleteForm" method="POST" class="flex-1">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="w-full rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700">
+                <button type="submit" class="w-full rounded-md bg-accent-700 px-4 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-accent-800">
                     Eliminar
                 </button>
             </form>

@@ -43,7 +43,7 @@
                             @csrf
                             <button type="submit" class="btn-secondary">Duplicar</button>
                         </form>
-                        <button onclick="confirmDelete({{ $s->id }}, '{{ addslashes($s->title) }}')" class="btn-ghost text-slate-500 hover:bg-red-50 hover:text-red-700" aria-label="Eliminar encuesta">
+                        <button onclick="confirmDelete({{ $s->id }}, '{{ addslashes($s->title) }}')" class="btn-ghost text-slate-500 hover:bg-accent-50 hover:text-accent-700" aria-label="Eliminar encuesta">
                             Eliminar
                         </button>
                     </div>
@@ -75,7 +75,7 @@
             <form id="deleteForm" method="POST" class="flex-1">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="w-full rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700">Eliminar</button>
+                <button type="submit" class="w-full rounded-md bg-accent-700 px-4 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-accent-800">Eliminar</button>
             </form>
         </div>
     </div>

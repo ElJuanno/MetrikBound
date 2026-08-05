@@ -36,7 +36,9 @@ switch ($width) {
             class="absolute z-50 mt-2 {{ $width }} rounded-md {{ $alignmentClasses }}"
             style="display: none;"
             @click="open = false">
-        <div class="rounded-md ring-1 ring-black ring-opacity-5 {{ $contentClasses }}">
+        {{-- Un menu flota de verdad: le toca la unica sombra del tema claro,
+             no un anillo de negro puro. --}}
+        <div class="rounded-2xl shadow-menu {{ $contentClasses }}">
             {{ $content }}
         </div>
     </div>

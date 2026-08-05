@@ -10,7 +10,10 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32.png') }}">
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon-16.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/apple-touch-icon.png') }}">
-    <meta name="theme-color" content="#2f6feb">
+    {{-- Un <meta> solo acepta un literal: no hay clase ni var() que valga.
+         El valor es el del cromo (--ink, slate-950). Antes era un azul
+         (#2f6feb) que ya no existe en ninguna escala del producto. --}}
+    <meta name="theme-color" content="#141c1e">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="{{ \App\Support\BuilderFonts::interfazUrl() }}" rel="stylesheet">
@@ -45,8 +48,8 @@
                     Una encuesta que no parece un formulario.
                 </h1>
                 <p class="mt-5 max-w-xl text-base leading-7 text-slate-600">
-                    Acomodá cada bloque donde quieras sobre la hoja, elegí tamaño y márgenes,
-                    y compartí un enlace. Lo que armás es lo que ve quien responde.
+                    Acomoda cada bloque donde quieras sobre la hoja, elige tamaño y márgenes,
+                    y comparte un enlace. Lo que armas es lo que ve quien responde.
                 </p>
                 <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                     <a href="{{ route('register') }}" class="btn-primary">Crear mi primera encuesta</a>
@@ -61,7 +64,7 @@
                             <p class="label-eyebrow">Encuesta activa</p>
                             <p class="mt-1 font-semibold text-slate-950">Satisfaccion del cliente</p>
                         </div>
-                        <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">Publicada</span>
+                        <span class="badge-gray">Publicada</span>
                     </div>
 
                     <div class="mt-4 space-y-3 rounded-lg bg-white p-4">
@@ -134,25 +137,26 @@
 
                 <div class="grid gap-5 md:grid-cols-2">
                     @foreach($homeTemplates as $template)
-                        <article class="group relative overflow-hidden card p-6 transition hover:-translate-y-1">
-                            <div class="absolute right-0 top-0 h-24 w-24 rounded-bl-[48px] opacity-10" style="background: {{ $template['accent'] ?? '#0f766e' }}"></div>
-                            <div class="relative">
-                                <div class="flex items-start justify-between gap-4">
-                                    <div class="flex h-12 w-12 items-center justify-center rounded-lg text-sm font-semibold text-white" style="background: {{ $template['accent'] ?? '#0f766e' }}">
-                                        {{ $template['icon'] }}
-                                    </div>
-                                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                                        {{ $template['tag'] }}
-                                    </span>
+                        {{-- El color no identificaba nada: cada plantilla traia
+                             un hexadecimal propio del catalogo (diez tonos que
+                             no pertenecen a ninguna escala) para tenir el
+                             cuadro del icono y una mancha decorativa en la
+                             esquina. Quien identifica la plantilla es su titulo
+                             y su icono. --}}
+                        <article class="group card alza p-6">
+                            <div class="flex items-start justify-between gap-4">
+                                <div class="icon-chip h-12 w-12 text-sm font-semibold">
+                                    {{ $template['icon'] }}
                                 </div>
+                                <span class="badge-gray">{{ $template['tag'] }}</span>
+                            </div>
 
-                                <h3 class="mt-6 text-base font-semibold text-slate-950">{{ $template['title'] }}</h3>
-                                <p class="mt-3 text-sm leading-7 text-slate-600">{{ $template['description'] }}</p>
+                            <h3 class="mt-6 text-base font-semibold text-slate-950">{{ $template['title'] }}</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-600">{{ $template['description'] }}</p>
 
-                                <div class="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
-                                    <span class="text-sm font-semibold text-slate-500">{{ count($template['questions']) }} preguntas</span>
-                                    <span class="text-sm font-semibold text-slate-700 transition group-hover:translate-x-1">Probar</span>
-                                </div>
+                            <div class="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
+                                <span class="text-sm font-semibold text-slate-500">{{ count($template['questions']) }} preguntas</span>
+                                <span class="text-sm font-semibold text-slate-700 transition group-hover:translate-x-1">Probar</span>
                             </div>
                         </article>
                     @endforeach
@@ -179,7 +183,7 @@
             <div class="mx-auto max-w-7xl">
                 <div class="grid gap-10 lg:grid-cols-[420px_minmax(0,1fr)] lg:items-center">
                     <div>
-                        <p class="text-sm font-semibold uppercase tracking-wide text-teal-300">Flujo simple</p>
+                        <p class="text-sm font-semibold uppercase tracking-wide text-accent-300">Flujo simple</p>
                         <h2 class="mt-4 text-3xl font-semibold leading-tight tracking-[-0.02em] sm:text-4xl">
                             De una idea a respuestas listas para decidir.
                         </h2>
@@ -199,8 +203,13 @@
                                 ['num' => '02', 'title' => 'Personaliza y publica', 'desc' => 'Ajusta textos, opciones y acceso. Luego comparte un enlace publico o con registro.', 'meta' => 'Link compartible'],
                                 ['num' => '03', 'title' => 'Analiza respuestas', 'desc' => 'Consulta conteos, promedios y respuestas abiertas para entender que esta pasando.', 'meta' => 'Datos claros'],
                             ] as $step)
-                                <article class="relative grid gap-4 rounded-lg border border-white/10 bg-white/[0.06] p-5 shadow-2xl shadow-black/10 backdrop-blur sm:grid-cols-[56px_minmax(0,1fr)_150px] sm:items-center">
-                                    <div class="relative z-10 flex h-14 w-14 items-center justify-center rounded-lg bg-teal-400 text-sm font-semibold text-slate-950">
+                                {{-- La profundidad la hace el escalon de
+                                     superficie mas el filo de 1px; la sombra
+                                     se reserva para lo que de verdad flota. --}}
+                                <article class="relative grid gap-4 rounded-lg border border-white/10 bg-white/[0.06] p-5 backdrop-blur sm:grid-cols-[56px_minmax(0,1fr)_150px] sm:items-center">
+                                    {{-- El numero va en trazo, no relleno: el
+                                         acento marca, no pinta superficies. --}}
+                                    <div class="relative z-10 flex h-14 w-14 items-center justify-center rounded-lg border border-accent-400 text-sm font-semibold text-accent-400">
                                         {{ $step['num'] }}
                                     </div>
                                     <div>
@@ -210,7 +219,7 @@
                                     <div class="rounded-lg border border-white/10 bg-slate-950/50 p-4">
                                         {{-- Sobre oscuro el gris del rotulo va al reves --}}
                                         <p class="label-eyebrow text-slate-400">Salida</p>
-                                        <p class="mt-2 text-sm font-semibold text-teal-200">{{ $step['meta'] }}</p>
+                                        <p class="mt-2 text-sm font-semibold text-accent-400">{{ $step['meta'] }}</p>
                                     </div>
                                 </article>
                             @endforeach

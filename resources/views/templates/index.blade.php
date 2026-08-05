@@ -18,11 +18,15 @@
     <div class="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
         @foreach($templates as $id => $template)
             <article class="card alza entra flex min-h-[260px] flex-col p-6" style="--i: {{ $loop->index }}">
+                {{-- Sin el hexadecimal del catalogo: cada plantilla traia el
+                     suyo (diez tonos fuera de toda escala) solo para tenir
+                     este cuadro, y el color no decia de que era la plantilla.
+                     Eso lo dicen el icono y el titulo. --}}
                 <div class="flex items-start justify-between gap-3">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-lg text-sm font-semibold text-white" style="background: {{ $template['accent'] ?? '#0f766e' }}">
+                    <div class="icon-chip h-12 w-12 text-sm font-semibold">
                         {{ $template['icon'] ?? str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}
                     </div>
-                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{{ $template['tag'] }}</span>
+                    <span class="badge-gray">{{ $template['tag'] }}</span>
                 </div>
 
                 <h2 class="mt-6 text-lg font-semibold text-slate-950">{{ $template['title'] }}</h2>

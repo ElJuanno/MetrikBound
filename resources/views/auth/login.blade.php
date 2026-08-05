@@ -12,9 +12,9 @@
 <body class="min-h-screen text-slate-950 antialiased">
     <main class="grid min-h-screen xl:grid-cols-[minmax(0,1fr)_560px]">
         <section class="hidden bg-slate-950 p-12 text-white xl:flex xl:flex-col xl:justify-between">
-            <a href="{{ route('welcome') }}"><x-logo class="h-12 w-auto brightness-0 invert" /></a>
+            <a href="{{ route('welcome') }}"><x-logo cromo class="h-12 w-auto text-white" /></a>
             <div>
-                <p class="text-sm font-semibold uppercase tracking-wide text-teal-300">Tu espacio de encuestas</p>
+                <p class="text-sm font-semibold uppercase tracking-wide text-accent-300">Tu espacio de encuestas</p>
                 <h1 class="display-title mt-4 text-white">Vuelve a tus preguntas, respuestas y decisiones.</h1>
                 <div class="mt-8 grid max-w-xl grid-cols-3 gap-3">
                     @foreach(['Crear', 'Publicar', 'Analizar'] as $item)
@@ -37,11 +37,11 @@
                     <p class="page-subtitle">Entra para crear encuestas, compartir enlaces y revisar respuestas.</p>
 
                     @if (session('status'))
-                        <div class="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{{ session('status') }}</div>
+                        <div class="mt-5 border-l-2 border-ok-600 pl-4 text-sm font-medium text-ok-700">{{ session('status') }}</div>
                     @endif
 
                     @if ($errors->any())
-                        <div class="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                        <div class="mt-5 space-y-1 border-l-2 border-accent-600 pl-4 text-sm text-accent-700">
                             @foreach ($errors->all() as $error)
                                 <div>{{ $error }}</div>
                             @endforeach
@@ -76,7 +76,7 @@
                     <a href="{{ route('auth.google') }}" class="btn-secondary mt-4 w-full">Continuar con Google</a>
 
                     <p class="mt-6 text-center text-sm text-slate-600">
-                        No tienes cuenta?
+                        ¿No tienes cuenta?
                         <a href="{{ route('register') }}" class="font-semibold text-slate-700">Crear cuenta</a>
                     </p>
                 </div>

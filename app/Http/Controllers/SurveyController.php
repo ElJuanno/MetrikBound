@@ -71,7 +71,13 @@ class SurveyController extends Controller
         // Se rehacen al publicar, no en cada edicion.
         SurveyProjection::rebuild($survey);
 
-        return back()->with('success', 'Encuesta publicada correctamente.');
+        // Sin referer, back() cae en la portada y el aviso se pierde por el
+        // camino. El editor es de donde se publica, asi que es el respaldo.
+        return back(302, [], route('builder.edit', $survey))
+            ->with('success', 'Encuesta publicada. El enlace ya abre para cualquiera.')
+            // El enlace viaja aparte para que el aviso lo ofrezca copiable:
+            // publicar y repartir el enlace son el mismo momento.
+            ->with('enlacePublico', route('surveys.public.show', $survey->share_token));
     }
 
     /**

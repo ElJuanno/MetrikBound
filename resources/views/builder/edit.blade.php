@@ -3,32 +3,54 @@
 @section('title', 'Builder — '.$survey->title)
 @section('subtitle', $survey->title)
 
+{{-- El layout carga el catalogo de fuentes del documento (googleFontsUrl),
+     que no incluye las del cromo. Sin esto, builder.css pide IBM Plex Sans y
+     el navegador dibuja la del sistema: exactamente el error que ya se pago
+     una vez con Inter — nada parece roto, solo menos cuidado. --}}
+@push('styles')
+  <link href="{{ \App\Support\BuilderFonts::interfazUrl() }}" rel="stylesheet">
+@endpush
+
 @section('content')
+
+@php
+    // Marcas dibujadas del cromo. Mismo trazo que el componente <x-icono>:
+    // caja de 24, sin relleno, currentColor y 1.7 de grosor.
+    //
+    // Antes eran glifos sueltos de la fuente del sistema (⚙, ▢, ◫, ⇤, ☷).
+    // Cada sistema los dibuja distinto, varios ni siquiera existen fuera del
+    // suyo y ninguno hereda el peso ni el color del texto que acompanan.
+    $marca = fn (string $trazo, int $px = 20) => '<svg width="'.$px.'" height="'.$px.'" viewBox="0 0 24 24"'
+        .' fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"'
+        .' aria-hidden="true">'.$trazo.'</svg>';
+@endphp
 
 <div class="builderApp">
   <aside class="rail">
     <div class="railBtn active" data-tab="text">
-      <div class="railIcon">T</div>
+      <div class="railIcon">{!! $marca('<path d="M5 6.5V5h14v1.5M12 5v14M9 19h6"/>') !!}</div>
       <div class="railLabel">Texto</div>
     </div>
 
     <div class="railBtn" data-tab="questions">
-      <div class="railIcon">Q</div>
+      <div class="railIcon">{!! $marca('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2-2.4 3.5M12 16.9v.2"/>') !!}</div>
       <div class="railLabel">Preguntas</div>
     </div>
 
     <div class="railBtn" data-tab="media">
-      <div class="railIcon">▢</div>
+      <div class="railIcon">{!! $marca('<rect x="3" y="3" width="8" height="8" rx="1.5"/><circle cx="17.5" cy="7" r="4"/><path d="M7 13.5 11.5 21h-9Z"/>') !!}</div>
       <div class="railLabel">Elementos</div>
     </div>
 
     <div class="railBtn" data-tab="templates">
-      <div class="railIcon">◫</div>
+      <div class="railIcon">{!! $marca('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>') !!}</div>
       <div class="railLabel">Plantillas</div>
     </div>
 
+    {{-- Un pliego con su guia de margenes dentro: es exactamente lo que esta
+         pestana ajusta. --}}
     <div class="railBtn" data-tab="page">
-      <div class="railIcon">⚙</div>
+      <div class="railIcon">{!! $marca('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 6.5h8v11H8Z" stroke-dasharray="2 2.6"/>') !!}</div>
       <div class="railLabel">Hoja</div>
     </div>
   </aside>
@@ -100,7 +122,7 @@
         </div>
         <div class="styleToggleRow" style="margin-top:8px;">
           <input id="pageBgC1" type="color" value="#ffffff" style="flex:1;min-width:0;height:34px;padding:2px;">
-          <input id="pageBgC2" type="color" value="#e8eefc" style="flex:1;min-width:0;height:34px;padding:2px;">
+          <input id="pageBgC2" type="color" value="#ebf3f4" style="flex:1;min-width:0;height:34px;padding:2px;">
         </div>
       </div>
 
@@ -163,9 +185,9 @@
         <div class="field">
           <label>Color texto (bloque)</label>
           <div class="colorChip" id="propColorBtn">
-            <input class="colorNative" id="propColor" type="color" value="#0b1220">
+            <input class="colorNative" id="propColor" type="color" value="#141c1e">
             <span class="colorSwatch" id="propColorSw"></span>
-            <span class="colorText" id="propColorTxt">#0b1220</span>
+            <span class="colorText" id="propColorTxt">#141c1e</span>
           </div>
         </div>
 
@@ -182,9 +204,9 @@
       <div class="field" id="propOptColorWrap" style="display:none;">
         <label>Color letra (opciones)</label>
         <div class="colorChip" id="propOptColorBtn">
-          <input class="colorNative" id="propOptColor" type="color" value="#0b1220">
+          <input class="colorNative" id="propOptColor" type="color" value="#141c1e">
           <span class="colorSwatch" id="propOptColorSw"></span>
-          <span class="colorText" id="propOptColorTxt">#0b1220</span>
+          <span class="colorText" id="propOptColorTxt">#141c1e</span>
         </div>
         <div class="mini" style="margin-top:8px;">Aplica a Radio / Checkbox / Combo box.</div>
       </div>
@@ -269,7 +291,7 @@
         <label>Degradado de fondo</label>
         <div class="styleToggleRow">
           <label class="styleToggle" style="flex:0 0 auto;"><input id="propGradient" type="checkbox"><span>On</span></label>
-          <input id="propGradientTo" type="color" value="#6366f1" style="flex:1;min-width:0;height:34px;padding:2px;">
+          <input id="propGradientTo" type="color" value="#d14628" style="flex:1;min-width:0;height:34px;padding:2px;">
         </div>
         <div class="rangeRow" style="margin-top:8px;">
           <input id="propGradientAngle" type="range" min="0" max="360" value="135" data-default="135">
@@ -349,9 +371,9 @@
         <div class="field">
           <label>Color de línea</label>
           <div class="colorChip" id="propDividerColorBtn">
-            <input class="colorNative" id="propDividerColor" type="color" value="#e2e8f0">
+            <input class="colorNative" id="propDividerColor" type="color" value="#d9e1e3">
             <span class="colorSwatch" id="propDividerColorSw"></span>
-            <span class="colorText" id="propDividerColorTxt">#e2e8f0</span>
+            <span class="colorText" id="propDividerColorTxt">#d9e1e3</span>
           </div>
         </div>
         <div class="field">
@@ -368,9 +390,9 @@
         <div class="field">
           <label>Color de borde</label>
           <div class="colorChip" id="propBorderColorBtn">
-            <input class="colorNative" id="propBorderColor" type="color" value="#3b82f6">
+            <input class="colorNative" id="propBorderColor" type="color" value="#d14628">
             <span class="colorSwatch" id="propBorderColorSw"></span>
-            <span class="colorText" id="propBorderColorTxt">#3b82f6</span>
+            <span class="colorText" id="propBorderColorTxt">#d14628</span>
           </div>
         </div>
       </div>
@@ -380,9 +402,9 @@
         <div class="field">
           <label>Color de acento</label>
           <div class="colorChip" id="propQuoteColorBtn">
-            <input class="colorNative" id="propQuoteColor" type="color" value="#6366f1">
+            <input class="colorNative" id="propQuoteColor" type="color" value="#d14628">
             <span class="colorSwatch" id="propQuoteColorSw"></span>
-            <span class="colorText" id="propQuoteColorTxt">#6366f1</span>
+            <span class="colorText" id="propQuoteColorTxt">#d14628</span>
           </div>
         </div>
       </div>
@@ -390,9 +412,11 @@
       <!-- Propiedades de callout -->
       <div id="propCalloutWrap" style="display:none;">
         <div class="row2">
+          {{-- Vacío dibuja la marca de la casa, un lápiz de corrector. El
+               campo queda para quien quiera poner la suya. --}}
           <div class="field">
-            <label>Ícono</label>
-            <input class="input" id="propCalloutIcon" type="text" value="💡" maxlength="4" style="text-align:center;font-size:20px;">
+            <label>Marca</label>
+            <input class="input" id="propCalloutIcon" type="text" value="" maxlength="4" placeholder="Automática" style="text-align:center;font-size:18px;">
           </div>
           <div class="field">
             <label>Título</label>
@@ -402,9 +426,9 @@
         <div class="field">
           <label>Color de borde</label>
           <div class="colorChip" id="propCalloutColorBtn">
-            <input class="colorNative" id="propCalloutColor" type="color" value="#6366f1">
+            <input class="colorNative" id="propCalloutColor" type="color" value="#d14628">
             <span class="colorSwatch" id="propCalloutColorSw"></span>
-            <span class="colorText" id="propCalloutColorTxt">#6366f1</span>
+            <span class="colorText" id="propCalloutColorTxt">#d14628</span>
           </div>
         </div>
       </div>
@@ -419,9 +443,9 @@
           <div class="field">
             <label>Color número</label>
             <div class="colorChip" id="propNumberColorBtn">
-              <input class="colorNative" id="propNumberColor" type="color" value="#6366f1">
+              <input class="colorNative" id="propNumberColor" type="color" value="#d14628">
               <span class="colorSwatch" id="propNumberColorSw"></span>
-              <span class="colorText" id="propNumberColorTxt">#6366f1</span>
+              <span class="colorText" id="propNumberColorTxt">#d14628</span>
             </div>
           </div>
         </div>
@@ -432,18 +456,18 @@
         <div class="field">
           <label>Color de forma</label>
           <div class="colorChip" id="propShapeColorBtn">
-            <input class="colorNative" id="propShapeColor" type="color" value="#3f73c9">
+            <input class="colorNative" id="propShapeColor" type="color" value="#d14628">
             <span class="colorSwatch" id="propShapeColorSw"></span>
-            <span class="colorText" id="propShapeColorTxt">#3f73c9</span>
+            <span class="colorText" id="propShapeColorTxt">#d14628</span>
           </div>
         </div>
         <div class="field" id="propShapeBorderWrap">
           <label>Borde</label>
           <div class="row2">
             <div class="colorChip" id="propShapeBorderColorBtn">
-              <input class="colorNative" id="propShapeBorderColor" type="color" value="#3f73c9">
+              <input class="colorNative" id="propShapeBorderColor" type="color" value="#d14628">
               <span class="colorSwatch" id="propShapeBorderColorSw"></span>
-              <span class="colorText" id="propShapeBorderColorTxt">#3f73c9</span>
+              <span class="colorText" id="propShapeBorderColorTxt">#d14628</span>
             </div>
             <div class="rangeRow">
               <input id="propShapeBorderWidth" type="range" min="0" max="10" value="0">
@@ -465,9 +489,9 @@
         <div class="field">
           <label>Color de línea</label>
           <div class="colorChip" id="propFieldLineColorBtn">
-            <input class="colorNative" id="propFieldLineColor" type="color" value="#0f172a">
+            <input class="colorNative" id="propFieldLineColor" type="color" value="#141c1e">
             <span class="colorSwatch" id="propFieldLineColorSw"></span>
-            <span class="colorText" id="propFieldLineColorTxt">#0f172a</span>
+            <span class="colorText" id="propFieldLineColorTxt">#141c1e</span>
           </div>
         </div>
         <div class="field" id="propFieldLineWidthWrap">
@@ -517,16 +541,19 @@
 <div id="alignBar" class="alignBar">
   <span class="alignCount" id="alignCount">0 seleccionados</span>
   <span class="alignSep"></span>
-  <button type="button" data-align="left"   title="Alinear a la izquierda">⇤</button>
-  <button type="button" data-align="center" title="Centrar horizontalmente">⇔</button>
-  <button type="button" data-align="right"  title="Alinear a la derecha">⇥</button>
+  {{-- Cada marca dibuja la operacion: el eje contra el que se alinea, y dos
+       cajas colocandose. Los glifos anteriores (⇤ ⤒ ☷) no decian nada de eso
+       y varios ni se dibujaban fuera de un sistema. --}}
+  <button type="button" data-align="left"   title="Alinear a la izquierda">{!! $marca('<path d="M4 4v16"/><rect x="7" y="6.5" width="12" height="4" rx="1"/><rect x="7" y="13.5" width="7" height="4" rx="1"/>', 17) !!}</button>
+  <button type="button" data-align="center" title="Centrar horizontalmente">{!! $marca('<path d="M12 3v18"/><rect x="5" y="6.5" width="14" height="4" rx="1"/><rect x="8.5" y="13.5" width="7" height="4" rx="1"/>', 17) !!}</button>
+  <button type="button" data-align="right"  title="Alinear a la derecha">{!! $marca('<path d="M20 4v16"/><rect x="5" y="6.5" width="12" height="4" rx="1"/><rect x="10" y="13.5" width="7" height="4" rx="1"/>', 17) !!}</button>
   <span class="alignSep"></span>
-  <button type="button" data-align="top"    title="Alinear arriba">⤒</button>
-  <button type="button" data-align="middle" title="Centrar verticalmente">⇕</button>
-  <button type="button" data-align="bottom" title="Alinear abajo">⤓</button>
+  <button type="button" data-align="top"    title="Alinear arriba">{!! $marca('<path d="M4 4h16"/><rect x="6.5" y="7" width="4" height="12" rx="1"/><rect x="13.5" y="7" width="4" height="7" rx="1"/>', 17) !!}</button>
+  <button type="button" data-align="middle" title="Centrar verticalmente">{!! $marca('<path d="M3 12h18"/><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="8.5" width="4" height="7" rx="1"/>', 17) !!}</button>
+  <button type="button" data-align="bottom" title="Alinear abajo">{!! $marca('<path d="M4 20h16"/><rect x="6.5" y="5" width="4" height="12" rx="1"/><rect x="13.5" y="10" width="4" height="7" rx="1"/>', 17) !!}</button>
   <span class="alignSep"></span>
-  <button type="button" data-distribute="horizontal" title="Distribuir horizontalmente (3+)">☰</button>
-  <button type="button" data-distribute="vertical"   title="Distribuir verticalmente (3+)">☷</button>
+  <button type="button" data-distribute="horizontal" title="Distribuir horizontalmente (3 o más)">{!! $marca('<path d="M4 4v16M20 4v16"/><rect x="9.5" y="7" width="5" height="10" rx="1"/>', 17) !!}</button>
+  <button type="button" data-distribute="vertical"   title="Distribuir verticalmente (3 o más)">{!! $marca('<path d="M4 4h16M4 20h16"/><rect x="7" y="9.5" width="10" height="5" rx="1"/>', 17) !!}</button>
 </div>
 
 <div id="builderContextMenu" class="builderContextMenu" style="display:none;">

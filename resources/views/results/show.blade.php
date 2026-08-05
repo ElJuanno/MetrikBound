@@ -176,7 +176,7 @@
                 </div>
 
                 @error('gracias')
-                    <p class="mt-2 text-xs text-rose-600">{{ $message }}</p>
+                    <p class="mt-2 border-l-2 border-accent-600 pl-3 text-xs text-accent-700">{{ $message }}</p>
                 @enderror
             </form>
         </section>
@@ -215,7 +215,7 @@
             </div>
 
             @error('ends_at')
-                <p class="mt-3 text-sm text-red-600">{{ $message }}</p>
+                <p class="mt-3 border-l-2 border-accent-600 pl-3 text-sm text-accent-700">{{ $message }}</p>
             @enderror
         </section>
 
@@ -237,7 +237,7 @@
             </div>
 
             @error('email')
-                <p class="mt-3 text-sm text-red-600">{{ $message }}</p>
+                <p class="mt-3 border-l-2 border-accent-600 pl-3 text-sm text-accent-700">{{ $message }}</p>
             @enderror
 
             @if($colaboradores->isNotEmpty())
@@ -250,7 +250,7 @@
                             </div>
                             <form method="POST" action="{{ route('collaborators.destroy', [$survey, $c]) }}">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="rounded-md px-3 py-1.5 text-sm font-medium text-slate-500 transition hover:bg-red-50 hover:text-red-600">
+                                <button type="submit" class="btn-ghost px-3 py-1.5 text-slate-500 hover:bg-accent-50 hover:text-accent-700">
                                     Quitar
                                 </button>
                             </form>
@@ -261,7 +261,7 @@
         </section>
     @else
         <p class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
-            Estás viendo los resultados de una encuesta compartida con vos. No podés editarla.
+            Estás viendo los resultados de una encuesta compartida contigo. No puedes editarla.
         </p>
     @endif
 
@@ -317,7 +317,7 @@
                             @if($topOption)
                                 <div class="mb-5 rounded-lg bg-slate-50 p-4">
                                     <p class="text-sm font-semibold text-slate-900">Respuesta mas elegida</p>
-                                    <p class="mt-1 text-lg font-semibold text-teal-950">{{ $topOption['label'] }} <span class="text-sm font-semibold text-slate-700">({{ $topOption['percentage'] }}%)</span></p>
+                                    <p class="mt-1 text-lg font-semibold text-accent-700">{{ $topOption['label'] }} <span class="text-sm font-semibold text-slate-700">({{ $topOption['percentage'] }}%)</span></p>
                                 </div>
                             @endif
 
@@ -452,7 +452,7 @@
                                                         · {{ $pct }}%
                                                     </span>
                                                 @else
-                                                    <span class="text-slate-400">—</span>
+                                                    <span class="text-slate-500">—</span>
                                                 @endif
                                             </td>
                                         @endif

@@ -176,8 +176,12 @@ class BlockRenderingParityTest extends TestCase
         $huerfanos = [];
 
         foreach (array_unique($matches[1]) as $kind) {
-            if (! preg_match('/^ {2,4}'.preg_quote($kind, '/').':\s*\{\s*?
-?$/m', $body)) {
+            // El patron llevaba un salto de linea literal, asi que exigia que
+            // config.js estuviera guardado con CRLF: reescribir el archivo con
+            // finales de linea Unix — o clonarlo en Linux — declaraba huerfanos
+            // los 49 tipos de golpe. El fin de linea no tiene nada que ver con
+            // lo que este test comprueba.
+            if (! preg_match('/^ {2,4}'.preg_quote($kind, '/').':\s*\{\s*$/m', $body)) {
                 $huerfanos[] = $kind;
             }
         }

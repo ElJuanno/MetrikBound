@@ -84,6 +84,32 @@ function escapeHtml(str) {
     .replaceAll('>', '&gt;');
 }
 
+/**
+ * Marcas dibujadas, en el mismo trazo que el componente <x-icono>: caja de
+ * 24, sin relleno, currentColor y 1.7 de grosor.
+ *
+ * Antes esto era un objeto con emoji. Un emoji lo dibuja el sistema
+ * operativo: cambia de forma en cada maquina, trae su propio color pase lo
+ * que pase con el del bloque, y su caja no se alinea con la linea de texto
+ * que acompana. Una marca propia dice lo mismo, hereda el color y se ve igual
+ * en todas partes.
+ */
+const TRAZOS = {
+  informacion: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.4M12 7.6v.2"/>',
+  hecho: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  atencion: '<path d="M12 4.6 21.2 19.4H2.8Z"/><path d="M12 10.2v3.6M12 16.6v.2"/>',
+  alto: '<circle cx="12" cy="12" r="9"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/>',
+  lapiz: '<path d="M4 20h4L18 10a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m13.5 6.5 3 3"/>',
+};
+
+function marca(nombre, tamano = 18) {
+  const trazo = TRAZOS[nombre] || TRAZOS.informacion;
+
+  return `<svg width="${tamano}" height="${tamano}" viewBox="0 0 24 24" fill="none"`
+    + ` stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"`
+    + ` aria-hidden="true" style="flex-shrink:0;display:block;">${trazo}</svg>`;
+}
+
 function rgbToHex(rgb) {
   if (!rgb || rgb === 'transparent') return '#ffffff';
   const m = rgb.match(/\d+/g);
@@ -110,12 +136,29 @@ function getBlockText(block, fallback = '') {
   return block?.props?.html || fallback;
 }
 
+/*
+ * Colores del documento en hexadecimal.
+ *
+ * Al dibujar se usan los tokens — var(--ink), var(--doc-acento) — porque asi
+ * la hoja y la miniatura siguen a builder.css. Pero el inspector vuelca el
+ * mismo valor en un <input type="color">, y ese control solo entiende hex.
+ * Esta tabla es esa traduccion, y sus valores son exactamente los que .paper
+ * declara en builder.css: si se separan, el control y el dibujo empiezan a
+ * decir cosas distintas.
+ */
+const HEX_DOC = {
+  tinta: '#141c1e',       // --ink
+  tintaSuave: '#4d595c',  // el gris de lectura
+  filo: '#d9e1e3',        // --line
+  acento: '#d14628',      // --doc-acento
+};
+
 function getBlockTextColor(block) {
-  return block?.props?.color || '#0b1220';
+  return block?.props?.color || HEX_DOC.tinta;
 }
 
 function getOptionsColor(block) {
-  return block?.props?.optColor || block?.props?.color || '#475569';
+  return block?.props?.optColor || block?.props?.color || HEX_DOC.tintaSuave;
 }
 
 export function applyFont(el, key) {
@@ -263,7 +306,7 @@ function buildBlockInnerHtml(block) {
 
   if (block.kind === 'divider') {
     const variant = block.props.dividerVariant || block.variant || 'simple';
-    const color = block.props.dividerColor || '#e2e8f0';
+    const color = block.props.dividerColor || 'var(--line)';
     const thickness = block.props.dividerThickness || 2;
     const label = block.props.html || '';
 
@@ -296,7 +339,7 @@ function buildBlockInnerHtml(block) {
     }
 
     if (variant === 'text') {
-      const textColor = block.props.color || '#5b636d';
+      const textColor = block.props.color || 'var(--muted)';
       const fontSize = block.props.fontSize || 13;
       return `
         <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
@@ -309,7 +352,7 @@ function buildBlockInnerHtml(block) {
     }
 
     if (variant === 'dots') {
-      const dotColor = block.props.dividerColor || '#94a3b8';
+      const dotColor = block.props.dividerColor || 'var(--line-strong)';
       return `
         <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
         <div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 0;">
@@ -330,27 +373,39 @@ function buildBlockInnerHtml(block) {
   }
 
   if (block.kind === 'highlight_box') {
-    const boxVariant = block.props.boxVariant || 'info';
-    const borderColor = block.props.borderColor || '#3b82f6';
-    const textColor = block.props.color || '#1e40af';
-    const bgColor = block.props.bg || '#eff6ff';
-    const fontSize = block.props.fontSize || 14;
+    // El sistema tiene un solo acento y un verde de estado: no hay un ambar
+    // ni un azul de "informacion". Los cuatro recuadros se distinguen por su
+    // marca dibujada y por el peso del filete, no por cuatro tintes
+    // inventados para la ocasion.
+    const TONOS = {
+      // El filete porta significado (distingue la variante), asi que necesita
+      // 3:1 como minimo. --line-strong es color de borde decorativo y sobre
+      // --soft-2 da 1.44:1: el recuadro mas comun se quedaba sin marca visible.
+      // --muted da 4.96:1 sobre ese fondo y 5.59 sobre el papel.
+      info: { marca: 'informacion', borde: 'var(--muted)', fondo: 'var(--soft-2)', tinta: 'var(--ink)' },
+      success: { marca: 'hecho', borde: 'var(--doc-ok)', fondo: 'var(--doc-ok-suave)', tinta: 'var(--doc-ok-tinta)' },
+      warning: { marca: 'atencion', borde: 'var(--doc-acento)', fondo: 'var(--doc-acento-suave)', tinta: 'var(--doc-acento-tinta)' },
+      danger: { marca: 'alto', borde: 'var(--doc-acento)', fondo: 'var(--doc-acento-suave)', tinta: 'var(--doc-acento-tinta)' },
+    };
 
-    const icons = { info: 'ℹ️', success: '✅', warning: '⚠️', danger: '🚨' };
-    const icon = icons[boxVariant] || 'ℹ️';
+    const tono = TONOS[block.props.boxVariant] || TONOS.info;
+    const borderColor = block.props.borderColor || tono.borde;
+    const textColor = block.props.color || tono.tinta;
+    const bgColor = block.props.bg || tono.fondo;
+    const fontSize = block.props.fontSize || 14;
 
     return `
       <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
-      <div style="border-left:4px solid ${borderColor};border-radius:0 12px 12px 0;background:${bgColor};padding:14px 16px;display:flex;gap:12px;align-items:flex-start;">
-        <span style="font-size:18px;line-height:1;flex-shrink:0;margin-top:1px;">${icon}</span>
+      <div style="border-left:4px solid ${borderColor};border-radius:0 var(--r-caja) var(--r-caja) 0;background:${bgColor};padding:14px 16px;display:flex;gap:12px;align-items:flex-start;">
+        <span style="color:${borderColor};margin-top:1px;">${marca(tono.marca)}</span>
         <div class="editable" contenteditable="true" style="font-size:${fontSize}px;color:${textColor};line-height:1.6;font-weight:500;flex:1;">${escapeHtml(getBlockText(block, 'Texto destacado aquí'))}</div>
       </div>
     `;
   }
 
   if (block.kind === 'quote') {
-    const quoteColor = block.props.quoteColor || '#4f46e5';
-    const textColor = block.props.color || '#334155';
+    const quoteColor = block.props.quoteColor || 'var(--doc-acento)';
+    const textColor = block.props.color || 'var(--ink)';
     const fontSize = block.props.fontSize || 16;
     const fontFamily = (FONT_LIST.find(f => f.k === (block.props.font || 'merriweather'))?.css) || 'Merriweather, serif';
 
@@ -365,12 +420,12 @@ function buildBlockInnerHtml(block) {
 
   if (block.kind === 'badge') {
     const badgeVariant = block.props.badgeVariant || 'pill';
-    const textColor = block.props.color || '#4f46e5';
-    const bgColor = block.props.bg || '#eef2ff';
-    const borderColor = block.props.borderColor || '#c7d2fe';
+    const textColor = block.props.color || 'var(--doc-acento-tinta)';
+    const bgColor = block.props.bg || 'var(--doc-acento-suave)';
+    const borderColor = block.props.borderColor || 'rgba(209,70,40,.30)';
     const fontSize = block.props.fontSize || 13;
 
-    const borderRadius = badgeVariant === 'solid' ? '10px' : '999px';
+    const borderRadius = badgeVariant === 'solid' ? 'var(--r-caja)' : '999px';
     const border = badgeVariant === 'solid' ? 'none' : `1.5px solid ${borderColor}`;
 
     return `
@@ -382,19 +437,29 @@ function buildBlockInnerHtml(block) {
   }
 
   if (block.kind === 'callout') {
-    const icon = block.props.calloutIcon || '💡';
     const title = block.props.calloutTitle || 'Nota';
-    const borderColor = block.props.borderColor || '#4f46e5';
-    const bgColor = block.props.bg || '#f8fafc';
-    const textColor = block.props.color || '#1e293b';
+    const borderColor = block.props.borderColor || 'var(--doc-acento)';
+    const bgColor = block.props.bg || 'var(--soft)';
+    const textColor = block.props.color || 'var(--ink)';
     const fontSize = block.props.fontSize || 14;
+
+    // La marca del autor se escapa: es texto que el escribe. Solo cuando no
+    // puso ninguna se dibuja la nuestra, un lapiz de corrector.
+    const icono = block.props.calloutIcon
+      ? `<span style="font-size:16px;line-height:1;">${escapeHtml(block.props.calloutIcon)}</span>`
+      : marca('lapiz', 16);
+
+    // color-mix y no el sufijo hexadecimal de alfa: borderColor puede ser un
+    // var(--…), y "var(--doc-acento)20" no es un color.
+    const filete = `color-mix(in oklab, ${borderColor} 22%, transparent)`;
+    const fondoTitulo = `color-mix(in oklab, ${borderColor} 10%, transparent)`;
 
     return `
       <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
-      <div style="border:1.5px solid ${borderColor};border-radius:14px;background:${bgColor};overflow:hidden;">
-        <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid ${borderColor}20;background:${borderColor}10;">
-          <span style="font-size:18px;line-height:1;">${icon}</span>
-          <span style="font-size:13px;font-weight:800;color:${borderColor};">${escapeHtml(title)}</span>
+      <div style="border:1.5px solid ${borderColor};border-radius:var(--r-flota);background:${bgColor};overflow:hidden;">
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid ${filete};background:${fondoTitulo};color:${borderColor};">
+          ${icono}
+          <span style="font-size:13px;font-weight:700;color:${borderColor};">${escapeHtml(title)}</span>
         </div>
         <div class="editable" contenteditable="true" style="padding:12px 14px;font-size:${fontSize}px;color:${textColor};line-height:1.65;">${escapeHtml(getBlockText(block, 'Escribe aquí el contenido del recuadro.'))}</div>
       </div>
@@ -403,8 +468,8 @@ function buildBlockInnerHtml(block) {
 
   if (block.kind === 'number_heading') {
     const num = block.props.sectionNumber || '01';
-    const numColor = block.props.numberColor || '#4f46e5';
-    const textColor = block.props.color || '#0f172a';
+    const numColor = block.props.numberColor || 'var(--doc-acento)';
+    const textColor = block.props.color || 'var(--ink)';
     const fontSize = block.props.fontSize || 18;
 
     return `
@@ -567,6 +632,9 @@ function buildBlockInnerHtml(block) {
 
   if (block.kind === 'q_stars') {
     const stars = block.props.stars || 5;
+    // El dorado se queda literal a proposito: es el mismo valor que pinta
+    // surveys/public/show.blade.php, y el editor tiene que ensenar lo que se
+    // va a publicar. Se mueve cuando se mueva alli.
     const starSvg = '<svg style="width:24px;height:24px;fill:#fbbf24;" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
     return `
       <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
@@ -600,7 +668,7 @@ function buildBlockInnerHtml(block) {
         <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, 'Del 1 al 10, ¿cómo lo evaluarías?'))}</div>
         <div class="reqTag" data-req>Requerida</div>
         <div style="margin-top:10px;">
-          <input type="range" min="${min}" max="${max}" value="${min}" style="width:100%;accent-color:var(--brandA);">
+          <input type="range" min="${min}" max="${max}" value="${min}" style="width:100%;accent-color:var(--doc-acento);">
           <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--muted);">
             <span>${min}</span>
             <span>${max}</span>
@@ -621,8 +689,8 @@ function buildBlockInnerHtml(block) {
 
   // Decorative shapes
   if (block.kind === 'shape_rect') {
-    const bgColor = block.props.bg || '#3f73c9';
-    const borderColor = block.props.borderColor || '#3f73c9';
+    const bgColor = block.props.bg || 'var(--doc-acento)';
+    const borderColor = block.props.borderColor || 'var(--doc-acento)';
     const borderWidth = block.props.borderWidth || 0;
     
     return `
@@ -632,7 +700,7 @@ function buildBlockInnerHtml(block) {
   }
 
   if (block.kind === 'shape_triangle') {
-    const bgColor = block.props.bg || '#3f73c9';
+    const bgColor = block.props.bg || 'var(--doc-acento)';
     
     return `
       <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
@@ -645,7 +713,7 @@ function buildBlockInnerHtml(block) {
   }
 
   if (block.kind === 'shape_diagonal') {
-    const bgColor = block.props.bg || '#3f73c9';
+    const bgColor = block.props.bg || 'var(--doc-acento)';
     
     return `
       <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
@@ -658,8 +726,8 @@ function buildBlockInnerHtml(block) {
   }
 
   if (block.kind === 'header_band') {
-    const bgColor = block.props.bg || '#3f73c9';
-    const textColor = block.props.color || '#ffffff';
+    const bgColor = block.props.bg || 'var(--doc-acento)';
+    const textColor = block.props.color || 'var(--papel)';
     const fontSize = block.props.fontSize || 18;
     const text = getBlockText(block, 'FORMATO DE ENCUESTA');
     
@@ -672,7 +740,7 @@ function buildBlockInnerHtml(block) {
   }
 
   if (block.kind === 'footer_band') {
-    const bgColor = block.props.bg || '#3f73c9';
+    const bgColor = block.props.bg || 'var(--doc-acento)';
     
     return `
       <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
@@ -683,7 +751,7 @@ function buildBlockInnerHtml(block) {
   // Form fields
   if (block.kind === 'field_line') {
     const label = getBlockText(block, 'Campo:');
-    const lineColor = block.props.lineColor || '#0f172a';
+    const lineColor = block.props.lineColor || 'var(--ink)';
     const lineWidth = block.props.lineWidth || 200;
     const lineThickness = block.props.lineThickness || 1;
     const fontSize = block.props.fontSize || 14;
@@ -699,7 +767,7 @@ function buildBlockInnerHtml(block) {
 
   if (block.kind === 'field_signature') {
     const label = getBlockText(block, 'Firma:');
-    const lineColor = block.props.lineColor || '#0f172a';
+    const lineColor = block.props.lineColor || 'var(--ink)';
     const lineThickness = block.props.lineThickness || 1;
     const fontSize = block.props.fontSize || 14;
     
@@ -714,7 +782,7 @@ function buildBlockInnerHtml(block) {
 
   if (block.kind === 'field_date_line') {
     const label = getBlockText(block, 'Fecha:');
-    const lineColor = block.props.lineColor || '#0f172a';
+    const lineColor = block.props.lineColor || 'var(--ink)';
     const lineWidth = block.props.lineWidth || 150;
     const lineThickness = block.props.lineThickness || 1;
     const fontSize = block.props.fontSize || 14;
@@ -730,7 +798,7 @@ function buildBlockInnerHtml(block) {
 
   if (block.kind === 'document_note') {
     const fontSize = block.props.fontSize || 12;
-    const noteColor = block.props.color || '#5b636d';
+    const noteColor = block.props.color || 'var(--muted)';
     
     return `
       <div class="blockTopRow"><div class="handleDot" title="Arrastra"></div></div>
@@ -761,7 +829,7 @@ function buildBlockInnerHtml(block) {
       <div class="qLabel editable" contenteditable="true" style="color:${textColor}">${escapeHtml(getBlockText(block, label))}</div>
       <div class="reqTag" data-req>Requerida</div>
       <div style="margin-top:8px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;
-                  height:${height};padding:9px 12px;font-size:${fs}px;color:#a2aab3;">
+                  height:${height};padding:9px 12px;font-size:${fs}px;color:color-mix(in oklab, var(--muted) 68%, transparent);">
         ${escapeHtml(block.props.placeholder || placeholder)}
       </div>
     `;
@@ -857,7 +925,7 @@ function buildBlockInnerHtml(block) {
     const items = Array.isArray(block.props.options) && block.props.options.length
       ? block.props.options : ['Primer punto'];
     const numbered = (block.props.listVariant || block.variant) === 'number';
-    const marker = block.props.markerColor || '#2f6feb';
+    const marker = block.props.markerColor || 'var(--doc-acento)';
 
     return `
       ${handle}
@@ -900,7 +968,7 @@ function buildBlockInnerHtml(block) {
   if (block.kind === 'kpi') {
     return `
       ${handle}
-      <div style="font-size:${Math.round(fs * 2.6)}px;font-weight:600;line-height:1.05;color:${block.props.kpiColor || '#14171a'};">
+      <div style="font-size:${Math.round(fs * 2.6)}px;font-weight:600;line-height:1.05;color:${block.props.kpiColor || 'var(--ink)'};">
         ${escapeHtml(block.props.kpiValue || '0')}
       </div>
       <div class="editable" contenteditable="true" style="margin-top:4px;font-size:${fs}px;color:${block.props.color || 'var(--muted)'};">
@@ -1057,6 +1125,184 @@ function actualizarChipExamen() {
   }
 }
 
+/* ------------------------------------------------------------------ *
+ * Regla en milimetros
+ *
+ * El mismo modelo que page.js: 96 dpi, 1mm = 96/25.4 px. Los milimetros que
+ * se leen salen de la medida real de la hoja, no de un dibujo aproximado, y
+ * por eso A4 marca 210 y no 209 ni 211.
+ *
+ * Las dos reglas viven DENTRO de #paper, en coordenadas negativas. Asi
+ * heredan su transform y quedan pegadas al pliego a cualquier zoom sin una
+ * sola linea de codigo que siga al zoom — que es justo donde este editor se
+ * habia equivocado antes con el raton.
+ *
+ * No lleva marcas de corte: aqui no se imprime nada, y unas marcas de corte
+ * afirmarian un troquelado que no ocurre.
+ * ------------------------------------------------------------------ */
+
+const PX_POR_MM = 96 / 25.4;
+
+// Marca cada 5mm, cifra cada 10mm. Mas fino no se lee; mas grueso deja de
+// servir para situar un bloque.
+const PASO_MARCA_MM = 5;
+const PASO_CIFRA_MM = 10;
+
+function construirRegla(eje, largoPx) {
+  const lado = eje === 'h' ? 'left' : 'top';
+  const partes = [];
+
+  for (let mm = 0; mm * PX_POR_MM <= largoPx; mm += PASO_MARCA_MM) {
+    const pos = (mm * PX_POR_MM).toFixed(2);
+    const mayor = mm % PASO_CIFRA_MM === 0;
+
+    partes.push(`<span class="reglaMarca${mayor ? ' mayor' : ''}" style="${lado}:${pos}px"></span>`);
+
+    // El cero se calla: las dos reglas se cruzan ahi y las cifras chocarian.
+    if (mayor && mm > 0) {
+      partes.push(`<span class="reglaCifra" style="${lado}:${pos}px">${mm}</span>`);
+    }
+  }
+
+  partes.push('<span class="reglaEco"></span><span class="reglaCota"></span>');
+
+  return partes.join('');
+}
+
+// Ancho x alto con el que estan dibujadas las marcas: cambiar de A4 a oficio
+// las rehace, y mover un bloque no.
+let medidaDibujada = '';
+
+export function dibujarReglas() {
+  if (!dom.paper) return;
+
+  let reglaH = dom.paper.querySelector('.reglaH');
+  let reglaV = dom.paper.querySelector('.reglaV');
+
+  if (!reglaH) {
+    reglaH = document.createElement('div');
+    reglaH.className = 'regla reglaH';
+    // Decoracion de un lienzo que se maneja con el raton: no tiene nada que
+    // anunciarle a un lector de pantalla.
+    reglaH.setAttribute('aria-hidden', 'true');
+    dom.paper.appendChild(reglaH);
+  }
+
+  if (!reglaV) {
+    reglaV = document.createElement('div');
+    reglaV.className = 'regla reglaV';
+    reglaV.setAttribute('aria-hidden', 'true');
+    dom.paper.appendChild(reglaV);
+  }
+
+  // offsetWidth/offsetHeight y no getBoundingClientRect: el segundo viene
+  // multiplicado por el zoom, y la regla se dibuja en unidades de hoja.
+  const ancho = dom.paper.offsetWidth;
+  const alto = dom.paper.offsetHeight;
+  const medida = `${ancho}x${alto}`;
+
+  if (medida === medidaDibujada) return;
+
+  medidaDibujada = medida;
+  reglaH.innerHTML = construirRegla('h', ancho);
+  reglaV.innerHTML = construirRegla('v', alto);
+}
+
+function pintarTramo(regla, eje, inicio, largo) {
+  const eco = regla.querySelector('.reglaEco');
+  const cota = regla.querySelector('.reglaCota');
+  if (!eco || !cota) return;
+
+  const centro = inicio + largo / 2;
+
+  if (eje === 'h') {
+    eco.style.left = `${inicio}px`;
+    eco.style.width = `${largo}px`;
+    cota.style.left = `${centro}px`;
+  } else {
+    eco.style.top = `${inicio}px`;
+    eco.style.height = `${largo}px`;
+    cota.style.top = `${centro}px`;
+  }
+
+  cota.textContent = `${Math.round(largo / PX_POR_MM)} mm`;
+  regla.classList.add('conEco');
+}
+
+/**
+ * El eco: la regla marca en bermellon el tramo que ocupa lo seleccionado.
+ *
+ * Se mide el DOM y no el modelo por dos razones: durante un arrastre main.js
+ * mueve el elemento y el modelo se pone al dia un cuadro despues, y un bloque
+ * con alto null solo sabe cuanto ocupa una vez dibujado.
+ */
+function actualizarEcoRegla() {
+  const reglaH = dom.paper?.querySelector('.reglaH');
+  const reglaV = dom.paper?.querySelector('.reglaV');
+  if (!reglaH || !reglaV) return;
+
+  const seleccion = [...dom.paper.querySelectorAll('.block.selected')]
+    // offsetParent null = esta en otra pagina y no se esta dibujando
+    .filter((el) => el.offsetParent !== null);
+
+  if (!seleccion.length) {
+    reglaH.classList.remove('conEco');
+    reglaV.classList.remove('conEco');
+    return;
+  }
+
+  let x1 = Infinity;
+  let y1 = Infinity;
+  let x2 = -Infinity;
+  let y2 = -Infinity;
+
+  seleccion.forEach((el) => {
+    x1 = Math.min(x1, el.offsetLeft);
+    y1 = Math.min(y1, el.offsetTop);
+    x2 = Math.max(x2, el.offsetLeft + el.offsetWidth);
+    y2 = Math.max(y2, el.offsetTop + el.offsetHeight);
+  });
+
+  pintarTramo(reglaH, 'h', x1, x2 - x1);
+  pintarTramo(reglaV, 'v', y1, y2 - y1);
+}
+
+/**
+ * Arrastrar y redimensionar no vuelven a dibujar el lienzo: main.js mueve el
+ * elemento y ya. Sin esto la regla marcaria donde estaba el bloque y no donde
+ * esta, que es exactamente cuando hace falta mirarla.
+ */
+function vigilarEcoRegla() {
+  if (!dom.paper || dom.paper.dataset.regla === 'si') return;
+  dom.paper.dataset.regla = 'si';
+
+  dom.paper.addEventListener('mousedown', () => {
+    // Una lectura por cuadro y no una por evento de raton: medir el DOM
+    // obliga al navegador a recalcular el layout, y el raton dispara mucho
+    // mas seguido de lo que la pantalla se refresca.
+    let pedido = null;
+
+    const seguir = () => {
+      if (pedido !== null) return;
+
+      pedido = requestAnimationFrame(() => {
+        pedido = null;
+        actualizarEcoRegla();
+      });
+    };
+
+    const soltar = () => {
+      if (pedido !== null) cancelAnimationFrame(pedido);
+      document.removeEventListener('mousemove', seguir);
+      document.removeEventListener('mouseup', soltar);
+      actualizarEcoRegla();
+    };
+
+    document.addEventListener('mousemove', seguir);
+    document.addEventListener('mouseup', soltar);
+  });
+}
+
 /**
  * Guia sobre la hoja cuando la pagina actual no tiene bloques.
  *
@@ -1135,6 +1381,9 @@ export function renderCanvas() {
 
   actualizarChipExamen();
   actualizarGuiaVacia();
+  dibujarReglas();
+  vigilarEcoRegla();
+  actualizarEcoRegla();
 }
 
 /**
@@ -1235,6 +1484,28 @@ export function rebuildBlock(id) {
 }
 
 /** Parche ligero: solo actualiza layout/estilos sin tocar innerHTML */
+/**
+ * Pone un color en un control del inspector sin que cuente como edicion.
+ *
+ * Los <input type=color> del inspector viven dentro de un .colorChip junto a
+ * una muestra (id + 'Sw') y un rotulo con el hexadecimal (id + 'Txt'). El
+ * listener de edit.blade.php los actualiza y ademas escribe en el modelo, asi
+ * que no sirve para reflejar: aqui se hace la mitad visual y nada mas.
+ */
+function reflejarColor(id, valor) {
+  const input = document.getElementById(id);
+
+  if (!input) return;
+
+  input.value = valor;
+
+  const muestra = document.getElementById(`${id}Sw`);
+  const rotulo = document.getElementById(`${id}Txt`);
+
+  if (muestra) muestra.style.background = valor;
+  if (rotulo) rotulo.textContent = valor;
+}
+
 function _patchBlockEl(el, block) {
   el.style.left = `${block.x}px`;
   el.style.top = `${block.y}px`;
@@ -1292,6 +1563,8 @@ export function clearSelectionUI() {
 
   // En pantallas angostas el panel es un cajon: sin seleccion, se retira
   document.querySelector('.builderApp')?.classList.remove('editandoBloque');
+
+  actualizarEcoRegla();
 }
 
 export function selectBlockById(id) {
@@ -1310,11 +1583,13 @@ export function selectBlockById(id) {
 
   document.querySelector('.builderApp')?.classList.add('editandoBloque');
 
+  actualizarEcoRegla();
+
   if (dom.propText) dom.propText.value = block.props.html || '';
   if (dom.propFont) dom.propFont.value = block.props.font || 'system';
   if (dom.propSize) dom.propSize.value = String(block.props.fontSize || 14);
 
-  const blockColor = block.props.color || (el ? rgbToHex(getComputedStyle(el).color) : '#0b1220');
+  const blockColor = block.props.color || (el ? rgbToHex(getComputedStyle(el).color) : HEX_DOC.tinta);
   const blockBg = block.props.bg || (el ? rgbToHex(getComputedStyle(el).backgroundColor) : '#ffffff');
 
   if (dom.propColor) dom.propColor.value = blockColor;
@@ -1381,39 +1656,51 @@ export function selectBlockById(id) {
   if (visualStyleWrap) visualStyleWrap.style.display = questionKinds.includes(block.kind) ? 'block' : 'none';
 
   // Sincronizar valores de controles específicos
+  //
+  // Reflejar el estado del bloque en el inspector NO es una edicion. Estos
+  // controles se sincronizaban disparando un evento 'input', y ese evento es
+  // el mismo que escucha edit.blade.php para llamar a updateBlock() y al
+  // autosave: seleccionar un bloque que nunca se toco le escribia el color de
+  // respaldo en builder_state y lo guardaba. Silencioso, porque no hubo
+  // edicion, e imposible de deshacer sin darse cuenta.
+  //
+  // reflejarColor() hace lo unico que hacia falta del listener — poner el
+  // valor y pintar la muestra y su rotulo — sin tocar el modelo.
   if (block.kind === 'divider') {
     const dc = document.getElementById('propDividerColor');
     const dt = document.getElementById('propDividerThickness');
     const dtv = document.getElementById('propDividerThicknessVal');
-    if (dc) { dc.value = block.props.dividerColor || '#e2e8f0'; dc.dispatchEvent(new Event('input')); }
+    reflejarColor('propDividerColor', block.props.dividerColor || HEX_DOC.filo);
     if (dt) { dt.value = String(block.props.dividerThickness || 2); }
     if (dtv) dtv.textContent = `${block.props.dividerThickness || 2}px`;
   }
 
   if (block.kind === 'highlight_box') {
     const bc = document.getElementById('propBorderColor');
-    if (bc) { bc.value = block.props.borderColor || '#3b82f6'; bc.dispatchEvent(new Event('input')); }
+    reflejarColor('propBorderColor', block.props.borderColor || HEX_DOC.acento);
   }
 
   if (block.kind === 'quote') {
     const qc = document.getElementById('propQuoteColor');
-    if (qc) { qc.value = block.props.quoteColor || '#4f46e5'; qc.dispatchEvent(new Event('input')); }
+    reflejarColor('propQuoteColor', block.props.quoteColor || HEX_DOC.acento);
   }
 
   if (block.kind === 'callout') {
     const ci = document.getElementById('propCalloutIcon');
     const ct = document.getElementById('propCalloutTitle');
     const cc = document.getElementById('propCalloutColor');
-    if (ci) ci.value = block.props.calloutIcon || '💡';
+    // Vacio significa que se usa la marca de la casa: ese respaldo lo pone
+    // buildBlockInnerHtml, no este control.
+    if (ci) ci.value = block.props.calloutIcon || '';
     if (ct) ct.value = block.props.calloutTitle || 'Nota';
-    if (cc) { cc.value = block.props.borderColor || '#4f46e5'; cc.dispatchEvent(new Event('input')); }
+    reflejarColor('propCalloutColor', block.props.borderColor || HEX_DOC.acento);
   }
 
   if (block.kind === 'number_heading') {
     const sn = document.getElementById('propSectionNumber');
     const nc = document.getElementById('propNumberColor');
     if (sn) sn.value = block.props.sectionNumber || '01';
-    if (nc) { nc.value = block.props.numberColor || '#4f46e5'; nc.dispatchEvent(new Event('input')); }
+    reflejarColor('propNumberColor', block.props.numberColor || HEX_DOC.acento);
   }
 
   // Sincronizar propiedades de formas
@@ -1426,8 +1713,8 @@ export function selectBlockById(id) {
     const srv = document.getElementById('propShapeRotationVal');
     const sbwrap = document.getElementById('propShapeBorderWrap');
 
-    if (sc) { sc.value = block.props.bg || '#3f73c9'; sc.dispatchEvent(new Event('input')); }
-    if (sbc) { sbc.value = block.props.borderColor || '#3f73c9'; sbc.dispatchEvent(new Event('input')); }
+    reflejarColor('propShapeColor', block.props.bg || HEX_DOC.acento);
+    reflejarColor('propShapeBorderColor', block.props.borderColor || HEX_DOC.acento);
     if (sbw) sbw.value = String(block.props.borderWidth || 0);
     if (sbwv) sbwv.textContent = `${block.props.borderWidth || 0}px`;
     if (sr) sr.value = String(block.props.rotation || 0);
@@ -1446,7 +1733,7 @@ export function selectBlockById(id) {
     const fltv = document.getElementById('propFieldLineThicknessVal');
     const flwwrap = document.getElementById('propFieldLineWidthWrap');
 
-    if (flc) { flc.value = block.props.lineColor || '#0f172a'; flc.dispatchEvent(new Event('input')); }
+    reflejarColor('propFieldLineColor', block.props.lineColor || HEX_DOC.tinta);
     if (flw) flw.value = String(block.props.lineWidth || 200);
     if (flwv) flwv.textContent = `${block.props.lineWidth || 200}px`;
     if (flt) flt.value = String(block.props.lineThickness || 1);

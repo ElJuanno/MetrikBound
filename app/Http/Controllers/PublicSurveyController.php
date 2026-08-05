@@ -10,6 +10,7 @@ use App\Support\AnswerFiles;
 use App\Support\AnswerValidator;
 use App\Support\ConditionEvaluator;
 use App\Support\QuizGrader;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -76,7 +77,13 @@ class PublicSurveyController extends Controller
 
         $ipHash = hash('sha256', $request->ip());
 
-        if (! $survey->allow_multiple_responses && $this->alreadyAnswered($survey, $ipHash)) {
+        // El dueno probando su propia encuesta no deja rastro.
+        $esPrueba = $this->esEntregaDePrueba($survey, $request);
+
+        // Una prueba no se guarda, asi que tampoco puede chocar con el guardia
+        // de duplicados: probar dos veces seguidas es lo normal, y ademas una
+        // respuesta real anterior del dueno dejaria su vista previa bloqueada.
+        if (! $esPrueba && ! $survey->allow_multiple_responses && $this->alreadyAnswered($survey, $ipHash)) {
             return back()->withErrors(['general' => 'Ya respondiste esta encuesta.']);
         }
 
@@ -96,11 +103,15 @@ class PublicSurveyController extends Controller
         $respuestasPorId = ConditionEvaluator::respuestasPorBlockId($blocks, $answersInput);
 
         // Recien aca se escribe a disco: si la validacion rebota, no queda
-        // basura de una respuesta que nunca existio.
+        // basura de una respuesta que nunca existio. Y en una prueba no se
+        // escribe nunca: el archivo quedaria en el disco privado sin ninguna
+        // respuesta que lo apunte, o sea sin forma de borrarlo.
         $guardados = [];
 
-        foreach ($archivos as $indice => $archivo) {
-            $guardados[$indice] = AnswerFiles::store($survey, $archivo);
+        if (! $esPrueba) {
+            foreach ($archivos as $indice => $archivo) {
+                $guardados[$indice] = AnswerFiles::store($survey, $archivo);
+            }
         }
 
         // Se corrige en el servidor: mandar la clave al navegador seria
@@ -108,6 +119,15 @@ class PublicSurveyController extends Controller
         $nota = QuizGrader::isQuiz($survey->settings_json, $blocks)
             ? QuizGrader::grade($blocks, $answersInput)
             : null;
+
+        // La prueba del dueno se corrige igual, pero no toca la base. Guardada
+        // entra en el promedio, en el recuento de aprobados y en la tabla de
+        // personas, y el producto no ofrece ninguna forma de borrar una fila
+        // de respuesta: el arreglo es no escribirla.
+        if ($esPrueba) {
+            return $this->vueltaDelEnvio($survey, $request, $nota)
+                ->with('entrega_de_prueba', true);
+        }
 
         $creada = null;
 
@@ -186,27 +206,70 @@ class PublicSurveyController extends Controller
             $creada = $response;
         });
 
+        return $this->vueltaDelEnvio($survey, $request, $nota);
+    }
+
+    /**
+     * A donde vuelve quien acaba de entregar.
+     *
+     * El modo viaja de vuelta en la URL tambien cuando hay nota: sin el, la
+     * vista previa de un borrador contesta 404 al volver y quien acababa de
+     * probar su examen no llegaba a ver la correccion.
+     *
+     * @param  array|null  $nota  resultado de QuizGrader::grade(), o null
+     */
+    private function vueltaDelEnvio(Survey $survey, Request $request, ?array $nota): RedirectResponse
+    {
+        $url = route('surveys.public.show', $survey->share_token);
+
+        if ($request->filled('mode')) {
+            $url .= '?mode='.urlencode((string) $request->get('mode'));
+        }
+
+        $vuelta = redirect($url);
+
         // Examen: se muestra la nota en vez de volver al formulario
         if ($nota !== null && QuizGrader::showsScore($survey->settings_json)) {
-            return redirect()
-                ->route('surveys.public.show', $survey->share_token)
-                ->with('quiz_result', [
-                    'score' => $nota['score'],
-                    'max' => $nota['max'],
-                    'percentage' => QuizGrader::percentage($nota['score'], $nota['max']),
-                    'detalle' => QuizGrader::showsAnswers($survey->settings_json) ? $nota['detalle'] : [],
-                ]);
+            return $vuelta->with('quiz_result', [
+                'score' => $nota['score'],
+                'max' => $nota['max'],
+                'percentage' => QuizGrader::percentage($nota['score'], $nota['max']),
+                'detalle' => QuizGrader::showsAnswers($survey->settings_json) ? $nota['detalle'] : [],
+            ]);
         }
 
-        $redirectUrl = route('surveys.public.show', $survey->share_token);
+        return $vuelta->with('success', $survey->mensajeGracias());
+    }
 
-        // Mantener el parametro mode si existe
-        if ($request->filled('mode')) {
-            $redirectUrl .= '?mode='.$request->get('mode');
+    /**
+     * La entrega es una prueba del dueno y no se guarda.
+     *
+     * Abrir la propia encuesta con ?mode= para probarla y entregar dejaba una
+     * respuesta real: contaba en el promedio, en los aprobados y en la tabla
+     * de personas, sin ninguna forma de borrarla desde el producto.
+     *
+     * Hacen falta las dos cosas: ser el dueno Y venir por un modo de vista
+     * previa. No es lo mismo que registrarApertura(), que salta al dueno
+     * siempre — ahi la diferencia esta justificada: abrir la propia encuesta
+     * es previsualizar casi por definicion, pero responderla puede ser de
+     * verdad. En una encuesta de equipo el autor tambien contesta, y
+     * descartarle la respuesta en silencio seria perder un dato real.
+     *
+     * Por eso lo que se arregla es el camino, no la regla: todos los enlaces
+     * que el producto le ofrece al autor para mirar su encuesta llevan
+     * ?mode=anonymous. Si escribe la URL limpia y contesta, cuenta, que es lo
+     * correcto.
+     *
+     * Un tercero con ?mode= en la URL si crea su respuesta: para el eso no es
+     * una prueba.
+     */
+    private function esEntregaDePrueba(Survey $survey, Request $request): bool
+    {
+        if (! auth()->check() || ! $survey->isOwnedBy(auth()->user())) {
+            return false;
         }
 
-        return redirect($redirectUrl)
-            ->with('success', $survey->mensajeGracias());
+        return in_array($request->get('mode'), self::PREVIEW_MODES, true);
     }
 
     /**

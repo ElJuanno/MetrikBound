@@ -131,6 +131,56 @@
             border: 1px solid rgba(239,68,68,.25);
         }
 
+        /* Entrega de prueba del dueno.
+           Va arriba del todo y a lo ancho de la hoja: es lo unico que separa
+           esta pantalla de la que ve quien responde de verdad, y una entrega
+           de prueba que se leyo como buena ya no se distingue nunca. Un texto
+           chico al pie no serviria.
+
+           Cromo oscuro sobre una pagina clara, y el bermellon solo como trazo:
+           esto es una nota nuestra al autor, no parte de su documento, y el
+           salto de superficie lo dice sin tener que explicarlo. */
+        .aviso-prueba {
+            width: var(--sheet-w, 794px);
+            max-width: 100%;
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            padding: 15px 20px;
+            margin-bottom: 18px;
+            border-radius: 10px;
+            border-left: 3px solid #d14628;
+            background: #141c1e;
+            color: #95a1a4;
+            font-size: 13.5px;
+            line-height: 1.55;
+            box-shadow: 0 1px 2px rgba(20,23,26,.10),
+                        0 14px 30px -18px rgba(20,23,26,.55);
+        }
+
+        .aviso-prueba-marca {
+            flex: 0 0 auto;
+            width: 26px;
+            height: 26px;
+            display: grid;
+            place-items: center;
+            border-radius: 7px;
+            background: rgba(209,70,40,.16);
+            color: #f08269;
+        }
+
+        /* min-width para que el texto largo parta en vez de estirar la cinta */
+        .aviso-prueba-texto { min-width: 0; }
+
+        .aviso-prueba strong {
+            display: block;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -.01em;
+            color: #fff;
+            margin-bottom: 2px;
+        }
+
         /* Inputs interactivos */
         .q-input {
             width: 100%;
@@ -659,6 +709,24 @@
     }
 @endphp
 
+    @if(session('entrega_de_prueba'))
+        {{-- Quien acaba de entregar es el dueno probando su propia encuesta:
+             se corrigio en memoria y no se guardo nada. Va antes que la nota y
+             que el mensaje de cierre porque despues ya es tarde: una entrega
+             de prueba que se lee como buena no se distingue nunca mas. --}}
+        <div class="aviso-prueba" role="status">
+            <span class="aviso-prueba-marca" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </span>
+            <span class="aviso-prueba-texto">
+                <strong>Entrega de prueba: no se guarda.</strong>
+                Es tu encuesta y la estás probando, así que esta respuesta no cuenta
+                en los resultados. Se corrige igual, para que veas exactamente lo
+                mismo que verá quien responda.
+            </span>
+        </div>
+    @endif
+
     @if(session('success'))
         {{-- El autor escribe este mensaje: se limpia otra vez al pintarlo, no
              solo al guardarlo, para que ninguna via de escritura futura pueda
@@ -1115,19 +1183,52 @@
                          defecto: un tipo no contemplado no falla, no pinta. --}}
                     @elseif(str_starts_with($kind, 'highlight'))
                         @php
+                            // Estos respaldos son gemelos de los de render.js: cuando el
+                            // bloque no trae la propiedad, el editor y esta pagina tienen
+                            // que dibujar lo mismo. Antes aqui habia doce hexadecimales de
+                            // fabrica de Tailwind y cuatro emoji, y en el editor los tokens
+                            // nuevos: el mismo bloque salia gris en el lienzo y azul indigo
+                            // publicado, con emoji donde el editor pone una marca trazada.
+                            //
+                            // El sistema tiene un acento y un verde de estado, no cuatro
+                            // tintes: las variantes se distinguen por su marca y por el
+                            // peso del filete. El filete porta significado, asi que ninguno
+                            // baja de 3:1 sobre su fondo.
                             $variantes = [
-                                'highlight_success' => ['✅', '#16a34a', '#14532d', '#f0fdf4'],
-                                'highlight_warning' => ['⚠️', '#d97706', '#78350f', '#fffbeb'],
-                                'highlight_danger' => ['🚨', '#dc2626', '#7f1d1d', '#fef2f2'],
+                                'highlight_success' => ['hecho', '#357d4d', '#1b422a', '#eaf8ed'],
+                                'highlight_warning' => ['atencion', '#d14628', '#6d2212', '#fff1ed'],
+                                'highlight_danger' => ['alto', '#ac371c', '#3d1109', '#fff1ed'],
                             ];
                             $porTipo = $variantes[$kind] ?? null;
                             $porProp = ['info' => null, 'success' => $variantes['highlight_success'],
                                         'warning' => $variantes['highlight_warning'], 'danger' => $variantes['highlight_danger']];
-                            $v = $porTipo ?? ($porProp[$props['boxVariant'] ?? 'info'] ?? null) ?? ['ℹ️', '#3b82f6', '#1e40af', '#eff6ff'];
-                            [$hIcono, $hBorde, $hTexto, $hFondo] = $v;
+                            $v = $porTipo ?? ($porProp[$props['boxVariant'] ?? 'info'] ?? null) ?? ['informacion', '#5e6a6d', '#141c1e', '#ebf3f4'];
+                            [$hMarca, $hBorde, $hTexto, $hFondo] = $v;
+
+                            // Las marcas se dibujan con el mismo trazo que el resto del
+                            // producto. Un emoji se ve distinto en cada sistema y rompe la
+                            // tipografia de la hoja.
+                            //
+                            // Se guardan como datos de camino, no como HTML: asi salen
+                            // escapados y no hace falta ningun render crudo. El guardia de
+                            // esta vista exige que todo render sin escapar venga de
+                            // SafeHtml, y tenerlo absoluto vale mas que ahorrar tres lineas.
+                            $trazos = [
+                                'informacion' => ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 11v5', 'M12 8h.01'],
+                                'hecho' => ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'm8.5 12.5 2.5 2.5 4.5-5'],
+                                'atencion' => ['M12 4 3 19h18L12 4z', 'M12 10v4', 'M12 17h.01'],
+                                'alto' => ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 7v6', 'M12 16h.01'],
+                            ];
                         @endphp
                         <div style="border-left:4px solid {{ $props['borderColor'] ?? $hBorde }}; background:{{ $props['bg'] ?? $hFondo }}; border-radius:0 10px 10px 0; padding:12px 14px; display:flex; gap:10px; align-items:flex-start;">
-                            <span aria-hidden="true" style="line-height:1.4;">{{ $hIcono }}</span>
+                            <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none"
+                                 stroke="{{ $props['borderColor'] ?? $hBorde }}" stroke-width="1.7"
+                                 stroke-linecap="round" stroke-linejoin="round"
+                                 style="flex-shrink:0; margin-top:2px;">
+                                @foreach($trazos[$hMarca] as $d)
+                                    <path d="{{ $d }}"/>
+                                @endforeach
+                            </svg>
                             <div style="font-size:{{ $fontSize }}px; color:{{ $props['color'] ?? $hTexto }}; line-height:1.6;">{!! $html !!}</div>
                         </div>
 
@@ -1136,8 +1237,8 @@
                              position:absolute: la vista publica no puede tener
                              posicionamiento absoluto suelto, que es lo que le
                              impide al modo movil recolocar los bloques. --}}
-                        <div style="border-left:4px solid {{ $props['quoteColor'] ?? '#6366f1' }}; padding:12px 18px; display:flex; gap:10px; align-items:flex-start;">
-                            <span aria-hidden="true" style="font-size:34px; line-height:.8; color:{{ $props['quoteColor'] ?? '#6366f1' }}; opacity:.25; flex-shrink:0;">&ldquo;</span>
+                        <div style="border-left:4px solid {{ $props['quoteColor'] ?? '#d14628' }}; padding:12px 18px; display:flex; gap:10px; align-items:flex-start;">
+                            <span aria-hidden="true" style="font-size:34px; line-height:.8; color:{{ $props['quoteColor'] ?? '#d14628' }}; opacity:.25; flex-shrink:0;">&ldquo;</span>
                             <span style="font-size:{{ $fontSize }}px; color:{{ $props['color'] ?? '#334155' }}; line-height:1.7; font-style:italic;">{!! $html !!}</span>
                         </div>
 
@@ -1169,7 +1270,7 @@
                     @elseif($kind === 'number_heading')
                         @php
                             $num = $props['sectionNumber'] ?? '01';
-                            $numColor = $props['numberColor'] ?? '#6366f1';
+                            $numColor = $props['numberColor'] ?? '#d14628';
                         @endphp
                         <div style="display:flex; align-items:center; gap:16px;">
                             <div style="font-size:42px; font-weight:900; line-height:1; color:{{ $numColor }}; opacity:.25; letter-spacing:-2px; flex-shrink:0; font-variant-numeric:tabular-nums;">{{ $num }}</div>
@@ -1178,10 +1279,14 @@
 
                     @elseif($kind === 'callout' || $kind === 'callout_tip')
                         @php
-                            $icono = $props['calloutIcon'] ?? '💡';
+                            // Sin emoji por defecto: se ve distinto en cada sistema y rompe
+                            // la tipografia de la hoja. Vacio significa "dibuja la marca",
+                            // igual que en el editor; si el autor escribe algo (una letra,
+                            // un emoji suyo), manda lo que escribio.
+                            $icono = trim((string) ($props['calloutIcon'] ?? ''));
                             $titulo = $props['calloutTitle'] ?? 'Nota';
-                            $borde = $props['borderColor'] ?? '#6366f1';
-                            $fondo = $props['bg'] ?? '#f8fafc';
+                            $borde = $props['borderColor'] ?? '#d14628';
+                            $fondo = $props['bg'] ?? '#f2f8fa';
                         @endphp
                         <div style="border:1.5px solid {{ $borde }}; border-radius:14px; background:{{ $fondo }}; overflow:hidden;">
                             <div style="display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid {{ $borde }}20; background:{{ $borde }}10;">
@@ -1190,7 +1295,20 @@
                                      del titulo. Con el circulo, tanto una letra como un
                                      emoji quedan como icono. --}}
                                 <span class="callout-mark" aria-hidden="true"
-                                      style="background:{{ $borde }}1a; color:{{ $borde }};">{{ $icono }}</span>
+                                      style="background:{{ $borde }}1a; color:{{ $borde }};">
+                                    @if($icono !== '')
+                                        {{ $icono }}
+                                    @else
+                                        {{-- Lapiz de corrector: la marca del producto para
+                                             "esto es una nota del autor". --}}
+                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none"
+                                             stroke="currentColor" stroke-width="1.9"
+                                             stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/>
+                                            <path d="M15 6.5 17.5 9"/>
+                                        </svg>
+                                    @endif
+                                </span>
                                 <strong style="font-size:13px; color:{{ $borde }};">{{ $titulo }}</strong>
                             </div>
                             <div style="padding:12px 14px; font-size:{{ $fontSize }}px; color:{{ $props['color'] ?? '#1e293b' }}; line-height:1.6;">{!! $html !!}</div>
@@ -1200,7 +1318,7 @@
                         @php
                             $variante = $props['badgeVariant'] ?? ($kind === 'badge_solid' ? 'solid' : 'pill');
                             $solido = $variante === 'solid';
-                            $borde = $props['borderColor'] ?? '#c7d2fe';
+                            $borde = $props['borderColor'] ?? '#fecabe';
                         @endphp
                         <div style="display:flex; justify-content:{{ ($props['align'] ?? 'center') === 'left' ? 'flex-start' : (($props['align'] ?? '') === 'right' ? 'flex-end' : 'center') }};">
                             <span style="
@@ -1208,8 +1326,8 @@
                                 padding:6px 14px;
                                 border-radius:{{ $solido ? '10px' : '999px' }};
                                 border:{{ $solido ? 'none' : '1.5px solid '.$borde }};
-                                background:{{ $props['bg'] ?? '#eef2ff' }};
-                                color:{{ $props['color'] ?? '#4f46e5' }};
+                                background:{{ $props['bg'] ?? '#fff1ed' }};
+                                color:{{ $props['color'] ?? '#ac371c' }};
                                 font-size:{{ $fontSize }}px; font-weight:700; letter-spacing:.02em;
                             ">{!! $html !!}</span>
                         </div>

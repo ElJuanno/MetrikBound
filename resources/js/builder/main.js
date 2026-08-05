@@ -41,9 +41,14 @@ import {
   renderBlockElement,
   renderCanvas,
   selectBlockById,
+  dibujarReglas,
 } from './render';
 
 let saveTimer = null;
+// Promesa del POST que esta viajando ahora mismo, o null si no hay ninguno.
+let guardadoEnVuelo = null;
+// Se escribio algo que todavia no llego al servidor.
+let cambiosSinGuardar = false;
 let initialized = false;
 let draggedToolType = null;
 let draggedToolPreset = null;
@@ -80,6 +85,11 @@ function setCloud(state, savedAt = null) {
 }
 
 async function autosaveNow() {
+  // La bandera baja antes de sacar la foto: si alguien escribe mientras el
+  // POST viaja, vuelve a subir y ese cambio entra en la vuelta siguiente en
+  // vez de darse por guardado con una foto que no lo incluia.
+  cambiosSinGuardar = false;
+
   try {
     const payload = {
       builder_state: exportStateSnapshot(),
@@ -102,18 +112,111 @@ async function autosaveNow() {
     const data = await res.json();
     setCloud('saved', data?.saved_at || null);
   } catch (error) {
+    // Lo que no llego al servidor sigue pendiente: el aviso de salida y el
+    // siguiente flush tienen que enterarse, o el fallo pasa desapercibido.
+    cambiosSinGuardar = true;
     console.error('Autosave error:', error);
     setCloud('error');
   }
 }
 
+/**
+ * Lanza el POST y deja constancia de que hay uno viajando.
+ *
+ * El testigo se compara antes de anularlo. Con una variable unica, el .finally
+ * de CUALQUIER peticion la ponia a null: si el temporizador saltaba mientras
+ * un POST anterior seguia viajando — o sea, en cuanto la conexion se pone
+ * lenta, que es justo cuando esto importa — el primero en responder borraba el
+ * testigo del segundo. A partir de ahi tieneCambiosSinGuardar() decia que no
+ * quedaba nada, flushAutosave() volvia de inmediato sin esperarlo, y publicar
+ * navegaba cancelando ese POST: la misma perdida de datos, otra vez y en
+ * silencio. Tambien dejaba mudo el aviso de cerrar la pestana.
+ */
+function lanzarGuardado() {
+  // Las escrituras se encadenan, no se cruzan: dos POST en vuelo pueden
+  // llegar en orden invertido y dejar guardada la foto vieja. Encadenar tiene
+  // ademas la ventaja de que el snapshot se toma al empezar cada una, asi que
+  // la segunda manda el estado mas nuevo, no el que habia cuando se pidio.
+  const anterior = guardadoEnVuelo ?? Promise.resolve();
+
+  const propia = anterior
+    .catch(() => {})
+    .then(() => autosaveNow())
+    .finally(() => {
+      // Solo el ultimo que se registro puede retirar el testigo
+      if (guardadoEnVuelo === propia) {
+        guardadoEnVuelo = null;
+      }
+    });
+
+  guardadoEnVuelo = propia;
+
+  return propia;
+}
+
 function autosaveDebounced() {
   setCloud('saving');
+  cambiosSinGuardar = true;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(autosaveNow, SAVE_DEBOUNCE);
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    lanzarGuardado();
+  }, SAVE_DEBOUNCE);
+}
+
+/**
+ * Queda trabajo escrito que el servidor todavia no tiene.
+ *
+ * Cuenta tambien el POST en vuelo: si la pestana se cierra mientras viaja, la
+ * peticion se cancela y ese cambio no llego a ninguna parte.
+ */
+export function tieneCambiosSinGuardar() {
+  return cambiosSinGuardar || guardadoEnVuelo !== null;
+}
+
+/**
+ * Guarda ahora, sin esperar al temporizador del autosave.
+ *
+ * El autosave es debounced: escribes una clave de correccion, pulsas Publicar
+ * antes de que salte y esa clave no se guarda nunca — publish() rehace la
+ * proyeccion desde el builder_state que hay en la base, que es el anterior.
+ * Se pierde trabajo de verdad y en silencio. Quien publica espera esta
+ * promesa, asi que el POST sale antes que la publicacion.
+ */
+export async function flushAutosave() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+
+  // Un POST ya en vuelo lleva la foto de antes del ultimo cambio: se le espera
+  // y despues se manda el estado de ahora. lanzarGuardado() encadena, asi que
+  // esta espera no es la unica que impide que dos escrituras se crucen.
+  if (guardadoEnVuelo) {
+    await guardadoEnVuelo;
+  }
+
+  if (!cambiosSinGuardar) return;
+
+  await lanzarGuardado();
 }
 
 window.builderAutosave = autosaveDebounced;
+window.builderFlushAutosave = flushAutosave;
+window.builderTieneCambiosSinGuardar = tieneCambiosSinGuardar;
+
+/**
+ * Cerrar la pestana con el temporizador corriendo tira lo ultimo escrito.
+ *
+ * Se registra al cargar el modulo y no en init() porque el estado del autosave
+ * vive aqui: si init() no llega a correr no hay nada que perder tampoco.
+ */
+window.addEventListener('beforeunload', (evento) => {
+  if (!tieneCambiosSinGuardar()) return;
+
+  evento.preventDefault();
+  // El navegador pinta su propio texto, pero sin asignar returnValue no
+  // muestra nada en absoluto.
+  evento.returnValue = '';
+});
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -719,6 +822,11 @@ function refrescarHoja() {
   const page = getState().page;
 
   applyPageToPaper(dom.paper, page);
+
+  // Las reglas se dibujan al tamano de la hoja: cambiar de A4 a oficio, o de
+  // vertical a horizontal, dejaba las marcas y las cifras de la hoja anterior
+  // sobre la nueva hasta que otra cosa provocara un render del lienzo.
+  dibujarReglas();
 
   const { w, h, wMm, hMm } = pageSize(page);
   const salida = document.getElementById('pageSizeVal');
@@ -1807,6 +1915,67 @@ function bindTabs() {
   });
 }
 
+/**
+ * Escribe en la barra de aviso del editor, la misma que pinta el mensaje de
+ * sesion tras publicar. Sin esto, un guardado fallido al publicar dejaba el
+ * boton muerto y ninguna explicacion.
+ */
+function mostrarAviso(texto, tono = 'ok') {
+  const aviso = document.getElementById('avisoEditor');
+  if (!aviso) return;
+
+  const cuerpo = document.getElementById('avisoTexto');
+  if (cuerpo) cuerpo.textContent = texto;
+
+  aviso.dataset.tono = tono;
+  aviso.hidden = false;
+}
+
+/**
+ * Publicar sale despues del guardado, nunca a la par.
+ *
+ * publish() rehace la proyeccion desde el builder_state que hay en la base: si
+ * el POST del autosave todavia no salio, se publica la version anterior. El
+ * formulario es real, asi que sin JS se envia igual; aqui solo se retrasa.
+ */
+function bindPublicar() {
+  document.querySelectorAll('form[data-publicar]').forEach((form) => {
+    form.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+
+      const boton = form.querySelector('button[type="submit"]');
+      const textoOriginal = boton ? boton.textContent : null;
+
+      if (boton) {
+        boton.disabled = true;
+        boton.textContent = 'Guardando…';
+      }
+
+      await flushAutosave();
+
+      if (tieneCambiosSinGuardar()) {
+        // Publicar ahora congelaria una version vieja sin decirlo.
+        if (boton) {
+          boton.disabled = false;
+          boton.textContent = textoOriginal;
+        }
+
+        mostrarAviso(
+          'No se pudo guardar el último cambio, así que no se publicó. Revisa la conexión y vuelve a intentarlo.',
+          'error'
+        );
+
+        return;
+      }
+
+      if (boton) boton.textContent = 'Publicando…';
+
+      // submit() del elemento no vuelve a disparar este manejador
+      form.submit();
+    });
+  });
+}
+
 function init() {
   if (initialized || window.__BUILDER_MAIN_INIT__) return;
   initialized = true;
@@ -1834,6 +2003,7 @@ function init() {
   bindPageSettings();
   bindMarquee();
   bindAlignBar();
+  bindPublicar();
 
   renderCanvas();
   renderPageTabs();

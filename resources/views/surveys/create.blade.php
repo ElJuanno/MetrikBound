@@ -16,7 +16,7 @@
                         <label for="title" class="mb-2 block text-sm font-semibold text-slate-800">Título de la encuesta</label>
                         <input id="title" name="title" type="text" value="{{ old('title') }}" required placeholder="Ej. Satisfaccion despues de compra" class="input">
                         @error('title')
-                            <p class="mt-2 text-sm font-semibold text-red-600">{{ $message }}</p>
+                            <p class="mt-2 border-l-2 border-accent-600 pl-3 text-sm text-accent-700">{{ $message }}</p>
                         @enderror
                     </div>
 
@@ -24,7 +24,7 @@
                         <label for="description" class="mb-2 block text-sm font-semibold text-slate-800">Descripción <span class="font-normal text-slate-500">(opcional)</span></label>
                         <textarea id="description" name="description" rows="5" placeholder="Explica para que sirve y que quieres medir." class="input">{{ old('description') }}</textarea>
                         @error('description')
-                            <p class="mt-2 text-sm font-semibold text-red-600">{{ $message }}</p>
+                            <p class="mt-2 border-l-2 border-accent-600 pl-3 text-sm text-accent-700">{{ $message }}</p>
                         @enderror
                     </div>
 
