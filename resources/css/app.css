@@ -3,50 +3,42 @@
 @tailwind utilities;
 
 /*
- * Sistema visual: neutro editorial.
+ * Sistema visual: mesa de correccion.
  *
- * Reglas: una sola familia de acento, superficies planas, separacion por
- * borde de 1px antes que por sombra, radios chicos y consistentes. Las
- * sombras marcan elevacion real (menus, popovers), no decoran tarjetas.
+ * El cromo es grafito y el documento es blanco: son dos materiales y se ven
+ * distintos. El acento bermellon aparece solo donde algo se selecciona, se
+ * marca o se corrige, y casi siempre como trazo — nunca rellenando una
+ * superficie grande. La profundidad la hace el escalon de superficie mas un
+ * filo de 1px; la sombra queda para lo que de verdad flota.
  *
  * La escala de color vive en tailwind.config.js.
+ *
+ * Aqui solo se declara lo que alguien lee. El bloque anterior tenia veinte
+ * variables con nombres impecables y comentarios explicativos, y trece no las
+ * consumia nadie: un sistema escrito para parecer un sistema mientras las
+ * pantallas se pintaban con hexadecimales a mano. Si un token no aparece mas
+ * abajo o en builder.css, no se declara.
  */
 
 @layer base {
   :root {
-    /* Superficies */
+    /* Superficies claras. --surface-muted es el fondo del cuerpo. */
     --surface: #ffffff;
-    --surface-muted: #f4f5f6;
-    --surface-sunken: #eceef0;
+    --surface-muted: #f2f8fa;
+    --surface-sunken: #ebf3f4;
 
-    /* Texto */
-    --ink: #14171a;
-    --ink-muted: #5b636d;
-    --ink-subtle: #656d77;
+    /* Tinta */
+    --ink: #141c1e;
+    --ink-muted: #4d595c;
 
-    /* Bordes */
-    --border: #e3e6e9;
-    --border-strong: #cfd4d9;
+    /* Acento: bermellon de corrector */
+    --accent: #d14628;
+    --accent-hover: #ac371c;
+    --accent-soft: #fff1ed;
 
-    /* Acento unico */
-    --accent: #2f6feb;
-    --accent-hover: #2456c4;
-    --accent-soft: #eef4ff;
-
-    /* Estados, deliberadamente apagados */
-    --success: #1a7f4b;
-    --warning: #9a6700;
-    --danger: #b42318;
-
-    /* Elevacion */
-    --shadow-sm: 0 1px 2px rgb(20 23 26 / 0.06);
-    --shadow-md: 0 2px 6px rgb(20 23 26 / 0.07);
-    --shadow-lg: 0 6px 20px rgb(20 23 26 / 0.08);
-
-    /* Radios */
-    --radius-sm: 6px;
-    --radius-md: 8px;
-    --radius-lg: 10px;
+    /* Unica sombra del tema claro: lo que flota. Una tarjeta estatica lleva
+       borde, no sombra. */
+    --sombra-menu: 0 0 0 1px rgb(30 39 41 / 0.08), 0 10px 24px -12px rgb(30 39 41 / 0.28);
   }
 
   body {
@@ -55,17 +47,21 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 
-    /* El ojo optico de Inter ajusta el dibujo al tamano; sin esto un titulo
-       de 36px se dibuja con la misma forma que un texto de 12.
-       cv05 le pone cola a la l minuscula, que si no se confunde con la I
-       mayuscula; ss03 redondea comas y comillas. No se toca la 'a': cambiarla
-       a un solo piso es una decision de estilo, no un ajuste fino. */
-    font-optical-sizing: auto;
-    font-feature-settings: 'cv05' 1, 'ss03' 1;
+  }
 
-    /* Inter se dibuja algo suelta a tamano de lectura; su propia guia pide
-       un pelo de tracking negativo. A 16px son 0.18px: no se ve como
-       cambio, se ve como que el texto esta mejor hecho. */
+  /* El eje optico, cv05 y ss03 son features de Inter: en IBM Plex no
+     significan nada, y el tracking negativo estaba calibrado para Inter. Ahora
+     que el cromo es Plex y solo el documento es Inter, viajan con el
+     documento. Dejarlos en el body era pedirle a una fuente los ajustes finos
+     de otra. */
+  .hoja, .paper, .s-block, .survey-sheet, .font-papel {
+    font-optical-sizing: auto;
+    /* cv05 le pone cola a la l minuscula, que si no se confunde con la I
+       mayuscula; ss03 redondea comas y comillas. La 'a' no se toca: cambiarla
+       a un solo piso es una decision de estilo, no un ajuste fino. */
+    font-feature-settings: 'cv05' 1, 'ss03' 1;
+    /* Inter se dibuja algo suelta a tamano de lectura; su propia guia pide un
+       pelo de tracking negativo. */
     letter-spacing: -0.011em;
   }
 
@@ -80,8 +76,10 @@
     text-wrap: pretty;
   }
 
-  /* Las cifras se comparan en columna: ancho fijo para que no bailen */
-  .tabular, [class*="tabular-nums"], td, th {
+  /* Las cifras se comparan en columna: ancho fijo para que no bailen.
+     Solo donde hay cifras — la regla anterior cogia todo td y th y aplastaba
+     tambien las celdas de texto, que no se comparan con nada. */
+  .tabular, [class*="tabular-nums"] {
     font-variant-numeric: tabular-nums;
   }
 

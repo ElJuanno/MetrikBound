@@ -180,5 +180,28 @@ class NotaDeCorteTest extends TestCase
 
         $this->assertStringContainsString('QuizGrader::aprueba', $publica);
         $this->assertStringContainsString('QuizGrader::passMark', $controlador);
+
+        // Buscar cadenas exactas no bastaba: se escapo un tercer umbral,
+        // "$pct >= 60", en la tabla de personas. Ahora se busca la forma, no
+        // el texto — cualquier comparacion contra 50/60/0.5/0.6 que no pase
+        // por QuizGrader en la misma linea.
+        foreach (['surveys/public/show.blade.php', 'results/show.blade.php'] as $vista) {
+            $lineas = file(resource_path('views/'.$vista));
+
+            $sueltos = [];
+
+            foreach ($lineas as $n => $linea) {
+                if (preg_match('/>=\s*(50|60|0\.5|0\.6)\b/', $linea)
+                    && ! str_contains($linea, 'QuizGrader::')) {
+                    $sueltos[] = $vista.':'.($n + 1).' → '.trim($linea);
+                }
+            }
+
+            $this->assertSame(
+                [],
+                $sueltos,
+                "Umbral de aprobado escrito a mano:\n  ".implode("\n  ", $sueltos)
+            );
+        }
     }
 }

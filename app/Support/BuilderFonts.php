@@ -51,15 +51,28 @@ class BuilderFonts
      * encuestado, asi que ahi se pasa solo lo que el documento usa.
      */
     /**
-     * La fuente de la propia interfaz.
+     * Las fuentes de la propia interfaz, en una sola peticion.
      *
-     * tailwind.config.js declara Inter como fuente del producto, pero solo el
-     * builder cargaba tipografias: el resto de la aplicacion llevaba desde el
-     * principio dibujandose con la del sistema. El tracking negativo de los
-     * titulos esta calibrado para Inter, asi que sin ella ni siquiera el
-     * espaciado era el previsto.
+     * Tres familias con tres oficios, y una frontera dura entre ellas:
      *
-     * Sale del mismo catalogo que las del editor para no tener dos listas.
+     *   CROMO   IBM Plex Sans  — barra, rail, inspector, listados, botones.
+     *                            Se reconoce a 13px, que es donde vive un
+     *                            inspector de cuarenta campos.
+     *   CIFRAS  IBM Plex Mono  — coordenadas, milimetros de la regla, zoom,
+     *                            nota del examen, contadores. Las cifras
+     *                            tienen familia, no una feature.
+     *   PAPEL   Inter          — la hoja y la pagina de quien responde. Sigue
+     *                            siendo la fuente del documento y la elige el
+     *                            autor desde el catalogo de config/builder.php.
+     *
+     * La frontera importa: el cromo no cambia de fuente pase lo que pase con
+     * la encuesta, y cambiar el aspecto del editor no repinta las encuestas
+     * que ya estan publicadas.
+     *
+     * Inter sale del mismo catalogo que las del editor para no tener dos
+     * listas, y se le sigue pidiendo el eje variable opsz: sin el,
+     * font-optical-sizing no tiene nada que ajustar y un titulo grande se
+     * dibuja con el mismo ojo que el texto de 12px.
      */
     public static function interfazUrl(): string
     {
@@ -69,12 +82,11 @@ class BuilderFonts
             return '';
         }
 
-        // Se pide el eje variable (opsz) y no instancias sueltas: sin el,
-        // font-optical-sizing no tiene nada que ajustar y el titulo grande se
-        // dibuja con el mismo ojo que el texto de 12px.
-        return 'https://fonts.googleapis.com/css2?family='
-            .str_replace(' ', '+', $inter['google'])
-            .':opsz,wght@14..32,400..700&display=swap';
+        return 'https://fonts.googleapis.com/css2'
+            .'?family=IBM+Plex+Sans:wght@400;500;600'
+            .'&family=IBM+Plex+Mono:wght@400;500'
+            .'&family='.str_replace(' ', '+', $inter['google']).':opsz,wght@14..32,400..700'
+            .'&display=swap';
     }
 
     public static function googleFontsUrl(?array $keys = null): string

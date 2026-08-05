@@ -446,7 +446,7 @@
                                             @endphp
                                             <td class="py-3 pr-4">
                                                 @if($resp->max_score > 0)
-                                                    <span class="{{ $pct >= 60 ? 'badge-success' : 'badge-gray' }} tabular-nums">
+                                                    <span class="{{ \App\Support\QuizGrader::aprueba($pct, $survey->settings_json) ? 'badge-success' : 'badge-gray' }} tabular-nums">
                                                         {{ rtrim(rtrim(number_format((float) $resp->score, 2, ',', ''), '0'), ',') }}
                                                         / {{ rtrim(rtrim(number_format((float) $resp->max_score, 2, ',', ''), '0'), ',') }}
                                                         · {{ $pct }}%

@@ -14,11 +14,18 @@ use PHPUnit\Framework\TestCase;
  */
 class DesignSystemTest extends TestCase
 {
-    /** Superficies sobre las que puede caer texto. */
+    /**
+     * Superficies claras sobre las que puede caer texto.
+     *
+     * Son las tres del bloque :root de app.css. Si cambian alli y no aqui, la
+     * aritmetica de este archivo comprueba contra unas superficies que ya no
+     * existen y deja de proteger nada — por eso test_the_surfaces_match_the_css
+     * las compara contra el CSS de verdad.
+     */
     private const SUPERFICIES = [
         'blanco' => '#ffffff',
-        'muted' => '#f7f8f9',
-        'sunken' => '#eff1f3',
+        'muted' => '#f2f8fa',
+        'sunken' => '#ebf3f4',
     ];
 
     private const VISTAS = __DIR__.'/../../resources/views';
@@ -84,6 +91,38 @@ class DesignSystemTest extends TestCase
      * 4.5 de minimo. Es el color de cada rotulo del producto, asi que fallaba
      * en todas las pantallas a la vez.
      */
+    /**
+     * Las superficies de arriba tienen que ser las del CSS.
+     *
+     * Toda la aritmetica de contraste de este archivo se hace contra esas tres
+     * constantes. Si alguien cambia --surface-muted en app.css y no aqui, los
+     * demas tests siguen pasando midiendo contra un fondo que ya no se pinta:
+     * el guardia se queda verde y deja de proteger.
+     */
+    public function test_the_surfaces_match_the_css(): void
+    {
+        $css = file_get_contents(__DIR__.'/../../resources/css/app.css');
+
+        $tokens = [
+            'blanco' => '--surface',
+            'muted' => '--surface-muted',
+            'sunken' => '--surface-sunken',
+        ];
+
+        foreach ($tokens as $nombre => $token) {
+            preg_match('/'.preg_quote($token, '/').':\s*(#[0-9a-fA-F]{6})\s*;/', $css, $m);
+
+            $this->assertNotEmpty($m, "app.css no declara {$token}");
+
+            $this->assertSame(
+                strtolower(self::SUPERFICIES[$nombre]),
+                strtolower($m[1]),
+                "La superficie «{$nombre}» de este test ({$token}) no coincide con app.css. ".
+                'Actualiza SUPERFICIES o el contraste se mide contra un fondo que no se pinta.'
+            );
+        }
+    }
+
     public function test_the_label_grey_passes_aa_on_every_surface(): void
     {
         $slate500 = $this->escala('neutral')[500];
