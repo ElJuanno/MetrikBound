@@ -1,31 +1,17 @@
-<x-guest-layout>
-    <div class="mb-4 text-sm text-slate-600">
-        {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
-    </div>
-
+<x-acceso titulo="Verifica tu correo" :lineas="['Revisa tu', 'correo.']" marca="correo"
+          bajada="Te enviamos un enlace para confirmar tu dirección. Si no te llegó, te mandamos otro.">
     @if (session('status') == 'verification-link-sent')
-        <div class="mb-4 border-l-2 border-ok-600 ps-3 text-sm font-medium text-ok-700">
-            {{ __('A new verification link has been sent to the email address you provided during registration.') }}
-        </div>
+        <p class="mb-6 border-l-2 border-ok-600 pl-3 text-sm text-ok-700" role="status">Listo: te enviamos un enlace nuevo al correo con el que te registraste.</p>
     @endif
 
-    <div class="mt-4 flex items-center justify-between">
-        <form method="POST" action="{{ route('verification.send') }}">
-            @csrf
+    <form method="POST" action="{{ route('verification.send') }}" data-envio>
+        @csrf
+        <button type="submit" class="btn-primary portada-cta w-full" data-enviando="Enviando…">Enviarme otro enlace <span class="portada-flecha" aria-hidden="true">→</span></button>
+    </form>
 
-            <div>
-                <x-primary-button>
-                    {{ __('Resend Verification Email') }}
-                </x-primary-button>
-            </div>
-        </form>
-
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-
-            <button type="submit" class="rounded-md text-sm text-slate-600 underline hover:text-slate-950 focus:outline-none">
-                {{ __('Log Out') }}
-            </button>
-        </form>
-    </div>
-</x-guest-layout>
+    <form method="POST" action="{{ route('logout') }}" class="mt-8 text-sm text-slate-600">
+        @csrf
+        ¿No es tu cuenta?
+        <button type="submit" class="text-slate-950 underline decoration-slate-300 underline-offset-4 hover:decoration-slate-700">Salir</button>
+    </form>
+</x-acceso>

@@ -88,6 +88,13 @@ class PortadaTest extends TestCase
     {
         $css = file_get_contents(resource_path('css/app.css'));
         $css = substr($css, strpos($css, "Portada.\n"));
+
+        // Solo la portada: lo que viene detras (las pantallas de acceso) tiene
+        // sus propias reglas y su propio test.
+        $fin = strpos($css, 'Pantallas de acceso:');
+        if ($fin !== false) {
+            $css = substr($css, 0, strrpos(substr($css, 0, $fin), '/*'));
+        }
         $css = preg_replace('#/\*.*?\*/#s', '', substr($css, strpos($css, '*/') + 2));
 
         return $this->reglas($css);

@@ -342,10 +342,77 @@ export function cargarPortada(doc = document, win = window, importar = () => imp
         .catch(() => null);
 }
 
+/**
+ * Mostrar u ocultar la contraseña.
+ *
+ * El boton viene con hidden desde el servidor: sin JS no haria nada, y un
+ * boton que no responde es peor que no tenerlo. Aqui se destapa y se
+ * engancha. Escribir la contraseña a ciegas en un movil es donde mas se
+ * equivoca la gente.
+ */
+export function iniciarVerContrasena(doc = document) {
+    const botones = [...doc.querySelectorAll('[data-ver-contrasena]')];
+
+    botones.forEach((boton) => {
+        const campo = doc.getElementById(boton.dataset.verContrasena);
+        if (!campo) return;
+
+        boton.hidden = false;
+        boton.addEventListener('click', () => {
+            const ver = campo.type === 'password';
+            campo.type = ver ? 'text' : 'password';
+            boton.setAttribute('aria-pressed', String(ver));
+            boton.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña');
+            campo.focus();
+        });
+    });
+
+    return botones.length;
+}
+
+/**
+ * El boton de enviar dice que esta pasando y no se puede pulsar dos veces.
+ *
+ * Sin esto, con la red lenta se pulsaba otra vez "Crear cuenta" y el segundo
+ * envio llegaba con el correo ya registrado: la persona veia un error sobre
+ * una cuenta que acababa de crear. El evento submit solo salta si el
+ * formulario es valido, asi que un campo vacio no deja el boton bloqueado.
+ */
+export function iniciarEnvio(doc = document, win = window) {
+    const formularios = [...doc.querySelectorAll('form[data-envio]')];
+
+    formularios.forEach((form) => {
+        form.addEventListener('submit', () => {
+            const boton = form.querySelector('[type=submit]');
+            if (!boton) return;
+            if (!boton.dataset.original) boton.dataset.original = boton.textContent;
+            boton.disabled = true;
+            boton.setAttribute('aria-busy', 'true');
+            if (boton.dataset.enviando) boton.textContent = boton.dataset.enviando;
+        });
+    });
+
+    // Volver atras desde la pagina siguiente restaura la pagina de la cache
+    // tal cual, con el boton bloqueado: se devuelve a su estado.
+    win.addEventListener?.('pageshow', () => {
+        formularios.forEach((form) => {
+            const boton = form.querySelector('[type=submit]');
+            if (!boton) return;
+            boton.disabled = false;
+            boton.removeAttribute('aria-busy');
+            if (boton.dataset.original) boton.textContent = boton.dataset.original;
+        });
+    });
+
+    return formularios.length;
+}
+
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     const arrancar = () => {
         iniciarMovimiento();
         cargarPortada();
+        iniciarVerContrasena();
+        iniciarEnvio();
     };
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', arrancar);

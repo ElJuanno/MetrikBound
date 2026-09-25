@@ -1326,3 +1326,101 @@
     }
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Pantallas de acceso: entrar, crear cuenta, recuperar y restablecer la
+   contraseña, verificar el correo y confirmar la contraseña.
+
+   Eran dos diseños a la vez: entrar y crear cuenta tenian un panel oscuro con
+   tres cajas genericas, y las otras cuatro eran la plantilla de Breeze tal
+   cual. Ahora las seis comparten <x-acceso>: el formulario a un lado y el
+   editor vivo de la portada al otro.
+
+   El campo enfocado se selecciona como un bloque del editor: contorno
+   bermellon y cuatro tiradores. Es el gesto del producto aplicado al
+   formulario, y dice sin palabras donde esta el foco.
+   --------------------------------------------------------------------------- */
+
+.acceso-campo {
+  position: relative;
+  border-radius: 3px;
+  outline: 1.5px solid transparent;
+  outline-offset: 7px;
+}
+
+.acceso-campo > i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #d14628;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.acceso-campo > i:nth-of-type(1) { top: -10.5px; left: -10.5px; }
+.acceso-campo > i:nth-of-type(2) { top: -10.5px; right: -10.5px; }
+.acceso-campo > i:nth-of-type(3) { bottom: -10.5px; left: -10.5px; }
+.acceso-campo > i:nth-of-type(4) { bottom: -10.5px; right: -10.5px; }
+
+.acceso-campo:focus-within { outline-color: #d14628; }
+.acceso-campo:focus-within > i { opacity: 1; }
+
+/* El input ya no necesita su propio anillo ni borde de color: lo
+   seleccionado es el campo, y dos marcos bermellon uno dentro del otro
+   duplicaban la misma senal. */
+.acceso-campo .input:focus { box-shadow: none; border-color: #c3cdcf; }
+
+.acceso-ver {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  color: #5e6a6d;
+  transform: translateY(-50%);
+}
+
+.acceso-ver:hover { color: #141c1e; background: #ebf3f4; }
+
+.acceso-ver[aria-pressed="true"] .acceso-ojo-abierto,
+.acceso-ver[aria-pressed="false"] .acceso-ojo-cerrado { display: none; }
+
+/* La mesa del lado del editor: la trama de puntos, clara sobre grafito */
+.acceso-mesa {
+  background-color: #141c1e;
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+@keyframes acceso-tirador {
+  from { transform: scale(0.3); opacity: 0; }
+}
+
+@keyframes acceso-sacude {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .acceso-campo { transition: outline-color 0.18s ease, outline-offset 0.18s ease; }
+  .acceso-campo:focus-within { outline-offset: 5px; }
+
+  /* Los tiradores aparecen de uno en uno, como al seleccionar en el editor */
+  .acceso-campo:focus-within > i {
+    animation: acceso-tirador 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .acceso-campo:focus-within > i:nth-of-type(2) { animation-delay: 0.04s; }
+  .acceso-campo:focus-within > i:nth-of-type(3) { animation-delay: 0.08s; }
+  .acceso-campo:focus-within > i:nth-of-type(4) { animation-delay: 0.12s; }
+
+  /* Un campo con error llega sacudiendose una vez, como un "no" */
+  .acceso-campo[data-error] { animation: acceso-sacude 0.42s ease-in-out 0.2s both; }
+
+  .acceso-ver { transition: color 0.15s ease, background-color 0.15s ease; }
+}
