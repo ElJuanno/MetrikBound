@@ -561,19 +561,88 @@
 /* ---------------------------------------------------------------------------
    Portada.
 
-   La portada tenia la forma de cualquier landing (pildora, titular, tarjeta
-   de "dashboard", pasos 01/02/03 sobre fondo oscuro) y su hero decia "una
-   encuesta que no parece un formulario" al lado de... un formulario. Lo que
-   distingue al producto es el lienzo: una hoja sobre una mesa, bloques que se
-   colocan donde uno quiere, una regla que los mide. Eso es lo que se ensena,
-   con las mismas piezas del editor de verdad (panel grafito, mesa, regla en
-   milimetros, hoja blanca, tiradores bermellon) y no con un dibujo aparte.
+   Lo que distingue al producto es el lienzo: una hoja sobre una mesa,
+   bloques que se colocan donde uno quiere, una regla que los mide. Eso es lo
+   que se ensena, con las mismas piezas del editor de verdad (panel grafito,
+   mesa, regla en milimetros, hoja blanca, tiradores bermellon).
 
-   El movimiento cuenta lo que hace el producto en una sola pasada: un bloque
-   llega a su sitio y la regla marca el tramo que ocupa. Despues solo laten
-   los tiradores, igual que en el logo. Con menos movimiento pedido, todo
-   aparece ya colocado.
+   Cuatro piezas y el movimiento concentrado en dos: el editor del hero, que
+   recorre en bucle colocar, encajar, responder y guardar; y la escena de
+   «Diseña. Califica. Entiende.», que avanza sola. El resto esta quieto salvo
+   al pasar el raton. Si todo se mueve, nada destaca.
+
+   La regla de oro: toda animacion y toda transicion viven dentro de
+   @media (prefers-reduced-motion: no-preference), y el estado sin animar ES
+   el estado final. Los estados intermedios del guion cuelgan de
+   [data-guion][data-estado=...], que solo escribe portada.js; sin JS, con
+   menos movimiento o en pausa, no hay atributo y se ve la hoja terminada.
    --------------------------------------------------------------------------- */
+
+/* Titular: dos lineas. Con movimiento, cada una sube desde su mascara */
+.portada-linea,
+.portada-linea > span {
+  display: block;
+}
+
+.portada-marcada {
+  position: relative;
+  white-space: nowrap;
+}
+
+/* La marca del corrector: el unico trazo a mano de la pagina */
+.portada-subraya {
+  position: absolute;
+  left: -2%;
+  bottom: -0.12em;
+  width: 104%;
+  height: 0.3em;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.portada-subraya path {
+  fill: none;
+  stroke: #d14628;
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.portada-odometro {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Odometro: portada.js cambia la cifra por una columna 0-9 por digito
+   (dos vueltas) y la devuelve a texto al terminar. La cifra real queda en
+   un .sr-only mientras rueda. */
+.odo {
+  display: inline-flex;
+  vertical-align: top;
+}
+
+.odo-col {
+  display: block;
+  height: 1.5em;
+  line-height: 1.5em;
+  overflow: hidden;
+}
+
+.odo-col > span {
+  display: block;
+  transform: translateY(calc((10 + var(--d, 0)) * -1.5em));
+}
+
+.odo-col > span > span {
+  display: block;
+  height: 1.5em;
+}
+
+.odo-parte .odo-col > span {
+  transform: translateY(0);
+}
+
+/* --- Editor en miniatura ------------------------------------------------ */
 
 .portada-editor {
   border-radius: 14px;
@@ -592,13 +661,26 @@
   font-size: 12px;
 }
 
+/* El autosave se ve: Editando, Guardando…, Guardado */
+.portada-estado i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+}
+
+/* En un telefono el rail no cabe: la hoja se queda con todo el ancho */
 .portada-cuerpo {
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .portada-rail {
-  display: flex;
+  display: none;
   flex-direction: column;
   gap: 6px;
   padding: 10px 7px;
@@ -619,8 +701,14 @@
   position: relative;
   background: #1e2729;
   padding: 26px 18px 0 26px;
-  min-height: 330px;
   overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .portada-cuerpo { grid-template-columns: 38px minmax(0, 1fr); }
+  .portada-rail { display: flex; }
+  .portada-mesa,
+  .portada-hoja { min-height: 330px; }
 }
 
 /* Regla: una marca cada 5mm y una mas larga cada 10mm, a escala de la hoja */
@@ -630,9 +718,18 @@
   left: 26px;
   right: 0;
   height: 18px;
+  overflow: hidden;
   background:
     repeating-linear-gradient(90deg, rgb(255 255 255 / 0.28) 0 1px, transparent 1px 24px) 0 100% / 100% 9px no-repeat,
     repeating-linear-gradient(90deg, rgb(255 255 255 / 0.16) 0 1px, transparent 1px 12px) 0 100% / 100% 5px no-repeat;
+}
+
+.portada-regla span {
+  position: absolute;
+  top: 1px;
+  padding-left: 3px;
+  font: 500 8px/1 'IBM Plex Mono', ui-monospace, monospace;
+  color: rgb(255 255 255 / 0.55);
 }
 
 .portada-regla-v {
@@ -669,7 +766,6 @@
   box-shadow: 0 0 0 1px rgb(6 12 14 / 0.55), 0 24px 40px -24px rgb(6 12 14 / 0.8);
   font-family: 'Inter', system-ui, sans-serif;
   color: #141c1e;
-  min-height: 330px;
 }
 
 .portada-seleccion {
@@ -693,50 +789,54 @@
 .portada-seleccion > i:nth-of-type(3) { bottom: -8px; left: -8px; }
 .portada-seleccion > i:nth-of-type(4) { bottom: -8px; right: -8px; }
 
-@keyframes portada-llega {
-  from { transform: translate(34px, 70px); }
-  to { transform: translate(0, 0); }
+/* Lo que diria el inspector, en tinta: el bermellon queda para el trazo */
+.portada-medida {
+  position: absolute;
+  top: -3px;
+  left: calc(100% + 14px);
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: #141c1e;
+  color: #fff;
+  font: 500 10px/1.2 'IBM Plex Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-@keyframes portada-eco-llega {
-  from { transform: translateX(34px); opacity: 0.4; }
-  to { transform: translateX(0); opacity: 1; }
+.portada-medida b { font-weight: 500; }
+
+/* La guia de alineacion que se enciende al soltar: el borde izquierdo del
+   bloque (mx-5, 20px). Solo existe durante el guion. */
+.portada-guia-v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 20px;
+  border-left: 1px dashed #d14628;
+  transform-origin: top;
+  opacity: 0;
+  pointer-events: none;
 }
 
-@keyframes portada-tirador {
-  0%, 70%, 100% { transform: scale(1); }
-  35% { transform: scale(1.45); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .portada-seleccion {
-    animation: portada-llega 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s both;
-  }
-
-  .portada-eco {
-    animation: portada-eco-llega 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s both;
-  }
-
-  /* Despues de llegar, los tiradores laten por turnos como en el logo */
-  .portada-seleccion > i {
-    animation: portada-tirador 2.4s ease-in-out 1.8s infinite;
-  }
-
-  .portada-seleccion > i:nth-of-type(2) { animation-delay: 2.4s; }
-  .portada-seleccion > i:nth-of-type(3) { animation-delay: 3s; }
-  .portada-seleccion > i:nth-of-type(4) { animation-delay: 3.6s; }
-}
-
-/* Marca de estado de la tarjeta de correccion de la portada */
-.portada-marca {
-  display: inline-grid;
-  place-items: center;
+/* El cursor que arrastra el bloque: solo aparece durante el guion */
+.portada-cursor {
+  position: absolute;
+  right: -14px;
+  bottom: -18px;
   width: 18px;
   height: 18px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  font-size: 11px;
-  color: #fff;
+  transform-origin: 4px 3px;
+  opacity: 0;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
+}
+
+.portada-escribe {
+  display: inline-block;
+  min-height: 1rem;
+  vertical-align: top;
+  white-space: nowrap;
+  padding-right: 2px;
+  border-right: 1.5px solid #d14628;
 }
 
 /* Fondo del hero: la trama de puntos de la mesa del editor, apagada hacia
@@ -748,184 +848,481 @@
   mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%);
 }
 
-/* El cursor que arrastra el bloque en el editor en miniatura */
-.portada-cursor {
-  position: absolute;
-  right: -14px;
-  bottom: -18px;
-  width: 18px;
-  height: 18px;
-  opacity: 0;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
+/* --- Diseña. Califica. Entiende. ---------------------------------------
+   Sin JS: tres anclas y tres escenas en columnas. Con JS (.es-pestanas, que
+   pone portada.js despues de marcar un panel .activo): pestanas sobre una
+   sola escena. Las escenas se apilan en la misma celda, asi la seccion no
+   cambia de alto al pasar de una a otra. */
+
+.portada-pestana {
+  position: relative;
+  color: #141c1e;
 }
 
-/* Anillo de nota: el porcentaje vive en una propiedad registrada para que
-   el navegador pueda interpolarla; sin @property el anillo sale ya lleno. */
-@property --portada-pct {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 75;
-}
+.es-pestanas .portada-pestana { color: #5e6a6d; }
+.es-pestanas .portada-pestana:hover,
+.es-pestanas .portada-pestana[aria-selected="true"] { color: #141c1e; }
 
-.portada-anillo {
-  --portada-pct: 75;
-  background: conic-gradient(#2c3638 calc(var(--portada-pct) * 1%), #ebf3f4 0);
-}
-
-.portada-guia { transform-origin: top; }
-
-@keyframes portada-cursor {
-  0% { opacity: 0; transform: translate(34px, 70px); }
-  15% { opacity: 1; }
-  70% { opacity: 1; transform: translate(0, 0); }
-  100% { opacity: 0; transform: translate(0, 0); }
-}
-
-@keyframes portada-llena { from { --portada-pct: 0; } }
-
-@keyframes portada-pop {
-  0% { transform: scale(0.4); opacity: 0; }
-  70% { transform: scale(1.15); opacity: 1; }
-  100% { transform: scale(1); }
-}
-
-@keyframes portada-dibuja { from { transform: scaleY(0); } }
-
-@keyframes portada-desde-derecha { from { transform: translateX(28px); } }
-
-@keyframes portada-asoma { from { opacity: 0; } }
-
-@media (prefers-reduced-motion: no-preference) {
-  .portada-cursor {
-    animation: portada-cursor 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both;
-  }
-
-  /* Todo lo de abajo espera a que su seccion se vea: app.js pone .visto.
-     Sin JS no hay .con-movimiento y cada pieza esta ya en su estado final. */
-  .con-movimiento .visto .portada-anillo {
-    animation: portada-llena 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
-  }
-
-  .con-movimiento .visto .portada-marca {
-    animation: portada-pop 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(0.5s + var(--i, 0) * 0.14s);
-  }
-
-  .con-movimiento .visto .portada-alinea {
-    animation: portada-desde-derecha 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both;
-  }
-
-  .con-movimiento .visto .portada-guia {
-    animation: portada-dibuja 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s both;
-  }
-
-  .con-movimiento .visto .portada-alinea-texto {
-    animation: portada-asoma 0.4s ease-out 1.35s both;
-  }
-
-  /* Microinteracciones: la flecha empuja, la tarjeta sube (.alza ya existe) */
-  .portada-flecha { display: inline-block; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  a:hover .portada-flecha, a:focus-visible .portada-flecha { transform: translateX(4px); }
-}
-
-/* --- Portada, version simple: menos texto, mas movimiento ------------------
-   Cada animacion arranca sola o al verse, y todas viven dentro de
-   prefers-reduced-motion: no-preference. Su estado final es el estado sin
-   animar, asi que con menos movimiento pedido la pagina es la misma, quieta. */
-
-@keyframes portada-palabra {
-  from { opacity: 0; transform: translateY(0.45em); filter: blur(4px); }
-}
-
-@keyframes portada-elige {
-  0%, 60% { border-color: #d9e1e3; background-color: #fff; }
-  75% { transform: scale(1.08); }
-  100% { transform: scale(1); }
-}
-
-/* Se escribe de izquierda a derecha con un paso por letra */
-@keyframes portada-escribe { from { clip-path: inset(0 100% 0 0); } }
-
-@keyframes portada-caret { 50% { border-color: transparent; } }
-
-@keyframes portada-cinta { to { transform: translateX(-50%); } }
-
-@keyframes portada-progreso { from { transform: scaleX(0); } }
-
-@keyframes portada-flota {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-
-.portada-escribe {
-  display: inline-block;
-  white-space: nowrap;
-  padding-right: 2px;
-  border-right: 1.5px solid #d14628;
-}
-
-/* Cinta de plantillas: sin movimiento es una fila que se envuelve */
-.portada-cinta {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-
-.portada-cinta-pista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  width: max-content;
-  max-width: 100%;
-}
-
-/* La copia de la cinta solo existe para que el bucle no tenga costura */
-.portada-cinta-pista > [data-copia] { display: none; }
-
-/* Barra de avance de lectura bajo la cabecera */
-.portada-progreso {
+/* El trazo bajo la pestana activa. Con avance automatico se rellena en 6 s */
+.es-pestanas .portada-pestana::after {
+  content: '';
   position: absolute;
   left: 0;
-  right: 0;
-  bottom: -1px;
+  right: 0.3em;
+  bottom: -0.06em;
   height: 2px;
   background: #d14628;
   transform-origin: left;
   transform: scaleX(0);
 }
 
+.es-pestanas .portada-pestana[aria-selected="true"]::after { transform: scaleX(1); }
+
+.es-pestanas .portada-escenario { grid-template-columns: minmax(0, 1fr); }
+.es-pestanas .portada-paso { grid-area: 1 / 1; }
+.es-pestanas .portada-paso:not(.activo) { visibility: hidden; opacity: 0; }
+
+@media (min-width: 768px) {
+  .es-pestanas .portada-paso {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 40px;
+  }
+
+  .es-pestanas .portada-pie-paso {
+    margin-top: 0;
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+    color: #3d494b;
+  }
+}
+
+.portada-pie-paso {
+  margin-top: 14px;
+  max-width: 24rem;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  color: #4d595c;
+}
+
+/* La mesa y la hoja de cada escena: las mismas que el editor del hero */
+.portada-mesita {
+  display: flex;
+  gap: 12px;
+  min-height: 250px;
+  padding: 18px;
+  border-radius: 10px;
+  background: #1e2729;
+}
+
+.portada-hojita {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(6 12 14 / 0.55), 0 18px 30px -20px rgb(6 12 14 / 0.8);
+  font-family: 'Inter', system-ui, sans-serif;
+  color: #141c1e;
+}
+
+.portada-paleta {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  width: 44px;
+}
+
+.portada-paleta span {
+  height: 32px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.portada-paleta .es-origen { box-shadow: inset 0 0 0 1.5px #d14628; }
+
+.portada-bloque {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: 12px;
+  padding: 10px;
+  border: 1px solid #d9e1e3;
+  border-radius: 4px;
+}
+
+.portada-bloque i {
+  display: block;
+  height: 5px;
+  border-radius: 2px;
+  background: #d9e1e3;
+}
+
+.portada-bloque b {
+  height: 18px;
+  border: 1px solid #d9e1e3;
+  border-radius: 4px;
+}
+
+.portada-alinea {
+  outline: 1.5px solid #d14628;
+  outline-offset: 2px;
+}
+
+/* La guia discontinua, en el borde izquierdo de los bloques (14 + 12px) */
+.portada-guia {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 26px;
+  border-left: 1px dashed #d14628;
+  transform-origin: top;
+}
+
+.portada-trazo path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.portada-chip {
+  padding: 2px 7px;
+  border: 1px solid #d9e1e3;
+  border-radius: 5px;
+  color: #4d595c;
+}
+
+.portada-chip.es-elegido {
+  border-color: #d14628;
+  color: #141c1e;
+}
+
+.portada-carril {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #ebf3f4;
+}
+
+.portada-barra-r {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: #2c3638;
+  transform-origin: left;
+  transform: scaleX(var(--despues, 1));
+}
+
+/* --- Plantillas --------------------------------------------------------
+   Una hoja en miniatura con una raya por pregunta real. Al pasar el raton o
+   con el foco, queda seleccionada como en el lienzo. Sin movimiento, la
+   seleccion aparece igual, sin transicion. */
+
+.portada-mini {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  height: 112px;
+  padding-bottom: 10px;
+  border: 1px solid #d9e1e3;
+  border-radius: 3px;
+  background: #fff;
+  outline: 1.5px solid transparent;
+  outline-offset: 3px;
+}
+
+.portada-mini-banda {
+  height: 18px;
+  margin-bottom: 5px;
+  border-radius: 2px 2px 0 0;
+  background: #1e2729;
+}
+
+.portada-mini i {
+  display: block;
+  height: 4px;
+  margin: 0 10px;
+  border-radius: 2px;
+  background: #d9e1e3;
+}
+
+.portada-mini i:nth-of-type(3n + 1) { width: 64%; }
+.portada-mini i:nth-of-type(3n + 2) { width: 42%; }
+.portada-mini i:nth-of-type(3n) { width: 78%; }
+
+.portada-mini b {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #d14628;
+  transform: scale(0);
+}
+
+.portada-mini b:nth-of-type(1) { top: -8px; left: -8px; }
+.portada-mini b:nth-of-type(2) { top: -8px; right: -8px; }
+.portada-mini b:nth-of-type(3) { bottom: -8px; left: -8px; }
+.portada-mini b:nth-of-type(4) { bottom: -8px; right: -8px; }
+
+.portada-plantilla:hover .portada-mini,
+.portada-plantilla:focus-visible .portada-mini { outline-color: #d14628; }
+
+.portada-plantilla:hover .portada-mini b,
+.portada-plantilla:focus-visible .portada-mini b { transform: scale(1); }
+
+/* --- Movimiento ----------------------------------------------------------
+   Los @keyframes pueden vivir fuera: una animacion solo corre si una regla
+   la nombra, y todas las reglas que las nombran estan en el bloque de abajo.
+   Cada keyframe describe solo el "desde"; el "hasta" es el estado base. */
+
+@keyframes portada-sube { from { transform: translateY(105%); } }
+@keyframes portada-traza { from { stroke-dashoffset: 1; } }
+@keyframes portada-editor-entra { from { opacity: 0; translate: 0 14px; } }
+
+@keyframes portada-acerca {
+  0% { opacity: 0; transform: translate(70px, 110px); }
+  35% { opacity: 1; }
+  55% { transform: translate(44px, 28px); }
+  100% { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes portada-late { 50% { transform: scale(1.08); } }
+@keyframes portada-caret { 50% { border-color: transparent; } }
+@keyframes portada-guarda { 50% { opacity: 0.25; } }
+@keyframes portada-dibuja { from { transform: scaleY(0); } }
+@keyframes portada-asoma { from { opacity: 0; } }
+@keyframes portada-encaja { from { opacity: 0.4; transform: translate(-70px, 16px) scale(0.55); } }
+@keyframes portada-nota { from { opacity: 0; transform: translateY(4px); } }
+@keyframes portada-avance { from { transform: scaleX(0); } }
+@keyframes portada-chip { from { border-color: #d9e1e3; color: #4d595c; } }
+@keyframes portada-chip-deja { from { border-color: #d14628; color: #141c1e; } }
+@keyframes portada-filtra { from { transform: scaleX(var(--antes, 0)); } }
+
+@keyframes portada-asienta {
+  from { transform: perspective(1400px) rotateX(0deg) translateY(0) scale(1); }
+  to { transform: perspective(1400px) rotateX(7deg) translateY(-24px) scale(0.97); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .portada-palabra {
-    display: inline-block;
-    animation: portada-palabra 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(0.08s + var(--i, 0) * 0.07s);
+  /* Titular por lineas, sin blur y sin palabras sueltas. El relleno de la
+     mascara deja sitio al subrayado y a los descendentes. */
+  .portada-linea {
+    overflow: hidden;
+    padding-bottom: 0.22em;
+    margin-bottom: -0.22em;
   }
 
-  .portada-elige { animation: portada-elige 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) 1.6s both; }
-
-  .portada-escribe {
-    animation:
-      portada-escribe 1.8s steps(29, end) 2.4s both,
-      portada-caret 0.9s step-end 2.4s infinite;
+  .portada-linea > span {
+    animation: portada-sube 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.1s + var(--i, 0) * 0.12s);
   }
 
-  /* El editor en miniatura flota un poco una vez colocado todo */
-  .portada-editor { animation: portada-flota 7s ease-in-out 4.5s infinite; }
-
-  .portada-cinta-pista {
-    flex-wrap: nowrap;
-    max-width: none;
-    animation: portada-cinta 45s linear infinite;
+  .portada-subraya path {
+    stroke-dasharray: 1;
+    animation: portada-traza 0.6s cubic-bezier(0.65, 0, 0.35, 1) 0.95s both;
   }
 
-  .portada-cinta-pista > [data-copia] { display: block; }
+  /* 'translate' y no 'transform': el transform del editor es del scroll */
+  .portada-editor {
+    animation: portada-editor-entra 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
+  }
 
-  .portada-cinta:hover .portada-cinta-pista,
-  .portada-cinta:focus-within .portada-cinta-pista { animation-play-state: paused; }
+  .odo-col > span {
+    transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition-delay: calc(var(--i, 0) * 90ms);
+  }
 
-  @supports (animation-timeline: scroll()) {
-    .portada-progreso {
-      animation: portada-progreso linear both;
-      animation-timeline: scroll(root);
+  /* --- El guion del editor ---------------------------------------------- */
+
+  /* Los tiradores laten con el keyframe del logo y sus mismos turnos
+     (t1, t2, t4, t3), en fase con el de la cabecera: --fase lo calcula
+     portada.js. Sin JS laten cuatro veces y se quedan quietos. */
+  .portada-seleccion > i {
+    animation: mbTirador 3.2s ease-in-out 4;
+    animation-delay: var(--fase, 0s);
+  }
+
+  .portada-seleccion > i:nth-of-type(2) { animation-delay: calc(var(--fase, 0s) + 0.18s); }
+  .portada-seleccion > i:nth-of-type(3) { animation-delay: calc(var(--fase, 0s) + 0.54s); }
+  .portada-seleccion > i:nth-of-type(4) { animation-delay: calc(var(--fase, 0s) + 0.36s); }
+
+  .portada-editor[data-guion] .portada-seleccion > i { animation-iteration-count: infinite; }
+
+  /* El caret parpadea como uno de verdad: a saltos, no fundiendose */
+  .portada-escribe { animation: portada-caret 1.06s steps(1) 6; }
+  .portada-editor[data-guion] .portada-escribe { animation-iteration-count: infinite; }
+  .portada-editor[data-guion] .portada-escribe.tecleando { animation: none; }
+
+  /* Fuera de pantalla o con la pestana oculta no late nada */
+  .portada-editor.en-pausa .portada-seleccion > i,
+  .portada-editor.en-pausa .portada-escribe { animation-play-state: paused; }
+
+  .portada-editor[data-guion] .portada-seleccion {
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease-out, opacity 0.2s ease-out;
+  }
+
+  .portada-editor[data-guion] .portada-eco { transition: transform 0.3s ease-out, opacity 0.3s ease-out; }
+  .portada-editor[data-guion] .portada-guia-v { transition: opacity 0.2s ease-out; }
+  .portada-editor[data-guion] .portada-medida { transition: opacity 0.15s ease-out; }
+  .portada-editor[data-guion] .portada-cursor { transition: opacity 0.2s ease-out; }
+  .portada-editor[data-guion] .portada-elige { transition: border-color 0.15s, background-color 0.15s, color 0.15s; }
+
+  /* Mientras el bloque va y viene, nada late */
+  .portada-editor[data-guion]:is([data-estado="limpia"], [data-estado="acerca"], [data-estado="arrastra"], [data-estado="suelta"]) .portada-seleccion > i {
+    animation: none;
+  }
+
+  /* La opcion 4 se desmarca hasta que toque responder */
+  .portada-editor[data-guion]:is([data-estado="limpia"], [data-estado="acerca"], [data-estado="arrastra"], [data-estado="suelta"]) .portada-elige {
+    border-color: #d9e1e3;
+    background-color: #fff;
+    color: #5e6a6d;
+  }
+
+  /* limpia: el bloque se desvanece y despues salta a la salida, sin verse */
+  .portada-editor[data-guion][data-estado="limpia"] .portada-seleccion {
+    opacity: 0;
+    transform: translate(34px, 70px);
+    transition: opacity 0.2s ease-out, transform 0s 0.2s;
+  }
+
+  .portada-editor[data-guion]:is([data-estado="limpia"], [data-estado="acerca"]) .portada-eco {
+    opacity: 0.35;
+    transform: translateX(34px);
+    transition: opacity 0.2s ease-out, transform 0s 0.2s;
+  }
+
+  .portada-editor[data-guion]:is([data-estado="limpia"], [data-estado="acerca"]) .portada-medida { opacity: 0; }
+
+  /* acerca: reaparece en la salida y el cursor llega en curva */
+  .portada-editor[data-guion][data-estado="acerca"] .portada-seleccion {
+    transform: translate(34px, 70px);
+    transition: opacity 0.2s ease-out;
+  }
+
+  .portada-editor[data-guion][data-estado="acerca"] .portada-cursor {
+    animation: portada-acerca 0.6s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  }
+
+  /* arrastra: el bloque se levanta (sombra) y la regla lo sigue marca a marca */
+  .portada-editor[data-guion][data-estado="arrastra"] .portada-seleccion {
+    transform: translate(0, 0) scale(1.02);
+    box-shadow: 0 16px 30px -14px rgb(6 12 14 / 0.45);
+    transition: transform 1s cubic-bezier(0.45, 0.05, 0.25, 1), box-shadow 0.25s ease-out;
+  }
+
+  .portada-editor[data-guion][data-estado="arrastra"] .portada-eco {
+    transition: transform 1s steps(10, end), opacity 0.2s ease-out;
+  }
+
+  .portada-editor[data-guion][data-estado="arrastra"] .portada-cursor {
+    opacity: 1;
+    transform: scale(0.9);
+    transition: transform 90ms ease-out;
+  }
+
+  /* suelta: encaja con un rebote pequeno y la guia se enciende un momento */
+  .portada-editor[data-guion][data-estado="suelta"] .portada-guia-v {
+    opacity: 1;
+    animation: portada-dibuja 0.22s ease-out both;
+  }
+
+  @supports (transition-timing-function: linear(0, 1)) {
+    .portada-editor[data-guion][data-estado="suelta"] .portada-seleccion {
+      transition: transform 0.5s linear(0, 0.55 18%, 1.08 38%, 0.98 58%, 1.01 78%, 1), box-shadow 0.3s ease-out;
+    }
+  }
+
+  /* responde: la opcion se marca con un pulso; el tecleo lo hace portada.js */
+  .portada-editor[data-guion][data-estado="responde"] .portada-elige {
+    animation: portada-late 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s;
+  }
+
+  /* guarda: parpadeo de "escribiendo en disco", no un spinner */
+  .portada-editor[data-guion][data-estado="guarda"] .portada-estado i {
+    opacity: 1;
+    animation: portada-guarda 0.5s steps(1) infinite;
+  }
+
+  /* --- Pestanas -------------------------------------------------------- */
+
+  .portada-pestana { transition: color 0.2s ease-out; }
+
+  .es-pestanas .portada-paso { transition: opacity 0.35s ease-out, visibility 0s; }
+  .es-pestanas .portada-paso:not(.activo) { transition: opacity 0.2s ease-in, visibility 0s 0.2s; }
+
+  .autoavance .portada-pestana[aria-selected="true"]::after {
+    animation: portada-avance 6s linear both;
+  }
+
+  .autoavance.en-pausa .portada-pestana[aria-selected="true"]::after,
+  .autoavance:hover .portada-pestana[aria-selected="true"]::after,
+  .autoavance:focus-within .portada-pestana[aria-selected="true"]::after {
+    animation-play-state: paused;
+  }
+
+  /* Dentro de cada escena. .anima la pone portada.js en el panel activo
+     cuando la seccion se ve; sin ella la escena esta terminada. */
+  .anima .portada-alinea {
+    animation: portada-encaja 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both;
+  }
+
+  .anima .portada-guia { animation: portada-dibuja 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.85s both; }
+  .anima .portada-alinea-texto { animation: portada-asoma 0.3s ease-out 1.1s both; }
+
+  .anima .portada-trazo path {
+    stroke-dasharray: 1;
+    animation: portada-traza 0.3s ease-out both;
+    animation-delay: calc(0.35s + var(--i, 0) * 0.4s);
+  }
+
+  .anima .portada-trazo path + path { animation-delay: calc(0.47s + var(--i, 0) * 0.4s); }
+  .anima .portada-pendiente { animation: portada-asoma 0.3s ease-out 1.2s both; }
+  .anima .portada-nota { animation: portada-nota 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 1.45s both; }
+
+  .anima .portada-chip:first-child { animation: portada-chip-deja 0.25s ease-out 0.9s both; }
+  .anima .portada-chip.es-elegido { animation: portada-chip 0.25s ease-out 0.9s both; }
+
+  .anima .portada-barra-r {
+    animation: portada-filtra 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(1.05s + var(--i, 0) * 50ms);
+  }
+
+  /* --- Plantillas y botones -------------------------------------------- */
+
+  .portada-mini { transition: outline-color 0.16s ease; }
+  .portada-mini b { transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .portada-mini b:nth-of-type(2) { transition-delay: 30ms; }
+  .portada-mini b:nth-of-type(4) { transition-delay: 60ms; }
+  .portada-mini b:nth-of-type(3) { transition-delay: 90ms; }
+
+  .portada-cta { transition: background-color 0.15s, transform 0.12s; }
+  .portada-cta:active { transform: translateY(1px); transition-duration: 0.06s; }
+
+  /* La flecha empuja */
+  .portada-flecha { display: inline-block; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  a:hover .portada-flecha,
+  a:focus-visible .portada-flecha { transform: translateX(4px); }
+
+  /* Al salir del hero la hoja se inclina como papel sobre la mesa. Solo
+     donde el navegador ata animaciones al scroll; en los demas, plana. Solo
+     se mueve al salir: mientras se ve, el transform es la identidad. */
+  @supports (animation-timeline: view()) {
+    .portada-editor {
+      transform-origin: 50% 0;
+      animation:
+        portada-editor-entra 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both,
+        portada-asienta linear both;
+      animation-timeline: auto, view();
+      animation-range: normal, exit 0% exit 70%;
     }
   }
 }

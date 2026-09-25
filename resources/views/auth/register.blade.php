@@ -75,7 +75,12 @@
                         <button type="submit" class="btn-primary w-full">Crear cuenta</button>
                     </form>
 
+                    {{-- Solo si Google esta configurado: sin GOOGLE_CLIENT_ID la redireccion sale sin
+                         client_id y Google responde con un error 400. El boton mandaba a todo el
+                         mundo a una pagina de error. --}}
+                    @if(config('services.google.client_id'))
                     <a href="{{ route('auth.google') }}" class="btn-secondary mt-4 w-full">Continuar con Google</a>
+                    @endif
 
                     <p class="mt-6 text-center text-sm text-slate-600">
                         ¿Ya tienes cuenta?

@@ -329,10 +329,27 @@ export function iniciarMovimiento(doc = document, win = window) {
     return observador;
 }
 
+/**
+ * La portada trae su propio modulo (el editor en miniatura, las pestanas y
+ * el odometro). Va en un import() aparte para que ninguna otra pagina
+ * publica lo descargue: Vite lo compila como un trozo separado.
+ */
+export function cargarPortada(doc = document, win = window, importar = () => import('./portada.js')) {
+    if (!doc.querySelector('[data-portada]')) return null;
+    return importar()
+        .then(({ iniciarPortada }) => iniciarPortada(doc, win))
+        // Si no carga, la portada ya esta completa y quieta en el HTML
+        .catch(() => null);
+}
+
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => iniciarMovimiento());
-    } else {
+    const arrancar = () => {
         iniciarMovimiento();
+        cargarPortada();
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', arrancar);
+    } else {
+        arrancar();
     }
 }
