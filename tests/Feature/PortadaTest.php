@@ -68,7 +68,7 @@ class PortadaTest extends TestCase
     {
         $html = $this->get(route('welcome'))->getContent();
 
-        foreach (['disenar', 'calificar', 'entender', 'plantillas'] as $id) {
+        foreach (['como-funciona', 'plantillas'] as $id) {
             $this->assertMatchesRegularExpression('/<section id="'.$id.'" class="[^"]*scroll-mt-/', $html);
         }
     }
@@ -84,5 +84,32 @@ class PortadaTest extends TestCase
         // Todas viven dentro de un bloque prefers-reduced-motion: no-preference
         $fuera = preg_replace('/@media \(prefers-reduced-motion: no-preference\) \{.*?\n\}/s', '', $css);
         $this->assertSame(0, preg_match('/animation:\s*portada-/', $fuera), 'Hay una animacion de la portada que no se apaga con menos movimiento');
+    }
+
+    /**
+     * La cinta de plantillas duplica sus tarjetas para cerrar el bucle. La
+     * copia no puede leerse ni recibir el foco: seria cada plantilla dos veces.
+     */
+    public function test_the_ribbon_copy_is_hidden_from_assistive_tech(): void
+    {
+        $html = $this->get(route('welcome'))->getContent();
+
+        $copias = preg_match_all('/<a [^>]*data-copia[^>]*>/', $html, $m);
+
+        $this->assertSame(count(SurveyController::availableTemplates()), $copias);
+
+        foreach ($m[0] as $a) {
+            $this->assertStringContainsString('aria-hidden="true"', $a);
+            $this->assertStringContainsString('tabindex="-1"', $a);
+        }
+    }
+
+    /** El titular animado palabra a palabra se lee entero, una vez. */
+    public function test_the_word_by_word_title_reads_as_one_sentence(): void
+    {
+        $html = $this->get(route('welcome'))->getContent();
+
+        $this->assertStringContainsString('<span class="sr-only">Una encuesta que no parece un formulario.</span>', $html);
+        $this->assertSame(7, preg_match_all('/class="portada-palabra"[^>]*aria-hidden="true"/', $html));
     }
 }

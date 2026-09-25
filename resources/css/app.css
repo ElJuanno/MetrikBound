@@ -827,3 +827,105 @@
   .portada-flecha { display: inline-block; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
   a:hover .portada-flecha, a:focus-visible .portada-flecha { transform: translateX(4px); }
 }
+
+/* --- Portada, version simple: menos texto, mas movimiento ------------------
+   Cada animacion arranca sola o al verse, y todas viven dentro de
+   prefers-reduced-motion: no-preference. Su estado final es el estado sin
+   animar, asi que con menos movimiento pedido la pagina es la misma, quieta. */
+
+@keyframes portada-palabra {
+  from { opacity: 0; transform: translateY(0.45em); filter: blur(4px); }
+}
+
+@keyframes portada-elige {
+  0%, 60% { border-color: #d9e1e3; background-color: #fff; }
+  75% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* Se escribe de izquierda a derecha con un paso por letra */
+@keyframes portada-escribe { from { clip-path: inset(0 100% 0 0); } }
+
+@keyframes portada-caret { 50% { border-color: transparent; } }
+
+@keyframes portada-cinta { to { transform: translateX(-50%); } }
+
+@keyframes portada-progreso { from { transform: scaleX(0); } }
+
+@keyframes portada-flota {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.portada-escribe {
+  display: inline-block;
+  white-space: nowrap;
+  padding-right: 2px;
+  border-right: 1.5px solid #d14628;
+}
+
+/* Cinta de plantillas: sin movimiento es una fila que se envuelve */
+.portada-cinta {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.portada-cinta-pista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: max-content;
+  max-width: 100%;
+}
+
+/* La copia de la cinta solo existe para que el bucle no tenga costura */
+.portada-cinta-pista > [data-copia] { display: none; }
+
+/* Barra de avance de lectura bajo la cabecera */
+.portada-progreso {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: #d14628;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portada-palabra {
+    display: inline-block;
+    animation: portada-palabra 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(0.08s + var(--i, 0) * 0.07s);
+  }
+
+  .portada-elige { animation: portada-elige 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) 1.6s both; }
+
+  .portada-escribe {
+    animation:
+      portada-escribe 1.8s steps(29, end) 2.4s both,
+      portada-caret 0.9s step-end 2.4s infinite;
+  }
+
+  /* El editor en miniatura flota un poco una vez colocado todo */
+  .portada-editor { animation: portada-flota 7s ease-in-out 4.5s infinite; }
+
+  .portada-cinta-pista {
+    flex-wrap: nowrap;
+    max-width: none;
+    animation: portada-cinta 45s linear infinite;
+  }
+
+  .portada-cinta-pista > [data-copia] { display: block; }
+
+  .portada-cinta:hover .portada-cinta-pista,
+  .portada-cinta:focus-within .portada-cinta-pista { animation-play-state: paused; }
+
+  @supports (animation-timeline: scroll()) {
+    .portada-progreso {
+      animation: portada-progreso linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
