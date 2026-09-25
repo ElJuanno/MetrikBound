@@ -99,8 +99,20 @@ class ResponseCsvExporter
     {
         $columnas = [];
 
+        // Las plantillas ponen el enunciado en el encabezado numerado y dejan
+        // la pregunta sin texto propio, asi que se recuerda el ultimo para
+        // poder titular la columna. Sin esto, el CSV de cualquier encuesta
+        // hecha con plantilla salia con seis columnas llamadas "Pregunta" y no
+        // habia forma de saber cual era cual — el archivo se abre en una hoja
+        // de calculo justo para leer las columnas.
+        $ultimoEncabezado = '';
+
         foreach ($blocks as $index => $block) {
             $kind = $block['kind'] ?? '';
+
+            if ($kind === 'number_heading') {
+                $ultimoEncabezado = trim(strip_tags((string) ($block['props']['html'] ?? '')));
+            }
 
             if (! str_starts_with($kind, 'q_')) {
                 continue;
@@ -108,7 +120,15 @@ class ResponseCsvExporter
 
             $props = $block['props'] ?? [];
             $blockId = $block['id'] ?? ('idx_'.$index);
-            $etiqueta = trim(strip_tags((string) ($props['html'] ?? $props['label'] ?? 'Pregunta')));
+
+            // Cadena vacia cuenta como "sin texto": "??" solo atrapa null y las
+            // plantillas mandan '' a proposito.
+            $etiqueta = trim(strip_tags((string) ($props['html'] ?? $props['label'] ?? '')));
+
+            if ($etiqueta === '') {
+                $etiqueta = $ultimoEncabezado;
+            }
+
             $etiqueta = $etiqueta !== '' ? $etiqueta : 'Pregunta '.($index + 1);
 
             if ($kind === 'q_matrix') {
