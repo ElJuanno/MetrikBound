@@ -6,6 +6,10 @@
     // Un trozo del titular que se subraya con el trazo del corrector
     'marca' => null,
     'bajada' => null,
+    // Lo que se anima en la mesa: el editor (por defecto), los resultados que
+    // se mueven mientras no estabas (entrar) o una hoja que se arma sola
+    // (crear cuenta). Cada puerta cuenta una cosa distinta del producto.
+    'escena' => 'editor',
 ])
 {{-- Las seis pantallas de acceso comparten esto. Antes habia dos diseños a la
      vez: entrar y crear cuenta con un panel oscuro de tres cajas genericas, y
@@ -65,9 +69,15 @@
              entra. En un telefono sobra y se quita: ahi solo cuenta el
              formulario. --}}
         <aside class="acceso-mesa relative hidden items-center justify-center overflow-hidden p-12 lg:flex" aria-hidden="true">
-            <div class="w-full max-w-xl">
-                <x-portada.editor />
-            </div>
+            @if($escena === 'resultados')
+                <x-acceso.escena-resultados />
+            @elseif($escena === 'nueva')
+                <x-acceso.escena-nueva />
+            @else
+                <div class="w-full max-w-xl">
+                    <x-portada.editor />
+                </div>
+            @endif
         </aside>
     </main>
 </body>

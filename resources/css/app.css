@@ -1424,3 +1424,155 @@
 
   .acceso-ver { transition: color 0.15s ease, background-color 0.15s ease; }
 }
+
+/* ---------------------------------------------------------------------------
+   Escenas propias de entrar y de crear cuenta.
+
+   Entrar muestra lo que paso mientras no estabas: tus resultados, una
+   respuesta que llega, el contador que rueda y su barra que crece. Crear
+   cuenta muestra una hoja en blanco que se arma sola en menos de dos minutos
+   y se publica. Las demas pantallas de acceso conservan el editor.
+
+   Mismas reglas que la portada: cada bucle vive dentro de no-preference y el
+   estilo sin animar es el ultimo fotograma. Con menos movimiento pedido se ve
+   la escena terminada: la respuesta ya llegada, la hoja ya publicada.
+   --------------------------------------------------------------------------- */
+
+.escena-tarjeta {
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(6 12 14 / 0.55), 0 30px 60px -30px rgb(6 12 14 / 0.7);
+}
+
+/* Columna de digitos: se ve una fila y se desplaza a la que toca. La cifra
+   que la rodea va en flex y todo mide 1em: alineando un inline-block con
+   texto, el digito quedaba subido o bajado segun el interlineado, y "10" se
+   leia "1 elevado a 0". */
+.escena-digito {
+  display: block;
+  height: 1em;
+  line-height: 1;
+  overflow: hidden;
+}
+
+.escena-digito > span {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-1em);
+}
+
+.escena-aviso {
+  box-shadow: 0 0 0 1px rgb(6 12 14 / 0.08), 0 16px 32px -16px rgb(6 12 14 / 0.5);
+}
+
+.escena-punto { box-shadow: 0 0 0 0 rgb(53 125 77 / 0.5); }
+
+/* El cronometro de la hoja nueva: una tira de tiempos, sin animar se ve 1:58 */
+.escena-reloj {
+  display: inline-block;
+  height: 1em;
+  line-height: 1;
+  overflow: hidden;
+  vertical-align: text-bottom;
+}
+
+.escena-reloj > span {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-5em);
+}
+
+.escena-sello {
+  transform: rotate(-8deg);
+  border: 2px solid #d14628;
+  color: #ac371c;
+}
+
+@keyframes escena-rueda {
+  0%, 52% { transform: translateY(0); }
+  58%, 100% { transform: translateY(-1em); }
+}
+
+@keyframes escena-llega {
+  0%, 40% { opacity: 0; transform: translateX(28px); }
+  48%, 88% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes escena-crece-barra {
+  0%, 54% { width: 60%; }
+  62%, 100% { width: 80%; }
+}
+
+@keyframes escena-late {
+  0% { box-shadow: 0 0 0 0 rgb(53 125 77 / 0.5); }
+  70% { box-shadow: 0 0 0 7px rgb(53 125 77 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(53 125 77 / 0); }
+}
+
+@keyframes escena-marca-fila {
+  0%, 54% { background-color: transparent; }
+  60% { background-color: #fff1ed; }
+  90%, 100% { background-color: transparent; }
+}
+
+/* Hoja nueva: cada bloque cae en su momento del bucle */
+@keyframes escena-cae-1 {
+  0%, 6% { opacity: 0; transform: translateY(-14px); }
+  12%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes escena-cae-2 {
+  0%, 20% { opacity: 0; transform: translateY(-14px); }
+  27%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes escena-cae-3 {
+  0%, 36% { opacity: 0; transform: translateY(-14px); }
+  43%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes escena-cae-4 {
+  0%, 51% { opacity: 0; transform: translateY(-14px); }
+  58%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
+@keyframes escena-pulsa {
+  0%, 66% { transform: scale(1); }
+  69% { transform: scale(0.92); }
+  73%, 100% { transform: scale(1); }
+}
+
+@keyframes escena-estampa {
+  0%, 72% { opacity: 0; transform: rotate(-8deg) scale(1.7); }
+  77% { opacity: 1; transform: rotate(-8deg) scale(0.94); }
+  80%, 92% { opacity: 1; transform: rotate(-8deg) scale(1); }
+  100% { opacity: 0; transform: rotate(-8deg) scale(1); }
+}
+
+/* Los tiempos cambian a saltos, como un cronometro de verdad */
+@keyframes escena-reloj {
+  0% { transform: translateY(0); }
+  18% { transform: translateY(-1em); }
+  36% { transform: translateY(-2em); }
+  51% { transform: translateY(-3em); }
+  67% { transform: translateY(-4em); }
+  74%, 100% { transform: translateY(-5em); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .escena-digito > span { animation: escena-rueda 9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s infinite both; }
+  .escena-aviso { animation: escena-llega 9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s infinite both; }
+  .escena-barra-nueva { animation: escena-crece-barra 9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s infinite both; }
+  .escena-fila-nueva { animation: escena-marca-fila 9s ease-out 0.6s infinite both; }
+  .escena-punto { animation: escena-late 1.6s ease-out infinite; }
+
+  .escena-cae-1 { animation: escena-cae-1 10s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s infinite both; }
+  .escena-cae-2 { animation: escena-cae-2 10s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s infinite both; }
+  .escena-cae-3 { animation: escena-cae-3 10s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s infinite both; }
+  .escena-cae-4 { animation: escena-cae-4 10s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s infinite both; }
+  .escena-publicar { animation: escena-pulsa 10s ease-in-out 0.4s infinite both; }
+  .escena-sello { animation: escena-estampa 10s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s infinite both; }
+  .escena-reloj > span { animation: escena-reloj 10s steps(1, end) 0.4s infinite both; }
+}

@@ -36,10 +36,51 @@ class AccesoTest extends TestCase
     public function test_all_six_share_the_same_layout(): void
     {
         foreach ($this->pantallas() as $nombre => $html) {
-            $this->assertStringContainsString('data-portada', $html, "{$nombre} no usa la plantilla de acceso");
-            $this->assertStringContainsString('data-portada-guion', $html, "{$nombre} no lleva el editor");
+            $this->assertStringContainsString('acceso-mesa', $html, "{$nombre} no usa la plantilla de acceso");
             $this->assertStringContainsString('class="portada-linea"', $html, "{$nombre} no usa el titular de la portada");
         }
+    }
+
+    /**
+     * Cada puerta cuenta una cosa distinta: entrar enseña lo que paso
+     * mientras no estabas, crear cuenta una hoja que se arma sola en menos de
+     * dos minutos, y las demas el editor.
+     */
+    public function test_login_and_register_have_their_own_scene(): void
+    {
+        $p = $this->pantallas();
+
+        $this->assertStringContainsString('escena-aviso', $p['entrar']);
+        $this->assertStringNotContainsString('data-portada-guion', $p['entrar']);
+
+        $this->assertStringContainsString('escena-reloj', $p['crear cuenta']);
+        $this->assertStringContainsString('escena-sello', $p['crear cuenta']);
+        $this->assertStringNotContainsString('data-portada-guion', $p['crear cuenta']);
+
+        foreach (['olvide', 'restablecer', 'verificar', 'confirmar'] as $nombre) {
+            $this->assertStringContainsString('data-portada-guion', $p[$nombre], "{$nombre} deberia llevar el editor");
+        }
+    }
+
+    /**
+     * Sin animar se ve el ultimo fotograma: la respuesta ya llegada y la hoja
+     * ya publicada. Todas las animaciones de las escenas viven dentro de
+     * prefers-reduced-motion: no-preference.
+     */
+    public function test_scene_motion_respects_reduced_motion(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        preg_match_all('/animation:\s*escena-[a-z0-9-]+/', $css, $todas);
+        $this->assertGreaterThanOrEqual(10, count($todas[0]));
+
+        $fuera = preg_replace('/@media \(prefers-reduced-motion: no-preference\) \{.*?
+\}/s', '', $css);
+        $this->assertSame(0, preg_match('/animation:\s*escena-/', $fuera), 'Una animacion de escena no se apaga con menos movimiento');
+
+        // El reloj parado marca 1:58 y el digito parado marca el 11
+        $this->assertMatchesRegularExpression('/\.escena-reloj > span \{[^}]*translateY\(-5em\)/', $css);
+        $this->assertMatchesRegularExpression('/\.escena-digito > span \{[^}]*translateY\(-1em\)/', $css);
     }
 
     /** Sin autocomplete los gestores de contraseñas rellenan a ciegas. */

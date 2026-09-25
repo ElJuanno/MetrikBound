@@ -1,4 +1,4 @@
-<x-acceso titulo="Entrar" :lineas="['Vuelve a tus', 'encuestas.']" marca="encuestas">
+<x-acceso escena="resultados" titulo="Entrar" :lineas="['Vuelve a tus', 'encuestas.']" marca="encuestas">
     @if (session('status'))
         <p class="mb-6 border-l-2 border-ok-600 pl-3 text-sm text-ok-700" role="status">{{ session('status') }}</p>
     @endif

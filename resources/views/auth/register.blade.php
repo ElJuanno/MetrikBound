@@ -1,4 +1,4 @@
-<x-acceso titulo="Crear cuenta" :lineas="['Tu primera encuesta,', 'en dos minutos.']" marca="dos minutos">
+<x-acceso escena="nueva" titulo="Crear cuenta" :lineas="['Tu primera encuesta,', 'en dos minutos.']" marca="dos minutos">
     @if (session('message'))
         <p class="mb-6 border-l-2 border-ok-600 pl-3 text-sm text-ok-700" role="status">{{ session('message') }}</p>
     @endif
