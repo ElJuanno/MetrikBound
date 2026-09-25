@@ -173,6 +173,15 @@ class QuizGrader
             $acierta = ! $sinClave
                 && self::esCorrecta($kind, $props['correct'] ?? null, $respuestas[$index] ?? null);
 
+            // Texto libre que no coincide con la clave tampoco es un fallo
+            // todavia: "el Nilo" y "río Nilo" son correctas y la comparacion
+            // exacta no las acierta. Quien respondio veia un ✕ sin saber que la
+            // nota podia subir; ahora queda pendiente de que la mire alguien,
+            // con la misma regla que usa la pantalla de correccion. Una
+            // respuesta vacia si es un fallo: no hay nada que revisar.
+            $escrita = trim((string) (is_array($respuestas[$index] ?? null) ? '' : ($respuestas[$index] ?? ''))) !== '';
+            $pendiente = self::esTextoLibre($kind) && ! $acierta && ($sinClave || $escrita);
+
             if ($acierta) {
                 $score += $puntos;
             }
@@ -183,7 +192,7 @@ class QuizGrader
                 // decir de que pregunta habla cada linea.
                 'pregunta' => strip_tags((string) ($props['html'] ?? $props['label'] ?? '')),
                 'correcta' => $acierta,
-                'pendiente' => $sinClave,
+                'pendiente' => $pendiente,
                 'puntos' => $puntos,
                 'obtenidos' => $acierta ? $puntos : 0.0,
                 'esperado' => $props['correct'] ?? null,

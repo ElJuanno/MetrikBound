@@ -24,9 +24,14 @@
             padding: 0;
             min-height: 100vh;
             font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-            background: #f2f3f5;
-            background-attachment: fixed;
+            /* El fondo del sistema. Era #f2f3f5, un gris casi igual pero no el
+               mismo: la hoja salia sobre otra mesa que el resto del producto. */
+            background: var(--surface-muted, #f2f8fa);
         }
+
+        /* La barra de avance va pegada arriba: sin esto, al saltar al campo
+           que falta, la pregunta quedaba debajo de la barra. */
+        html { scroll-padding-top: 76px; }
 
         .survey-wrap {
             min-height: 100vh;
@@ -88,26 +93,44 @@
         .submit-btn {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 10px;
+            min-height: 48px;
             padding: 14px 36px;
-            background: #14171a;
+            background: #141c1e;
             color: #fff;
+            font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
             font-size: 14px;
             font-weight: 600;
             border: none;
             border-radius: 8px;
             cursor: pointer;
-            transition: background-color .15s ease;
+            transition: background-color .15s ease, transform .12s ease;
             letter-spacing: 0;
         }
 
-        .submit-btn:hover {
-            background: #2e343b;
+        .submit-btn:hover { background: #2b3639; }
+        .submit-btn:active { transform: scale(.98); }
+
+        /* Enviando: el boton dice lo que pasa y no admite un segundo toque.
+           Sin esto, una conexion lenta invitaba a pulsar otra vez y la
+           segunda entrega chocaba con la de "una respuesta por persona". */
+        .submit-giro { display: none; }
+
+        .submit-btn[aria-busy="true"] { cursor: progress; background: #2b3639; }
+        .submit-btn[aria-busy="true"] .submit-marca { display: none; }
+
+        .submit-btn[aria-busy="true"] .submit-giro {
+            display: block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: giro .7s linear infinite;
         }
 
-        .submit-btn:active {
-            transform: translateY(0);
-        }
+        @keyframes giro { to { transform: rotate(360deg); } }
 
         /* Alertas */
         .alert {
@@ -119,17 +142,45 @@
             font-weight: 600;
         }
 
+        /* Blanco con trazo de estado, no un relleno verde: el verde del
+           sistema es una marca de estado, y el mensaje de cierre lo escribe
+           el autor para que se lea, no para que brille. */
         .alert-success {
-            background: rgba(220,252,231,.95);
-            color: #166534;
-            border: 1px solid rgba(34,197,94,.25);
+            max-width: 100%;
+            padding: 20px 22px;
+            background: #fff;
+            color: #141c1e;
+            border: 1px solid #dde5e7;
+            border-left: 3px solid #357d4d;
+            font-size: 15.5px;
+            font-weight: 500;
+            line-height: 1.6;
         }
 
         .alert-error {
-            background: rgba(254,226,226,.95);
-            color: #991b1b;
-            border: 1px solid rgba(239,68,68,.25);
+            max-width: 100%;
+            background: #fff;
+            color: #8f1c13;
+            border: 1px solid #f1d3cf;
+            border-left: 3px solid #b42318;
         }
+
+        /* Despues de entregar: la hoja no vuelve a aparecer vacia debajo del
+           "gracias", que se leia como si el envio no hubiera llegado. */
+        .cierre-acciones {
+            width: var(--sheet-w, 794px);
+            max-width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px 20px;
+            margin-top: 4px;
+            font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+        }
+
+        .cierre-nota { margin: 0; font-size: 13.5px; color: #4d595c; }
+        .cierre-acciones .page-btn { text-decoration: none; display: inline-flex; align-items: center; }
 
         /* Entrega de prueba del dueno.
            Va arriba del todo y a lo ancho de la hoja: es lo unico que separa
@@ -195,8 +246,8 @@
         }
 
         .q-input:focus {
-            border-color: rgba(47,111,235,.55);
-            box-shadow: 0 0 0 3px rgba(47,111,235,.14);
+            border-color: #d14628;
+            box-shadow: 0 0 0 3px rgba(209,70,40,.14);
         }
 
         .q-select {
@@ -213,93 +264,117 @@
         }
 
         .q-select:focus {
-            border-color: rgba(47,111,235,.55);
-            box-shadow: 0 0 0 3px rgba(47,111,235,.14);
+            border-color: #d14628;
+            box-shadow: 0 0 0 3px rgba(209,70,40,.14);
         }
 
-        .yesno-btn {
-            flex: 1;
-            height: 44px;
-            border-radius: 8px;
+        /* Si/No, escala, numerica y NPS: botones que son radios.
+
+           El radio va con .visualmente-oculto y no con display:none: asi
+           sigue en el orden de tabulacion, las flechas cambian la opcion y el
+           lector de pantalla lo anuncia. Con display:none doce de los
+           veintiocho campos de la encuesta de satisfaccion no se podian
+           contestar sin raton.
+
+           El estado elegido sale de :has(input:checked) y no de una clase
+           puesta por JS al hacer clic: con teclado no hay clic, y la clase
+           nunca llegaba. */
+        .yesno-btn,
+        .scale-label {
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
+            border: 1.5px solid #8a9699;
+            background: #fff;
+            color: #141c1e;
             font-weight: 600;
             cursor: pointer;
-            transition: all .18s;
             user-select: none;
+            transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .12s ease;
         }
 
-        .yesno-btn:hover {
-            border-color: #cfd4d9;
-        }
-
-        .yesno-btn.yes {
-            border: 2px solid rgba(34,197,94,.25);
-            color: #166534;
-            background: #f4faf6;
-        }
-
-        .yesno-btn.no {
-            border: 2px solid rgba(239,68,68,.25);
-            color: #991b1b;
-            background: #fdf5f5;
-        }
-
-        .yesno-btn input:checked ~ span,
-        .yesno-btn.selected {
-            background: #2f6feb !important;
-            border-color: transparent !important;
-            color: #fff !important;
-            box-shadow: 0 4px 14px rgba(47,111,235,.45);
-        }
+        .yesno-btn { flex: 1; height: 44px; border-radius: 8px; }
 
         .scale-label {
-            display: flex;
-            align-items: center;
-            justify-content: center;
             width: 36px;
             height: 36px;
-            border: 1.5px solid rgba(15,23,42,.12);
             border-radius: 10px;
-            background: #fff;
-            cursor: pointer;
-            font-weight: 600;
             font-size: 13px;
-            transition: all .15s;
+            font-variant-numeric: tabular-nums;
         }
 
-        .scale-label:hover {
-            border-color: rgba(47,111,235,.45);
-            background: rgba(47,111,235,.06);
+        @media (hover: hover) {
+            .yesno-btn:hover,
+            .scale-label:hover { border-color: #141c1e; background: #f2f8fa; }
         }
 
-        .scale-label input:checked + span {
-            /* handled via JS */
-        }
+        .yesno-btn:active,
+        .scale-label:active { transform: scale(.96); }
 
-        .scale-label.selected {
-            background: #2f6feb;
-            border-color: transparent;
+        /* Tinta llena: es la respuesta de la persona, la marca mas fuerte
+           de la hoja. 17:1 contra el blanco. */
+        .yesno-btn:has(input:checked),
+        .scale-label:has(input:checked) {
+            background: #141c1e;
+            border-color: #141c1e;
             color: #fff;
-            box-shadow: none;
+            animation: acuse .22s cubic-bezier(.22, 1, .36, 1);
         }
+
+        .yesno-btn:has(input:focus-visible),
+        .scale-label:has(input:focus-visible) {
+            outline: 2px solid #d14628;
+            outline-offset: 2px;
+        }
+
+        /* Estrellas. El relleno bermellon da 4.55:1 sobre blanco; el ambar
+           de antes daba 1.67 y la estrella vacia 1.39, asi que la puntuacion
+           elegida casi no se distinguia de la vacia. */
+        .estrellas { display: flex; gap: 6px; margin-top: 10px; justify-content: center; }
 
         .star-label {
+            position: relative;
             cursor: pointer;
-            transition: transform .12s;
             border-radius: 8px;
+            line-height: 0;
         }
 
-        .star-label:hover {
-            transform: scale(1.15);
+        .star-icon {
+            width: 32px;
+            height: 32px;
+            fill: #fff;
+            stroke: #7d8a8d;
+            stroke-width: 1.4;
+            stroke-linejoin: round;
+            transition: fill .15s ease, stroke .15s ease, transform .15s ease;
         }
 
-        /* El foco tiene que verse: el input esta oculto a la vista, asi que
-           sin esto quien navega con teclado no sabe donde esta. */
-        .star-label:focus-within {
-            outline: 2px solid #2f6feb;
+        /* La elegida y todas las anteriores */
+        .star-label:has(input:checked) .star-icon,
+        .star-label:has(~ .star-label input:checked) .star-icon { fill: #d14628; stroke: #d14628; }
+
+        .star-label:has(input:checked) .star-icon { animation: acuse .24s cubic-bezier(.22, 1, .36, 1); }
+
+        /* Al pasar el raton se previsualiza la puntuacion; solo con raton,
+           porque en tactil el hover se queda pegado despues del toque. */
+        @media (hover: hover) {
+            .estrellas:hover .star-label .star-icon { fill: #fff; stroke: #7d8a8d; }
+            .estrellas:hover .star-label:hover .star-icon,
+            .estrellas:hover .star-label:has(~ .star-label:hover) .star-icon { fill: #d14628; stroke: #d14628; }
+            .estrellas .star-label:hover .star-icon { transform: scale(1.12); }
+        }
+
+        .star-label:has(input:focus-visible) {
+            outline: 2px solid #d14628;
             outline-offset: 2px;
+        }
+
+        /* Acuse de la eleccion: un pulso corto, para que el gesto tenga
+           respuesta sin que la hoja se mueva. */
+        @keyframes acuse {
+            0%   { transform: scale(.94); }
+            100% { transform: none; }
         }
 
         /* Marca redonda del recuadro con titulo */
@@ -328,28 +403,41 @@
             border-radius: 8px;
             background: #fff;
             cursor: pointer;
-            transition: border-color .15s, background-color .15s;
+            /* La sombra tambien transiciona: era la unica propiedad del
+               estado elegido que aparecia de golpe. */
+            transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease;
         }
 
-        .q-opt:hover {
-            border-color: #c3c9d0;
-            background: #fbfcfd;
+        @media (hover: hover) {
+            .q-opt:hover {
+                border-color: #a9b5b8;
+                background: #fbfdfd;
+            }
         }
 
         /* Despues del hover a proposito: la seleccion tiene que ganar aunque
-           el puntero este encima. */
+           el puntero este encima. Trazo bermellon, que es como el sistema
+           marca lo elegido; el azul de antes era de otro producto. */
         .q-opt:has(input:checked),
         .q-opt:hover:has(input:checked) {
-            border-color: #2f6feb;
-            background: #f5f8ff;
+            border-color: #d14628;
+            background: #fff;
             /* Un segundo trazo en vez de un borde mas grueso: engordar el
                borde mueve el texto un pixel al marcar y la fila da un salto. */
-            box-shadow: inset 0 0 0 1px #2f6feb;
+            box-shadow: inset 0 0 0 1px #d14628;
         }
 
-        /* El foco se ve en la fila entera, no solo en el circulito nativo. */
-        .q-opt:focus-within {
-            outline: 2px solid #2f6feb;
+        .q-opt:has(input:checked) > span { color: #141c1e; }
+
+        /* Solo la marca que acaba de elegirse late: el pulso es el acuse. */
+        .q-opt input:checked {
+            animation: acuse .2s cubic-bezier(.22, 1, .36, 1);
+        }
+
+        /* El foco se ve en la fila entera, pero solo con teclado: con
+           :focus-within cada clic de raton dejaba un anillo alrededor. */
+        .q-opt:has(input:focus-visible) {
+            outline: 2px solid #d14628;
             outline-offset: 2px;
         }
 
@@ -357,10 +445,15 @@
         .q-opt input[type="checkbox"] {
             width: 17px;
             height: 17px;
-            accent-color: #2f6feb;
+            accent-color: #d14628;
             flex: 0 0 auto;
             margin: 0;
         }
+
+        /* La matriz y el deslizador usan controles nativos: la misma marca. */
+        .s-block input[type="radio"],
+        .s-block input[type="checkbox"],
+        .s-block input[type="range"] { accent-color: #d14628; }
 
         /* Etiqueta de pregunta: mismo ritmo que en el editor */
         .q-label {
@@ -423,8 +516,129 @@
         .empty-survey-title { margin: 0; font-size: 15px; font-weight: 600; color: #14171a; }
         .empty-survey-text { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: #656d77; }
 
+        /* Borrador recuperado. Nota del producto, no del documento: cromo en
+           Plex, trazo bermellon al margen como toda marca nuestra. */
+        .borrador-aviso {
+            width: var(--sheet-w, 794px);
+            max-width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+            margin: 0 0 14px;
+            padding: 11px 14px 11px 16px;
+            border: 1px solid #dde5e7;
+            border-left: 3px solid #d14628;
+            border-radius: 8px;
+            background: #fff;
+            font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+            font-size: 13.5px;
+            color: #141c1e;
+            animation: hojaEntra .3s cubic-bezier(.22, 1, .36, 1) both;
+        }
+
+        .borrador-aviso[hidden] { display: none; }
+        .borrador-aviso:focus { outline: none; }
+
+        .borrador-descartar {
+            border: none;
+            background: none;
+            padding: 4px 2px;
+            font: inherit;
+            font-weight: 600;
+            color: #ac371c;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            cursor: pointer;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .borrador-aviso { animation: none; }
+        }
+
         /* Pasos */
         .survey-page[hidden] { display: none; }
+
+        /* La hoja nueva entra, no aparece de golpe: sin transicion el cambio
+           se leia como un parpadeo y no se notaba que era otra hoja. El
+           sentido acompana al gesto: hacia delante sube, hacia atras baja. */
+        .survey-page.hoja-entra { animation: hojaEntra .3s cubic-bezier(.22, 1, .36, 1) both; }
+        .survey-page.hoja-entra.hacia-atras { animation-name: hojaVuelve; }
+
+        @keyframes hojaEntra {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: none; }
+        }
+
+        @keyframes hojaVuelve {
+            from { opacity: 0; transform: translateY(-10px); }
+            to   { opacity: 1; transform: none; }
+        }
+
+        .survey-sheet { scroll-margin-top: 76px; }
+
+        /* Avance, pegado arriba.
+
+           Antes el unico indicador era un contador de pasos debajo de la hoja, a
+           1.203px de altura en una pantalla de 800: nadie lo veia hasta
+           terminar la hoja. Y una encuesta de una sola hoja no decia nada.
+           Ahora: con varias hojas la barra mide hojas; con una, preguntas
+           respondidas. Una sola medida por barra. */
+        .progreso {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            width: var(--sheet-w, 794px);
+            max-width: 100%;
+            margin: 0 0 14px;
+            padding: 11px 2px 12px;
+            background: rgba(242, 248, 250, .94);
+            -webkit-backdrop-filter: saturate(1.3) blur(8px);
+            backdrop-filter: saturate(1.3) blur(8px);
+            font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+        }
+
+        .progreso-fila {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 8px;
+            font-size: 12.5px;
+            line-height: 1.2;
+        }
+
+        .progreso-hoja { font-weight: 600; color: #141c1e; }
+
+        .progreso-cuenta {
+            font-family: 'IBM Plex Mono', ui-monospace, monospace;
+            font-size: 12px;
+            color: #4d595c;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Pista y relleno: la tinta contra la pista da 12.8:1, muy por
+           encima del 3:1 que pide un grafico con significado. */
+        .progreso-pista {
+            position: relative;
+            height: 4px;
+            border-radius: 4px;
+            background: #d5e0e3;
+            overflow: hidden;
+        }
+
+        /* scaleX y no width: se anima en la GPU y no recalcula la pagina en
+           cada respuesta. */
+        .progreso-relleno {
+            position: absolute;
+            inset: 0;
+            border-radius: 4px;
+            background: #141c1e;
+            transform: scaleX(var(--avance, 0));
+            transform-origin: left center;
+            transition: transform .45s cubic-bezier(.22, 1, .36, 1);
+        }
 
         .page-nav {
             width: var(--sheet-w, 794px);
@@ -432,44 +646,65 @@
             align-items: center;
             gap: 16px;
             margin-top: 24px;
+            font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
         }
 
-        .page-progress { flex: 1; text-align: center; font-size: 12.5px; color: #5b636d; }
-
-        .page-bar {
-            margin-top: 7px;
-            height: 3px;
-            border-radius: 999px;
-            background: #e3e6e9;
-            overflow: hidden;
-        }
-
-        .page-bar-fill {
-            height: 100%;
-            width: 0;
-            background: #2f6feb;
-            transition: width .2s ease;
+        .page-nav-hoja {
+            flex: 1;
+            text-align: center;
+            font-family: 'IBM Plex Mono', ui-monospace, monospace;
+            font-size: 12px;
+            color: #4d595c;
         }
 
         .page-btn {
+            min-height: 44px;
             padding: 10px 20px;
-            border: 1px solid #cfd4d9;
+            border: 1px solid #c5d0d3;
             border-radius: 8px;
             background: #fff;
+            font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
             font-size: 13.5px;
             font-weight: 600;
-            color: #14171a;
+            color: #141c1e;
             cursor: pointer;
-            transition: background-color .15s, border-color .15s;
+            transition: background-color .15s, border-color .15s, transform .12s;
         }
 
-        .page-btn:hover:not(:disabled) { background: #f7f8f9; }
+        .page-btn:hover:not(:disabled) { background: #f2f8fa; border-color: #8a9699; }
+        .page-btn:active:not(:disabled) { transform: scale(.98); }
         .page-btn:disabled { opacity: .4; cursor: default; }
-        .page-btn.primary { background: #14171a; border-color: #14171a; color: #fff; }
-        .page-btn.primary:hover:not(:disabled) { background: #2e343b; }
+        .page-btn.primary { background: #141c1e; border-color: #141c1e; color: #fff; }
+        .page-btn.primary:hover:not(:disabled) { background: #2b3639; }
 
         @media (max-width: 860px) {
             .page-nav { width: 100%; }
+            .progreso { width: 100%; }
+        }
+
+        /* Quien pidio menos movimiento ve los cambios de estado sin viaje. */
+        @media (prefers-reduced-motion: reduce) {
+            .survey-page.hoja-entra,
+            .yesno-btn:has(input:checked),
+            .scale-label:has(input:checked),
+            .star-label:has(input:checked) .star-icon,
+            .q-opt input:checked,
+            .s-block.falta::before { animation: none !important; }
+
+            .progreso-relleno,
+            .q-opt,
+            .yesno-btn,
+            .scale-label,
+            .star-icon { transition: none !important; }
+
+            .estrellas .star-label:hover .star-icon,
+            .yesno-btn:active,
+            .scale-label:active,
+            .submit-btn:active,
+            .page-btn:active:not(:disabled) { transform: none; }
+
+            /* El giro se cambia por el texto, que ya dice "Enviando" */
+            .submit-btn[aria-busy="true"] .submit-giro { animation: none; border-top-color: rgba(255,255,255,.35); }
         }
 
         /* Resultado del examen */
@@ -477,47 +712,31 @@
             width: var(--sheet-w, 794px);
             max-width: 100%;
             display: flex;
-            align-items: center;
-            gap: 24px;
-            padding: 24px 26px;
+            align-items: flex-start;
+            gap: 28px;
+            padding: 26px 28px;
             margin-bottom: 20px;
-            border: 1px solid #e3e6e9;
+            border: 1px solid #dde5e7;
             border-radius: 12px;
             background: #fff;
-            box-shadow: 0 1px 2px rgba(20,23,26,.06);
         }
 
-        /* El anillo se dibuja con un conic-gradient sobre --pct: sin librería
-           de gráficos y sin una imagen que mantener. */
-        .quiz-ring {
-            position: relative;
-            flex: 0 0 auto;
-            width: 92px;
-            height: 92px;
-            border-radius: 50%;
-            display: grid;
-            place-items: center;
-            background: conic-gradient(#2f6feb calc(var(--pct) * 1%), #eff1f3 0);
-        }
-
-        .quiz-ring::before {
-            content: '';
-            position: absolute;
-            width: 72px;
-            height: 72px;
-            border-radius: 50%;
-            background: #fff;
-        }
-
+        /* Una sola cifra se dice con un numero grande, no con un grafico: el
+           anillo de antes era una dona azul que solo repetia el porcentaje
+           escrito en su centro. */
         .quiz-pct {
-            position: relative;
-            font-size: 22px;
-            font-weight: 600;
-            color: #14171a;
-            letter-spacing: -.02em;
+            flex: 0 0 auto;
+            margin: 0;
+            font-family: 'IBM Plex Mono', ui-monospace, monospace;
+            font-size: 52px;
+            font-weight: 500;
+            line-height: 1;
+            letter-spacing: -.03em;
+            color: #141c1e;
+            font-variant-numeric: tabular-nums;
         }
 
-        .quiz-pct small { font-size: 12px; font-weight: 500; color: #5b636d; }
+        .quiz-pct small { font-size: 22px; font-weight: 400; color: #4d595c; margin-left: 2px; }
 
         .quiz-body { min-width: 0; }
         .quiz-title { margin: 0; font-size: 18px; font-weight: 600; color: #14171a; letter-spacing: -.01em; }
@@ -544,13 +763,17 @@
             color: #fff;
         }
 
-        .quiz-detail li.ok .quiz-mark { background: #1a7f4b; }
-        .quiz-detail li.bad .quiz-mark { background: #b42318; }
+        .quiz-detail li.ok .quiz-mark { background: #357d4d; }
+        .quiz-detail li.bad .quiz-mark { background: #ac371c; }
+        /* Pendiente no es fallo: contorno, no relleno, para que no se lea
+           como un ✕ de otro color. */
+        .quiz-detail li.rev .quiz-mark { background: #fff; color: #4d595c; box-shadow: inset 0 0 0 1.5px #5e6a6d; }
         .quiz-feedback { display: block; margin-top: 2px; color: #656d77; font-style: normal; font-size: 12.5px; }
         .quiz-q { display: block; color: #14171a; font-weight: 600; margin-bottom: 1px; }
 
         @media (max-width: 860px) {
-            .quiz-card { flex-direction: column; text-align: center; gap: 16px; }
+            .quiz-card { flex-direction: column; gap: 14px; padding: 22px 20px; }
+            .quiz-pct { font-size: 44px; }
         }
 
         /* Archivo */
@@ -565,8 +788,8 @@
             cursor: pointer;
         }
 
-        .q-file:hover { border-color: #2f6feb; }
-        .q-file:focus { outline: none; border-color: #2f6feb; box-shadow: 0 0 0 3px rgba(47,111,235,.14); }
+        .q-file:hover { border-color: #8a9699; }
+        .q-file:focus { outline: none; border-color: #d14628; box-shadow: 0 0 0 3px rgba(209,70,40,.14); }
         .q-file-hint { margin: 6px 0 0; font-size: 11.5px; color: #767e88; }
 
         /* Bloque escondido por una condicion */
@@ -592,6 +815,30 @@
             flex: 0 0 auto;
         }
 
+        /* Obligatoria sin responder al intentar avanzar o enviar.
+
+           El aviso va junto a la pregunta y no solo arriba: con la hoja de
+           1.123px, un mensaje en la cabecera quedaba a una pantalla de
+           distancia del sitio que habia que arreglar. Un trazo rojo al
+           margen marca la pregunta sin mover nada de la hoja. */
+        .s-block.falta::before {
+            content: '';
+            position: absolute;
+            left: 2px;
+            top: 14px;
+            bottom: 14px;
+            width: 3px;
+            border-radius: 3px;
+            background: #b42318;
+            transform-origin: top center;
+            animation: marcaFalta .3s cubic-bezier(.22, 1, .36, 1);
+        }
+
+        @keyframes marcaFalta {
+            from { transform: scaleY(0); }
+            to   { transform: none; }
+        }
+
         /* Ranking arrastrable */
         .rank-item {
             display: flex;
@@ -608,7 +855,8 @@
 
         .rank-item:hover { border-color: #cfd4d9; }
         .rank-item.dragging { opacity: .45; cursor: grabbing; }
-        .rank-item.over { border-color: #2f6feb; background: #f5f8ff; }
+        .rank-item.over { border-color: #d14628; background: #fff; box-shadow: inset 0 0 0 1px #d14628; }
+        .rank-item:focus-visible { outline: 2px solid #d14628; outline-offset: 2px; }
 
         .rank-pos {
             width: 24px;
@@ -660,12 +908,21 @@
 
             .s-block.s-decor { display: none; }
 
+            /* En flujo el bloque es estatico: el trazo necesita un ancla, y
+               relative no mueve nada. Va al margen de la hoja. */
+            .s-block.falta { position: relative; }
+            .s-block.falta::before { left: -11px; top: 2px; bottom: 2px; }
+
             .alert { width: 100%; }
 
             .sheet-watermark, .watermark { display: none; }
 
             /* La matriz no entra: se lee por filas */
             .s-block table { display: block; overflow-x: auto; }
+
+            /* Con el dedo 36px se queda corto: 40 es el minimo que no hace
+               fallar el toque entre dos numeros vecinos. */
+            .scale-label { height: 40px; min-width: 40px; }
         }
     </style>
 </head>
@@ -677,27 +934,6 @@
          y no se ve, porque el titulo ya esta dibujado arriba. --}}
     <h1 class="visualmente-oculto">{{ $survey->title }}</h1>
 
-<style>
-/* Estilos para botones interactivos */
-.yesno-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0,0,0,.1);
-}
-
-.numeric-btn:hover,
-.scale-btn:hover {
-    background: rgba(20,184,166,.10) !important;
-    border-color: rgba(20,184,166,.3) !important;
-    transform: translateY(-1px);
-}
-
-.numeric-btn input:checked + span,
-.scale-btn input:checked + span {
-    background: #0f766e;
-    color: white;
-}
-</style>
-
 @php
     $page = $state['page'] ?? [];
     $pageWidth = 794;
@@ -707,6 +943,20 @@
     if (($page['bg']['type'] ?? null) === 'solid' && !empty($page['bg']['color'])) {
         $bg = $page['bg']['color'];
     }
+
+    // El enunciado de cada pregunta, resuelto igual que en resultados y en
+    // el CSV. Nombra los controles de las preguntas sin texto propio.
+    $__enunciados = \App\Support\Enunciado::mapa($state['blocks'] ?? []);
+
+    // Recien entregada: se muestra el cierre y no la hoja otra vez. Volver a
+    // pintar el formulario vacio debajo del "gracias" se leia como si el
+    // envio no hubiera llegado, e invitaba a mandarlo de nuevo.
+    $__enviada = session()->has('success') || session()->has('quiz_result');
+    $__urlEnvio = route('surveys.public.submit', $survey->share_token);
+    $__modo = request()->get('mode');
+    $__urlOtraVez = route('surveys.public.show', $survey->share_token)
+        .($__modo ? '?mode='.urlencode((string) $__modo) : '');
+    $__preguntas = collect($nodes)->filter(fn ($n) => str_starts_with($n['kind'] ?? '', 'q_'))->count();
 @endphp
 
     @if(session('entrega_de_prueba'))
@@ -737,10 +987,10 @@
 
     @if(session('quiz_result'))
         @php $__q = session('quiz_result'); @endphp
-        <div class="quiz-card">
-            <div class="quiz-ring" style="--pct: {{ $__q['percentage'] }};">
-                <span class="quiz-pct">{{ $__q['percentage'] }}<small>%</small></span>
-            </div>
+        <div class="quiz-card aparece">
+            {{-- El texto ya es la cifra final: sin JS o sin movimiento se lee
+                 igual, y .cuenta solo anima el camino desde cero. --}}
+            <p class="quiz-pct"><span class="cuenta" data-hasta="{{ $__q['percentage'] }}">{{ $__q['percentage'] }}</span><small>%</small></p>
 
             @php
                 // La misma nota de corte que cuenta los aprobados en resultados.
@@ -767,16 +1017,21 @@
                 </p>
 
                 @if(!empty($__q['detalle']))
-                    <ul class="quiz-detail">
+                    <ul class="quiz-detail aparece-lista">
                         @foreach($__q['detalle'] as $d)
-                            <li class="{{ $d['correcta'] ? 'ok' : 'bad' }}">
-                                <span class="quiz-mark">{{ $d['correcta'] ? '✓' : '✕' }}</span>
+                            {{-- Tres estados, no dos: una respuesta escrita que no coincide
+                                 con la clave ("el Nilo") no esta mal, esta sin revisar. Marcarla
+                                 con ✕ le decia a quien respondio que fallo cuando la nota todavia
+                                 puede subir. --}}
+                            @php $__rev = !$d['correcta'] && !empty($d['pendiente']); @endphp
+                            <li class="{{ $d['correcta'] ? 'ok' : ($__rev ? 'rev' : 'bad') }}">
+                                <span class="quiz-mark">{{ $d['correcta'] ? '✓' : ($__rev ? '…' : '✕') }}</span>
                                 <span>
                                     @if(!empty($d['pregunta']))
                                         <strong class="quiz-q">{{ \Illuminate\Support\Str::limit($d['pregunta'], 70) }}</strong>
                                     @endif
-                                    {{ $d['correcta'] ? 'Correcta' : 'Incorrecta' }}
-                                    @if(!$d['correcta'])
+                                    {{ $d['correcta'] ? 'Correcta' : ($__rev ? 'Pendiente de revisar: la corrige una persona' : 'Incorrecta') }}
+                                    @if(!$d['correcta'] && !$__rev)
                                         — esperado: <strong>{{ is_array($d['esperado']) ? implode(', ', $d['esperado']) : $d['esperado'] }}</strong>
                                     @endif
                                     @if(!empty($d['feedback']))
@@ -791,16 +1046,64 @@
         </div>
     @endif
 
+    @if($__enviada)
+        {{-- survey.js borra el borrador local al ver esta marca: la entrega
+             llego, y lo que quedara guardado ya no es de nadie. --}}
+        <div class="cierre-acciones aparece" data-borrador-enviado="{{ $__urlEnvio }}">
+            <p class="cierre-nota">Ya puedes cerrar esta pestaña.</p>
+            @if(session('entrega_de_prueba'))
+                <a class="page-btn" href="{{ $__urlOtraVez }}">Probar otra vez</a>
+            @elseif($survey->allow_multiple_responses)
+                <a class="page-btn" href="{{ $__urlOtraVez }}">Enviar otra respuesta</a>
+            @endif
+        </div>
+    @else
+
     @if($errors->any())
-        <div class="alert alert-error">
+        <div class="alert alert-error" role="alert">
             {{ $errors->count() === 1 ? $errors->first() : 'Revisa '.$errors->count().' respuestas marcadas abajo.' }}
         </div>
     @endif
 
-    <form action="{{ route('surveys.public.submit', $survey->share_token) }}" method="POST" enctype="multipart/form-data">
+    <form action="{{ $__urlEnvio }}" method="POST" enctype="multipart/form-data"
+          data-encuesta data-borrador="{{ $__urlEnvio }}">
         @csrf
         @if(request()->has('mode'))
             <input type="hidden" name="mode" value="{{ request()->get('mode') }}">
+        @endif
+
+        @if($__preguntas > 0)
+            @php
+                $__totalHojas = count(\App\Support\SurveyPages::group($nodes));
+                $__varias = $__totalHojas > 1;
+            @endphp
+            {{-- Avance pegado arriba. Con varias hojas mide hojas; con una,
+                 preguntas respondidas. El valor inicial ya es correcto sin JS;
+                 survey.js lo mueve al avanzar y al responder. --}}
+            <div class="progreso pegajoso" data-progreso>
+                <div class="progreso-fila">
+                    <span class="progreso-hoja" data-progreso-hoja>{{ $__varias ? 'Hoja 1 de '.$__totalHojas : 'Tu avance' }}</span>
+                    <span class="progreso-cuenta" data-progreso-cuenta>0 de {{ $__preguntas }} {{ $__preguntas === 1 ? 'respondida' : 'respondidas' }}</span>
+                </div>
+                <div class="progreso-pista" role="progressbar" aria-label="Avance de la encuesta"
+                     aria-valuemin="0" aria-valuemax="100"
+                     aria-valuenow="{{ $__varias ? round(100 / $__totalHojas) : 0 }}"
+                     aria-valuetext="{{ $__varias ? 'Hoja 1 de '.$__totalHojas : '0 de '.$__preguntas.' respondidas' }}"
+                     data-progreso-barra>
+                    <span class="progreso-relleno" style="--avance: {{ $__varias ? round(1 / $__totalHojas, 4) : 0 }};"></span>
+                </div>
+            </div>
+
+            {{-- Aparece solo si survey.js recupera respuestas guardadas en esta
+                 pestana: recargar por accidente ya no borra lo contestado. --}}
+            <div class="borrador-aviso" data-borrador-aviso role="status" tabindex="-1" hidden>
+                <span data-borrador-texto>Recuperamos lo que habías respondido antes de recargar.</span>
+                <button type="button" class="borrador-descartar" data-borrador-descartar>Empezar de cero</button>
+            </div>
+
+            {{-- Anuncios del formulario para lector de pantalla: cuantas
+                 preguntas faltan al intentar enviar. --}}
+            <p class="visualmente-oculto" data-anuncio role="status" aria-live="polite"></p>
         @endif
 
         @php $__pg = \App\Support\PageStyles::size($state["page"] ?? null); @endphp
@@ -809,15 +1112,15 @@
             <div class="sheet-watermark">MetrikBound.com</div>
             @php $__paginas = \App\Support\SurveyPages::group($nodes); @endphp
             @foreach($__paginas as $__p => $__nodosPagina)
-            @php
-                // Las plantillas ponen el enunciado en el encabezado numerado y
-                // dejan la pregunta sin texto propio. Se recuerda el ultimo
-                // encabezado para poder nombrar al grupo de opciones: sin esto
-                // su aria-labelledby apuntaba a una etiqueta vacia y el lector
-                // de pantalla anunciaba el grupo sin decir de que pregunta era.
-                $__ultimoEncabezado = '';
-            @endphp
             <div class="survey-page" data-page="{{ $__p }}" @if($__p > 0) hidden @endif>
+            @if(count($__paginas) > 1)
+                {{-- Destino del foco al cambiar de hoja. Sin el, el foco se
+                     quedaba en el boton de la hoja anterior, que ya no existe:
+                     caia al <body> y un lector de pantalla no anunciaba nada.
+                     survey.js corrige el total cuando una condicion vacia una
+                     hoja. --}}
+                <h2 class="visualmente-oculto" tabindex="-1" data-hoja-titulo>Hoja {{ $loop->iteration }} de {{ count($__paginas) }}</h2>
+            @endif
             @foreach($__nodosPagina as $i => $node)
                 @php
                     $kind = $node['kind'] ?? '';
@@ -838,13 +1141,15 @@
                     $tieneTexto = $textoCrudo !== '';
                     $html = \App\Support\SafeHtml::clean($textoCrudo);
 
-                    // Nombre accesible del grupo cuando la pregunta no trae
-                    // texto propio: el encabezado numerado que la precede.
-                    $etiquetaGrupo = $tieneTexto ? '' : $__ultimoEncabezado;
-
-                    if ($kind === 'number_heading') {
-                        $__ultimoEncabezado = trim(strip_tags($textoCrudo));
-                    }
+                    // Nombre accesible cuando la pregunta no trae texto propio.
+                    // Las plantillas ponen el enunciado en el encabezado
+                    // numerado; sin esto el grupo de opciones apuntaba a una
+                    // etiqueta vacia y el lector de pantalla no decia de que
+                    // pregunta era. Enunciado resuelve igual que resultados.
+                    $etiquetaGrupo = $tieneTexto ? '' : ($__enunciados[$originalIndex] ?? '');
+                    // Los controles sin <label> propia se nombran con el mismo
+                    // enunciado (aria-label): el campo de texto del examen de
+                    // geografia no tenia ningun nombre accesible.
 
                     $x = $node['x'] ?? 0;
                     $y = $node['y'] ?? 0;
@@ -880,12 +1185,19 @@
                     // se convertirian en recuadros sueltos, asi que se ocultan.
                     $decorativo = str_starts_with($kind, 'shape_');
                 @endphp
+                {{-- Cada pregunta es un grupo con nombre. Antes solo los grupos de
+                     opcion unica y multiple lo tenian, y solo cuando la pregunta venia
+                     de plantilla: una pregunta creada en el editor, con su texto
+                     propio, dibujaba la etiqueta sin id y sin for, y la lista, la
+                     fecha, las estrellas, la escala o el texto quedaban sin nombre
+                     accesible. Nombrar el envoltorio lo cubre para todos los tipos. --}}
                 <div class="s-block{{ $noPadding ? ' s-flush' : '' }}{{ $decorativo ? ' s-decor' : '' }}"
                      data-block-id="{{ $node['id'] ?? '' }}"
                      @if(!empty($props['condition']))
                         data-condition="{{ json_encode($props['condition']) }}"
                      @endif
-                     @if(str_starts_with($kind, 'q_'))data-question="{{ $originalIndex }}"@endif
+                     @if(str_starts_with($kind, 'q_'))data-question="{{ $originalIndex }}" role="group" @if($tieneTexto)aria-labelledby="etq-{{ $originalIndex }}"@elseif($etiquetaGrupo !== '')aria-label="{{ $etiquetaGrupo }}"@endif @endif
+                     @if(str_starts_with($kind, 'q_') && $required)data-obligatoria="1"@endif
                      style="
                     --x: {{ $x }}px;
                     --y: {{ $y }}px;
@@ -985,7 +1297,7 @@
 
                     @elseif($kind === 'q_text')
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
@@ -996,6 +1308,7 @@
                             placeholder="{{ $props['placeholder'] ?? 'Escribe tu respuesta' }}"
                             {{ $required ? 'required' : '' }}
                             class="q-input"
+                            @if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif
                         >
 
                     @elseif($kind === 'q_radio')
@@ -1036,7 +1349,7 @@
 
                     @elseif($kind === 'q_select')
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
@@ -1045,6 +1358,7 @@
                             name="{{ $inputName }}"
                             {{ $required ? 'required' : '' }}
                             class="q-select"
+                            @if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif
                         >
                             <option value="" disabled selected>Selecciona una opción</option>
                             @foreach($options as $option)
@@ -1054,7 +1368,7 @@
 
                     @elseif($kind === 'q_date')
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
@@ -1064,6 +1378,7 @@
                             name="{{ $inputName }}"
                             {{ $required ? 'required' : '' }}
                             class="q-input"
+                            @if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif
                         >
 
                     @elseif($kind === 'q_scale')
@@ -1073,15 +1388,15 @@
                         @endphp
 
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
 
-                        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+                        <div role="radiogroup" @if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
                             @for($r = $min; $r <= $max; $r++)
                                 <label class="scale-label">
-                                    <input type="radio" name="{{ $inputName }}" value="{{ $r }}" style="display:none;" {{ $required ? 'required' : '' }}>
+                                    <input type="radio" name="{{ $inputName }}" value="{{ $r }}" class="visualmente-oculto" {{ $required ? 'required' : '' }}>
                                     <span>{{ $r }}</span>
                                 </label>
                             @endfor
@@ -1089,18 +1404,18 @@
 
                     @elseif($kind === 'q_yesno')
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
 
-                        <div style="display:flex; gap:10px; margin-top:10px;">
+                        <div role="radiogroup" @if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif style="display:flex; gap:10px; margin-top:10px;">
                             <label class="yesno-btn yes">
-                                <input type="radio" name="{{ $inputName }}" value="Sí" style="display:none;" {{ $required ? 'required' : '' }}>
+                                <input type="radio" name="{{ $inputName }}" value="Sí" class="visualmente-oculto" {{ $required ? 'required' : '' }}>
                                 <span>Sí</span>
                             </label>
                             <label class="yesno-btn no">
-                                <input type="radio" name="{{ $inputName }}" value="No" style="display:none;" {{ $required ? 'required' : '' }}>
+                                <input type="radio" name="{{ $inputName }}" value="No" class="visualmente-oculto" {{ $required ? 'required' : '' }}>
                                 <span>No</span>
                             </label>
                         </div>
@@ -1111,12 +1426,12 @@
                         @endphp
 
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
 
-                        <div style="display:flex; gap:6px; margin-top:10px; justify-content:center;">
+                        <div class="estrellas" role="radiogroup" @if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif>
                             @for($s = 1; $s <= $stars; $s++)
                                 <label class="star-label">
                                     {{-- Oculto a la vista pero no al teclado: con display:none
@@ -1127,7 +1442,9 @@
                                            class="visualmente-oculto"
                                            aria-label="{{ $s }} {{ $s === 1 ? 'estrella' : 'estrellas' }}"
                                            {{ $required ? 'required' : '' }}>
-                                    <svg style="width:32px;height:32px;fill:#d7dbe0;transition:fill 0.2s;" class="star-icon" viewBox="0 0 24 24">
+                                    {{-- Relleno y trazo salen del CSS: el estilo en linea de
+                                         antes le ganaba a cualquier estado. --}}
+                                    <svg class="star-icon" aria-hidden="true" viewBox="0 0 24 24">
                                         <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
                                     </svg>
                                 </label>
@@ -1142,16 +1459,16 @@
                         @endphp
 
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px; color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
 
                         @if($range <= 15)
-                            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+                            <div role="radiogroup" @if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
                                 @for($n = $min; $n <= $max; $n++)
                                     <label class="scale-label numeric-btn">
-                                        <input type="radio" name="{{ $inputName }}" value="{{ $n }}" style="display:none;" {{ $required ? 'required' : '' }}>
+                                        <input type="radio" name="{{ $inputName }}" value="{{ $n }}" class="visualmente-oculto" {{ $required ? 'required' : '' }}>
                                         <span>{{ $n }}</span>
                                     </label>
                                 @endfor
@@ -1165,12 +1482,15 @@
                                     max="{{ $max }}" 
                                     value="{{ $min }}"
                                     {{ $required ? 'required' : '' }}
-                                    style="width:100%;accent-color:#0f766e;"
-                                    oninput="this.nextElementSibling.querySelector('span').textContent = this.value"
+                                    @if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif
+                                    style="width:100%;"
+                                    oninput="this.nextElementSibling.querySelector('output').textContent = this.value"
                                 >
-                                <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:#64748b;font-weight:800;">
+                                {{-- El del medio es el valor elegido: antes era un
+                                     span igual a los extremos y no se distinguia. --}}
+                                <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:13px;color:#4d595c;font-weight:600;">
                                     <span>{{ $min }}</span>
-                                    <span>{{ $min }}</span>
+                                    <output style="color:#141c1e;">{{ $min }}</output>
                                     <span>{{ $max }}</span>
                                 </div>
                             </div>
@@ -1426,33 +1746,33 @@
 
                     @elseif($kind === 'q_textarea')
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
                         <textarea name="{{ $inputName }}" class="q-input" rows="{{ (int)($props['rows'] ?? 4) }}"
                                   placeholder="{{ $props['placeholder'] ?? 'Escribe tu respuesta' }}"
-                                  style="resize:vertical;" {{ $required ? 'required' : '' }}></textarea>
+                                  style="resize:vertical;" {{ $required ? 'required' : '' }}@if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif></textarea>
 
                     @elseif($kind === 'q_email' || $kind === 'q_phone')
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
                         <input type="{{ $kind === 'q_email' ? 'email' : 'tel' }}" name="{{ $inputName }}" class="q-input"
                                placeholder="{{ $props['placeholder'] ?? ($kind === 'q_email' ? 'nombre@correo.com' : '+54 11 1234 5678') }}"
-                               {{ $required ? 'required' : '' }}>
+                               {{ $required ? 'required' : '' }}@if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif>
 
                     @elseif($kind === 'q_file')
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
                         <input type="file" name="{{ $inputName }}" class="q-file"
                                accept="{{ \App\Support\AnswerFiles::accept() }}"
-                               {{ $required ? 'required' : '' }}>
+                               {{ $required ? 'required' : '' }}@if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif>
                         <p class="q-file-hint">
                             {{ $props['hint'] ?? 'PDF, imagen o documento' }} ·
                             hasta {{ round(\App\Support\AnswerFiles::maxKb() / 1024) }} MB
@@ -1460,19 +1780,19 @@
 
                     @elseif($kind === 'q_nps')
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
-                        <div style="display:flex;gap:4px;margin-top:8px;">
+                        <div role="radiogroup" @if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif style="display:flex;gap:4px;margin-top:8px;">
                             @for($n = 0; $n <= 10; $n++)
                                 <label class="scale-label" style="flex:1;min-width:0;">
-                                    <input type="radio" name="{{ $inputName }}" value="{{ $n }}" style="display:none;" {{ $required ? 'required' : '' }}>
+                                    <input type="radio" name="{{ $inputName }}" value="{{ $n }}" class="visualmente-oculto" {{ $required ? 'required' : '' }}>
                                     <span>{{ $n }}</span>
                                 </label>
                             @endfor
                         </div>
-                        <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:#767e88;">
+                        <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:#4d595c;">
                             <span>{{ $props['labelLow'] ?? 'Nada probable' }}</span>
                             <span>{{ $props['labelHigh'] ?? 'Muy probable' }}</span>
                         </div>
@@ -1483,11 +1803,11 @@
                             $matrixRows = $props['rows'] ?? [];
                         @endphp
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
-                        <table style="width:100%;border-collapse:collapse;">
+                        <table @if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif style="width:100%;border-collapse:collapse;">
                             <thead>
                                 <tr>
                                     <th></th>
@@ -1502,8 +1822,11 @@
                                         <td style="padding:8px 8px 8px 0;font-size:{{ $fontSize }}px;">{{ $rowLabel }}</td>
                                         @foreach($cols as $col)
                                             <td style="text-align:center;padding:8px 4px;">
-                                                {{-- una respuesta por fila: el nombre lleva el indice de fila --}}
+                                                {{-- una respuesta por fila: el nombre lleva el indice de fila.
+                                                     Cada radio dice fila y columna: suelto en una
+                                                     celda, el lector solo anunciaba "boton de opcion". --}}
                                                 <input type="radio" name="{{ $inputName }}[{{ $rowIndex }}]" value="{{ $col }}"
+                                                       aria-label="{{ $rowLabel }}: {{ $col }}"
                                                        {{ $required ? 'required' : '' }}>
                                             </td>
                                         @endforeach
@@ -1514,15 +1837,15 @@
 
                     @elseif($kind === 'q_ranking')
                         @if($tieneTexto)
-                        <label class="q-label" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
+                        <label class="q-label" id="etq-{{ $originalIndex }}" style="font-size:{{ $fontSize * 1.15 }}px;color:{{ $color }};">
                             {!! $html !!} @if($required)<span class="q-req" aria-hidden="true">*</span><span class="visualmente-oculto"> (obligatoria)</span>@endif
                         </label>
                         @endif
                         {{-- Arrastrar para ordenar. Las posiciones las renumera el JS
                              al soltar, asi que nunca puede haber dos iguales. --}}
-                        <div class="rank-list" style="display:flex;flex-direction:column;gap:8px;">
+                        <div class="rank-list" role="list" @if($etiquetaGrupo !== '') aria-label="{{ $etiquetaGrupo }}"@endif style="display:flex;flex-direction:column;gap:8px;">
                             @foreach(($props['options'] ?? []) as $optIndex => $opt)
-                                <div class="rank-item" draggable="true">
+                                <div class="rank-item" role="listitem" draggable="true">
                                     <span class="rank-pos">{{ $optIndex + 1 }}</span>
                                     <span style="font-size:{{ $fontSize }}px;flex:1;">{{ $opt }}</span>
                                     <span class="rank-grip" aria-hidden="true">⠿</span>
@@ -1588,12 +1911,11 @@
         </div>{{-- /survey-sheet --}}
 
         @if(count($__paginas) > 1)
+            {{-- El avance vive en la barra pegada de arriba; aqui abajo queda
+                 solo una referencia discreta junto a los botones. --}}
             <div class="page-nav" data-total="{{ count($__paginas) }}">
                 <button type="button" class="page-btn" data-nav="prev">Atrás</button>
-                <div class="page-progress">
-                    <span id="pageLabel">Paso 1 de {{ count($__paginas) }}</span>
-                    <div class="page-bar"><div class="page-bar-fill" id="pageBar"></div></div>
-                </div>
+                <span class="page-nav-hoja" data-nav-hoja aria-hidden="true">Hoja 1 de {{ count($__paginas) }}</span>
                 <button type="button" class="page-btn primary" data-nav="next">Siguiente</button>
             </div>
         @endif
@@ -1610,82 +1932,24 @@
             </div>
         @else
             <div class="submit-wrap">
-                <button type="submit" class="submit-btn">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                    Enviar respuestas
+                <button type="submit" class="submit-btn" data-enviar>
+                    <svg class="submit-marca" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span class="submit-giro" aria-hidden="true"></span>
+                    <span data-enviar-texto>Enviar respuestas</span>
                 </button>
             </div>
         @endif
     </form>
+    @endif{{-- /$__enviada --}}
 
     <!-- Marca de agua flotante -->
     <div class="watermark">MetrikBound.com</div>
 
 </div>{{-- /survey-wrap --}}
 
-<script>
-// Interactividad: scale, yesno, numeric, stars
-document.addEventListener('DOMContentLoaded', () => {
-
-    // Scale / numeric: toggle selected class
-    document.querySelectorAll('.scale-label, .numeric-btn').forEach(label => {
-        label.addEventListener('click', () => {
-            const input = label.querySelector('input[type="radio"]');
-            if (!input) return;
-            const name = input.name;
-            document.querySelectorAll(`input[name="${CSS.escape(name)}"]`).forEach(r => {
-                r.closest('.scale-label, .numeric-btn')?.classList.remove('selected');
-            });
-            label.classList.add('selected');
-        });
-    });
-
-    // Yesno: toggle selected
-    document.querySelectorAll('.yesno-btn').forEach(label => {
-        label.addEventListener('click', () => {
-            const input = label.querySelector('input[type="radio"]');
-            if (!input) return;
-            const name = input.name;
-            document.querySelectorAll(`input[name="${CSS.escape(name)}"]`).forEach(r => {
-                r.closest('.yesno-btn')?.classList.remove('selected');
-            });
-            label.classList.add('selected');
-        });
-    });
-
-    // Stars: hover + click
-    document.querySelectorAll('.star-label').forEach((label, idx, all) => {
-        const input = label.querySelector('input[type="radio"]');
-        if (!input) return;
-        const name = input.name;
-        const group = Array.from(document.querySelectorAll(`input[name="${CSS.escape(name)}"]`))
-            .map(i => i.closest('.star-label'));
-
-        label.addEventListener('mouseenter', () => {
-            group.forEach((l, i) => {
-                const svg = l.querySelector('.star-icon');
-                if (svg) svg.style.fill = i <= idx ? '#fbbf24' : '#d7dbe0';
-            });
-        });
-
-        label.addEventListener('mouseleave', () => {
-            const checked = group.findIndex(l => l.querySelector('input')?.checked);
-            group.forEach((l, i) => {
-                const svg = l.querySelector('.star-icon');
-                if (svg) svg.style.fill = (checked >= 0 && i <= checked) ? '#fbbf24' : '#d7dbe0';
-            });
-        });
-
-        label.addEventListener('click', () => {
-            group.forEach((l, i) => {
-                const svg = l.querySelector('.star-icon');
-                if (svg) svg.style.fill = i <= idx ? '#fbbf24' : '#d7dbe0';
-            });
-        });
-    });
-});
-</script>
-
+{{-- Escala, si/no, numerica y estrellas ya no llevan script: su estado
+     elegido sale de :has(input:checked) en el CSS. El script de antes ponia
+     una clase al hacer clic, y con teclado no hay clic. --}}
 <script>
 /* Ranking: arrastrar para ordenar.
    Los inputs ocultos guardan la posicion de cada opcion y se renumeran
@@ -1693,11 +1957,15 @@ document.addEventListener('DOMContentLoaded', () => {
 document.querySelectorAll('.rank-list').forEach((list) => {
     let dragged = null;
 
+    // Tras cada movimiento se avisa con un change: el orden es una
+    // respuesta como cualquier otra, y el avance y el borrador local lo
+    // escuchan en el formulario.
     const renumber = () => {
         [...list.querySelectorAll('.rank-item')].forEach((item, i) => {
             item.querySelector('.rank-pos').textContent = i + 1;
             item.querySelector('input[type="hidden"]').value = i + 1;
         });
+        list.dispatchEvent(new Event('change', { bubbles: true }));
     };
 
     list.addEventListener('dragstart', (e) => {

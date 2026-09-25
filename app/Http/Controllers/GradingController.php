@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Answer;
 use App\Models\Survey;
+use App\Support\Enunciado;
 use App\Support\QuizGrader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Correccion a mano.
@@ -22,11 +24,26 @@ use Illuminate\Support\Facades\DB;
  * boton. Antes solo existia la primera, y resultados cargaba como mucho 200
  * respuestas abiertas por pregunta: a partir de la 201 no habia ninguna
  * pantalla desde la que poner una nota.
+ *
+ * Que queda por revisar lo decide una sola regla (ver acertadaSql()): una
+ * respuesta de texto libre puntuada esta RESUELTA si coincidio con la clave o
+ * si una persona la califico. Todo lo demas esta pendiente, tenga la pregunta
+ * clave o no. Antes solo contaban las preguntas sin clave, asi que en el
+ * examen de geografia «el Nilo» y «río Nilo» se quedaron con 0 de 3 y el
+ * aviso de resultados decia que no habia nada que revisar: la correccion a
+ * mano existe justo por ese caso y no cubria su propio ejemplo.
  */
 class GradingController extends Controller
 {
     /** Respuestas por pantalla al corregir en bloque. */
     public const POR_PAGINA = 50;
+
+    /** Grupos en que se ordena la pantalla de correccion. */
+    public const GRUPO_A_REVISAR = 0;
+
+    public const GRUPO_ACERTADA = 1;
+
+    public const GRUPO_EN_BLANCO = 2;
 
     /**
      * Pantalla de correccion: una pregunta, todas sus respuestas.
@@ -71,6 +88,14 @@ class GradingController extends Controller
      * una sola vez al final. Guardar respuesta por respuesta significaba una
      * peticion y un recalculo por fila: con 250 respuestas, 250 recargas de
      * pagina para corregir una pregunta.
+     *
+     * "buena" es el boton «Dar por buena» de una fila: pone los puntos
+     * completos de su pregunta sin que haya que escribirlos. Viaja dentro del
+     * mismo formulario, asi que lo que se hubiera escrito en otras filas se
+     * guarda tambien en vez de perderse.
+     *
+     * Con Accept: application/json contesta con la nota nueva de cada entrega
+     * tocada: es lo que usa la pantalla para marcar una fila sin recargar.
      */
     public function batch(Request $request, Survey $survey)
     {
@@ -79,13 +104,14 @@ class GradingController extends Controller
         $datos = $request->validate([
             // Como mucho las de una pantalla: el formulario nunca manda mas, y
             // sin tope un envio a mano podria pedir un IN con miles de ids.
-            'notas' => ['required', 'array', 'max:'.self::POR_PAGINA],
+            'notas' => ['required_without:buena', 'array', 'max:'.self::POR_PAGINA],
             'notas.*' => ['nullable', 'numeric', 'min:0'],
+            'buena' => ['nullable', 'integer'],
         ]);
 
         $notas = [];
 
-        foreach ($datos['notas'] as $id => $valor) {
+        foreach ($datos['notas'] ?? [] as $id => $valor) {
             // Un campo vacio se deja como estaba: no es lo mismo que un 0.
             if ($valor === null || $valor === '') {
                 continue;
@@ -94,11 +120,19 @@ class GradingController extends Controller
             $notas[(int) $id] = (float) $valor;
         }
 
-        if ($notas === []) {
-            return $this->vuelta($survey, $request);
-        }
+        $buena = isset($datos['buena']) ? (int) $datos['buena'] : null;
 
         $ids = array_keys($notas);
+
+        if ($buena !== null && ! in_array($buena, $ids, true)) {
+            $ids[] = $buena;
+        }
+
+        if ($ids === []) {
+            return $request->expectsJson()
+                ? response()->json(['guardadas' => 0, 'filas' => [], 'pendientes' => null])
+                : $this->vuelta($survey, $request);
+        }
 
         // Las respuestas tienen que ser de ESTA encuesta: sin esto, sabiendo
         // unos ids se podrian tocar las notas de otra. Misma pareja de
@@ -107,12 +141,13 @@ class GradingController extends Controller
             ->join('responses', 'responses.id', '=', 'answers.response_id')
             ->where('responses.survey_id', $survey->id)
             ->whereIn('answers.id', $ids)
-            ->select('answers.id', 'answers.response_id', 'answers.block_id', 'answers.block_index')
+            ->select('answers.id', 'answers.response_id', 'answers.block_id', 'answers.block_index', 'answers.value')
             ->get();
 
         abort_unless($filas->count() === count($ids), 404);
 
-        $preguntas = self::preguntasCorregibles(self::bloques($survey));
+        $bloques = self::bloques($survey);
+        $preguntas = self::preguntasCorregibles($bloques);
         $errores = [];
 
         foreach ($filas as $fila) {
@@ -124,20 +159,34 @@ class GradingController extends Controller
                 continue;
             }
 
+            if ((int) $fila->id === $buena) {
+                // En blanco no hay nada que dar por bueno: ya vale 0 y nadie
+                // escribio nada que pudiera estar bien.
+                if ($fila->value === null || trim((string) $fila->value) === '') {
+                    $errores['notas.'.$fila->id] = 'Una respuesta en blanco no se da por buena.';
+
+                    continue;
+                }
+
+                $notas[$fila->id] = $pregunta['puntos'];
+            }
+
             if ($notas[$fila->id] > $pregunta['puntos']) {
                 $errores['notas.'.$fila->id] = 'Esa pregunta vale '.self::numero($pregunta['puntos']).' puntos como máximo.';
             }
         }
 
         // Si una fila esta mal no se guarda ninguna: guardar la mitad dejaria
-        // la pantalla diciendo que se guardo todo.
+        // la pantalla diciendo que se guardo todo. La excepcion vuelve atras
+        // con los errores y lo escrito, o contesta 422 si se pidio JSON.
         if ($errores !== []) {
-            return back()->withErrors($errores)->withInput();
+            throw ValidationException::withMessages($errores);
         }
 
         $ahora = now();
+        $entregas = $filas->pluck('response_id')->unique()->values()->all();
 
-        DB::transaction(function () use ($filas, $notas, $ahora) {
+        DB::transaction(function () use ($filas, $notas, $ahora, $entregas) {
             foreach ($filas as $fila) {
                 DB::table('answers')->where('id', $fila->id)->update([
                     'awarded_points' => $notas[$fila->id],
@@ -148,16 +197,45 @@ class GradingController extends Controller
                 ]);
             }
 
-            $this->recalcularNotas($filas->pluck('response_id')->unique()->values()->all());
+            $this->recalcularNotas($entregas);
         });
+
+        if ($request->expectsJson()) {
+            $notasDeEntregas = DB::table('responses')->whereIn('id', $entregas)->get(['id', 'score', 'max_score'])->keyBy('id');
+            $salida = [];
+
+            foreach ($filas as $fila) {
+                $entrega = $notasDeEntregas[$fila->response_id];
+
+                $salida[$fila->id] = [
+                    'puntos' => $notas[$fila->id],
+                    'nota' => (float) $entrega->score,
+                    'maximo' => (float) $entrega->max_score,
+                ];
+            }
+
+            $pedida = (string) $request->input('pregunta', '');
+
+            return response()->json([
+                'guardadas' => count($salida),
+                'filas' => $salida,
+                // Cuantas le quedan a la pregunta que se esta corrigiendo, para
+                // que el contador de la cabecera no se quede en el numero viejo.
+                'pendientes' => $pedida !== ''
+                    ? (self::sinRevisarPorPregunta($survey->id, $bloques)[$pedida] ?? 0)
+                    : null,
+            ]);
+        }
 
         // Se cuenta lo que se guardo de verdad, no las filas de la pantalla:
         // decir "se guardaron 50 notas" cuando el dueno escribio tres le hace
         // creer que reviso una pagina entera.
+        $guardadas = count($filas);
+
         return $this->vuelta($survey, $request)
-            ->with('success', count($notas) === 1
+            ->with('success', $guardadas === 1
                 ? 'Se guardó 1 nota.'
-                : 'Se guardaron '.count($notas).' notas.');
+                : 'Se guardaron '.$guardadas.' notas.');
     }
 
     /**
@@ -199,11 +277,16 @@ class GradingController extends Controller
      * cuales son, para que esta pantalla y la nota automatica no discrepen
      * sobre que preguntas entran en el maximo.
      *
-     * @return array<int, array{index:int, id:?string, clave:string, enunciado:string, puntos:float, sinClave:bool}>
+     * El enunciado sale de Enunciado::mapa(): las plantillas dejan el html de
+     * la pregunta vacio y ponen el texto en el encabezado numerado, y leer
+     * solo html/label titulaba la pantalla «Pregunta 9».
+     *
+     * @return array<int, array{index:int, id:?string, clave:string, enunciado:string, puntos:float, sinClave:bool, respuesta:string}>
      */
     public static function preguntasCorregibles(array $blocks): array
     {
         $salida = [];
+        $enunciados = null;
 
         foreach ($blocks as $index => $block) {
             $kind = $block['kind'] ?? '';
@@ -214,18 +297,25 @@ class GradingController extends Controller
                 continue;
             }
 
+            $enunciados ??= Enunciado::mapa($blocks);
+
             $respuestaCorrecta = $props['correct'] ?? null;
-            $enunciado = trim(strip_tags((string) ($props['html'] ?? $props['label'] ?? '')));
+            $sinClave = $respuestaCorrecta === null || $respuestaCorrecta === '' || $respuestaCorrecta === [];
 
             $pregunta = [
                 'index' => $index,
                 'id' => $block['id'] ?? null,
-                'enunciado' => $enunciado !== '' ? $enunciado : 'Pregunta '.($index + 1),
+                'enunciado' => $enunciados[$index] ?? 'Pregunta '.($index + 1),
                 'puntos' => $puntos,
-                // Sin clave la automatica no da veredicto: la respuesta no
-                // esta mal, esta sin mirar. Con clave si lo dio, y esta
-                // pantalla sirve para corregirlo ("el rio Nilo" vale igual).
-                'sinClave' => $respuestaCorrecta === null || $respuestaCorrecta === '' || $respuestaCorrecta === [],
+                // Sin clave la automatica no da veredicto y todas quedan por
+                // mirar. Con clave lo dio, pero solo es definitivo cuando
+                // acerto: un «no coincide» en texto libre puede ser «el Nilo».
+                'sinClave' => $sinClave,
+                // La clave tal como se muestra al corregir («no coincide con
+                // la clave: Nilo»). Esta pantalla es solo del dueno.
+                'respuesta' => $sinClave
+                    ? ''
+                    : (is_array($respuestaCorrecta) ? implode(', ', $respuestaCorrecta) : trim((string) $respuestaCorrecta)),
             ];
 
             $pregunta['clave'] = self::clave($pregunta);
@@ -259,45 +349,46 @@ class GradingController extends Controller
     }
 
     /**
-     * Cuantas respuestas de la encuesta siguen sin mirar.
+     * Cuantas respuestas de la encuesta siguen sin resolver.
      *
-     * Solo cuentan las preguntas sin clave: donde hay clave, la automatica ya
-     * dio un veredicto y lo que queda es ajustarlo, no revisarlo.
+     * Resuelta = coincidio con la clave o la califico una persona. Una que la
+     * automatica dio por mala queda pendiente aunque la pregunta tenga clave:
+     * en texto libre, no coincidir no quiere decir estar mal.
      *
      * Las respuestas en blanco no entran: no hay nada que leer, y ya valen 0.
      */
     public static function sinRevisar(int $surveyId, array $blocks): int
     {
-        $pendientes = self::soloSinClave($blocks);
+        $preguntas = self::preguntasCorregibles($blocks);
 
-        if ($pendientes === []) {
+        if ($preguntas === []) {
             return 0;
         }
 
-        return self::consultaSinRevisar($surveyId, $pendientes)->count();
+        return self::consultaSinRevisar($surveyId, $preguntas)->count();
     }
 
     /**
      * Lo mismo, repartido por pregunta, en una sola consulta.
      *
-     * @return array<string, int> clave de la pregunta => respuestas sin mirar
+     * @return array<string, int> clave de la pregunta => respuestas sin resolver
      */
     public static function sinRevisarPorPregunta(int $surveyId, array $blocks): array
     {
-        $pendientes = self::soloSinClave($blocks);
+        $preguntas = self::preguntasCorregibles($blocks);
 
-        if ($pendientes === []) {
+        if ($preguntas === []) {
             return [];
         }
 
-        $filas = self::consultaSinRevisar($surveyId, $pendientes)
+        $filas = self::consultaSinRevisar($surveyId, $preguntas)
             ->groupBy('answers.block_id', 'answers.block_index')
             ->selectRaw('answers.block_id as bid, answers.block_index as bidx, COUNT(*) as total')
             ->get();
 
         $salida = [];
 
-        foreach ($pendientes as $pregunta) {
+        foreach ($preguntas as $pregunta) {
             $cuenta = 0;
 
             foreach ($filas as $fila) {
@@ -324,13 +415,13 @@ class GradingController extends Controller
      */
     public static function puntosSinRevisarPorEntrega(int $surveyId, array $blocks, array $responseIds): array
     {
-        $pendientes = self::soloSinClave($blocks);
+        $preguntas = self::preguntasCorregibles($blocks);
 
-        if ($pendientes === [] || $responseIds === []) {
+        if ($preguntas === [] || $responseIds === []) {
             return [];
         }
 
-        $filas = self::consultaSinRevisar($surveyId, $pendientes)
+        $filas = self::consultaSinRevisar($surveyId, $preguntas)
             ->whereIn('answers.response_id', $responseIds)
             ->groupBy('answers.response_id', 'answers.block_id', 'answers.block_index')
             ->selectRaw('answers.response_id as rid, answers.block_id as bid, answers.block_index as bidx, COUNT(*) as total')
@@ -339,7 +430,7 @@ class GradingController extends Controller
         $salida = [];
 
         foreach ($filas as $fila) {
-            foreach ($pendientes as $pregunta) {
+            foreach ($preguntas as $pregunta) {
                 if (self::esLaMisma($pregunta, $fila->bid, $fila->bidx)) {
                     $rid = (int) $fila->rid;
                     $salida[$rid] = ($salida[$rid] ?? 0) + $fila->total * $pregunta['puntos'];
@@ -351,22 +442,42 @@ class GradingController extends Controller
     }
 
     /**
-     * Las corregibles que ademas nadie ha mirado.
+     * La automatica la dio por buena y nadie la toco despues.
      *
-     * Donde hay clave, la correccion del servidor ya dio un veredicto: eso no
-     * esta pendiente, esta corregido y a lo mejor mal.
+     * awarded_points > 0 sin graded_at solo lo escribe la correccion al
+     * enviar, y solo cuando coincide con la clave (da todo o nada). Se lee
+     * ese veredicto guardado y no se vuelve a comparar contra la clave de
+     * hoy: si el autor la cambio despues, las que ya habian sacado 0 con la
+     * vieja tienen que seguir apareciendo para revisarlas.
      *
-     * @return array<int, array>
+     * Las entregas anteriores a awarded_points lo tienen a NULL: ahi no hay
+     * veredicto guardado y se compara con la clave igual que QuizGrader
+     * (minusculas, sin espacios de los bordes). Se compara en binario en
+     * MySQL porque su collation ignora tildes y «rio nilo» seria igual que
+     * «río nilo».
+     *
+     * Solo sirve con answers.value no nulo: las en blanco se filtran antes.
+     *
+     * @return array{0:string, 1:array<int, string>} sql y sus valores
      */
-    private static function soloSinClave(array $blocks): array
+    private static function acertadaSql(array $pregunta): array
     {
-        return array_values(array_filter(
-            self::preguntasCorregibles($blocks),
-            fn ($pregunta) => $pregunta['sinClave']
-        ));
+        if ($pregunta['sinClave']) {
+            return ['(COALESCE(answers.awarded_points, 0) > 0)', []];
+        }
+
+        $exacto = DB::connection()->getDriverName() === 'mysql'
+            ? fn ($sql) => "CAST($sql AS BINARY)"
+            : fn ($sql) => $sql;
+
+        return [
+            '(COALESCE(answers.awarded_points, 0) > 0 OR (answers.awarded_points IS NULL AND '
+                .$exacto('LOWER(TRIM(answers.value))').' = '.$exacto('?').'))',
+            [mb_strtolower($pregunta['respuesta'])],
+        ];
     }
 
-    /** Respuestas de esta encuesta, de estas preguntas, que nadie miro aun. */
+    /** Respuestas de esta encuesta, de estas preguntas, sin resolver. */
     private static function consultaSinRevisar(int $surveyId, array $preguntas)
     {
         return DB::table('answers')
@@ -375,12 +486,31 @@ class GradingController extends Controller
             ->whereNull('answers.graded_at')
             ->whereNotNull('answers.value')
             ->where('answers.value', '<>', '')
-            ->where(fn ($q) => self::apuntaA($q, $preguntas));
+            ->where(function ($q) use ($preguntas) {
+                // Cada pregunta con su propia clave: «Nilo» es la respuesta
+                // de una, no de todas.
+                foreach ($preguntas as $pregunta) {
+                    [$acertada, $valores] = self::acertadaSql($pregunta);
+
+                    $q->orWhere(fn ($q) => $q
+                        ->where(fn ($q) => self::apuntaA($q, [$pregunta]))
+                        ->whereRaw('NOT '.$acertada, $valores));
+                }
+            });
     }
 
-    /** Las respuestas de una pregunta, con quien las escribio. */
+    /**
+     * Las respuestas de una pregunta, con quien las escribio.
+     *
+     * Primero las que hay que mirar (la automatica no las acerto, o ya las
+     * corrigio alguien), luego las que acertaron y al final las en blanco.
+     * Revisar una no la cambia de grupo, asi que las filas no saltan de
+     * pagina mientras se corrige.
+     */
     private static function respuestasDe(int $surveyId, array $pregunta)
     {
+        [$acertada, $valores] = self::acertadaSql($pregunta);
+
         return DB::table('answers')
             ->join('responses', 'responses.id', '=', 'answers.response_id')
             ->leftJoin('users', 'users.id', '=', 'responses.user_id')
@@ -389,10 +519,18 @@ class GradingController extends Controller
             ->select(
                 'answers.id', 'answers.value', 'answers.awarded_points', 'answers.graded_at',
                 'responses.id as response_id', 'responses.completed_at', 'responses.meta_json',
+                'responses.score', 'responses.max_score',
                 'users.name as usuario', 'users.email as correo'
             )
-            // Por id y no por fecha: es el orden en que llegaron y no cambia
-            // entre paginas, que es lo unico que importa al paginar.
+            ->selectRaw(
+                'CASE WHEN answers.value IS NULL OR answers.value = \'\' THEN '.self::GRUPO_EN_BLANCO
+                .' WHEN answers.graded_at IS NULL AND '.$acertada.' THEN '.self::GRUPO_ACERTADA
+                .' ELSE '.self::GRUPO_A_REVISAR.' END as grupo',
+                $valores
+            )
+            ->orderBy('grupo')
+            // Dentro de cada grupo, por id: es el orden en que llegaron y no
+            // cambia entre paginas, que es lo unico que importa al paginar.
             ->orderBy('answers.id');
     }
 
@@ -467,7 +605,7 @@ class GradingController extends Controller
         return null;
     }
 
-    /** Quien escribio la respuesta, tal como se muestra. */
+    /** Quien escribio la respuesta y en que estado esta, tal como se muestra. */
     private static function filaLegible($fila)
     {
         $meta = is_string($fila->meta_json) ? json_decode($fila->meta_json, true) : ($fila->meta_json ?? null);
@@ -480,6 +618,15 @@ class GradingController extends Controller
             // En un examen anonimo no hay nombre y aun asi hay que poder
             // distinguir una entrega de otra para corregirlas.
             ?? 'Anónimo #'.$fila->response_id;
+
+        $grupo = (int) $fila->grupo;
+
+        $fila->estado = match (true) {
+            $grupo === self::GRUPO_EN_BLANCO => 'en_blanco',
+            $grupo === self::GRUPO_ACERTADA => 'acertada',
+            $fila->graded_at !== null => 'revisada',
+            default => 'pendiente',
+        };
 
         return $fila;
     }
@@ -532,8 +679,103 @@ class GradingController extends Controller
      *
      * @param  array<int, int>  $responseIds
      */
+    /**
+     * Rellena awarded_points en las entregas anteriores a esa columna.
+     *
+     * Esas entregas tienen la nota solo en responses.score y NULL en todas
+     * sus respuestas. La nota se recalcula como SUM(awarded_points), asi que
+     * corregir a mano UNA respuesta de una de ellas dejaba la nota igual a lo
+     * recien escrito: un 12/12 pasaba a 0/12 al poner un cero en una sola
+     * pregunta. La correccion pendiente las saca a proposito, con boton y
+     * atajo de teclado, asi que estaba a un toque.
+     *
+     * Se reconstruyen con el corrector, pero solo si la reconstruccion
+     * reproduce EXACTAMENTE la nota guardada: la nota esta congelada porque
+     * la clave puede haber cambiado desde que se entrego, y en ese caso los
+     * puntos por respuesta ya no son recuperables. Las que no cuadran se
+     * devuelven para que su nota no se toque. Nunca se pisa un valor puesto
+     * por una persona: solo se rellenan los NULL.
+     *
+     * @param  array<int, int>  $responseIds
+     * @return array<int, int> entregas que no se pudieron reconstruir
+     */
+    private static function rellenarPuntosHeredados(array $responseIds): array
+    {
+        $heredadas = DB::table('responses')
+            ->whereIn('responses.id', $responseIds)
+            ->whereNotNull('responses.score')
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('answers')
+                ->whereColumn('answers.response_id', 'responses.id')
+                ->whereNull('answers.awarded_points'))
+            ->get(['responses.id', 'responses.survey_id', 'responses.score']);
+
+        $sinReconstruir = [];
+
+        foreach ($heredadas as $entrega) {
+            $blocks = Survey::find($entrega->survey_id)?->builder_state['blocks'] ?? [];
+            $posicion = [];
+
+            foreach ($blocks as $i => $b) {
+                if (isset($b['id'])) {
+                    $posicion[$b['id']] = $i;
+                }
+            }
+
+            $filas = DB::table('answers')->where('response_id', $entrega->id)->get();
+            $valores = [];
+            $indiceDeFila = [];
+
+            foreach ($filas as $fila) {
+                $indice = $fila->block_id !== null && isset($posicion[$fila->block_id])
+                    ? $posicion[$fila->block_id]
+                    : $fila->block_index;
+
+                if ($indice === null) {
+                    continue;
+                }
+
+                $decodificado = json_decode((string) $fila->value, true);
+                $valores[$indice] = is_array($decodificado) ? $decodificado : $fila->value;
+                $indiceDeFila[$fila->id] = $indice;
+            }
+
+            $nota = QuizGrader::grade($blocks, $valores);
+
+            if (abs($nota['score'] - (float) $entrega->score) > 0.001) {
+                $sinReconstruir[] = (int) $entrega->id;
+
+                continue;
+            }
+
+            foreach ($filas as $fila) {
+                if ($fila->awarded_points !== null || ! isset($indiceDeFila[$fila->id])) {
+                    continue;
+                }
+
+                $detalle = $nota['detalle'][$indiceDeFila[$fila->id]] ?? null;
+
+                if ($detalle === null) {
+                    continue; // pregunta sin puntos: no entra en la suma
+                }
+
+                DB::table('answers')->where('id', $fila->id)
+                    ->update(['awarded_points' => $detalle['obtenidos']]);
+            }
+        }
+
+        return $sinReconstruir;
+    }
+
     private function recalcularNotas(array $responseIds): void
     {
+        if ($responseIds === []) {
+            return;
+        }
+
+        // Una entrega que no se pudo reconstruir se queda con su nota
+        // congelada: recalcularla desde una suma incompleta la hundiria.
+        $responseIds = array_values(array_diff($responseIds, self::rellenarPuntosHeredados($responseIds)));
+
         if ($responseIds === []) {
             return;
         }

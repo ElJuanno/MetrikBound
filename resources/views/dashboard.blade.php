@@ -4,24 +4,33 @@
 
 @section('content')
 @php
-    $totalResponses = max($responsesCount, 0);
-    $responseRateHint = $surveysCount > 0 ? round($responsesCount / max($surveysCount, 1), 1) : 0;
-    $publishedPercent = $surveysCount > 0 ? round(($publishedCount / $surveysCount) * 100) : 0;
+    $plural = fn (int $n, string $uno, string $varios) => $n.' '.($n === 1 ? $uno : $varios);
+
+    // El siguiente paso cuando no llega nada: compartir lo que ya esta
+    // publicado o publicar lo que sigue en borrador. Un "0" solo no dice que
+    // hacer con el.
+    $publicadaReciente = $recientes->first(fn ($f) => $f['estado'] === 'publicada');
+    $borradorReciente = $recientes->first(fn ($f) => $f['estado'] === 'borrador');
+
+    $filasEstado = array_filter([
+        ['Publicadas', $conteos['publicada']],
+        $conteos['programada'] > 0 ? ['Programadas', $conteos['programada']] : null,
+        $conteos['cerrada'] > 0 ? ['Cerradas', $conteos['cerrada']] : null,
+        ['Borradores', $conteos['borrador']],
+        $conteos['examen'] > 0 ? ['De ellas, exámenes', $conteos['examen']] : null,
+    ]);
 @endphp
 
 <div class="page-shell">
-    {{-- Encabezado compacto: un panel de trabajo se corre del camino.
-         Antes habia un hero con copy de landing y un recuadro "Estado del
-         workspace" que no informaba nada. --}}
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="page-title">Panel <span class="page-title-soft">de encuestas</span></h1>
             <p class="mt-1 text-sm text-slate-500">
                 @if($surveysCount === 0)
-                    Crea tu primera encuesta para empezar.
+                    Todavía no hay nada que medir: empieza por una encuesta.
                 @else
-                    {{ $surveysCount }} {{ $surveysCount === 1 ? 'encuesta' : 'encuestas' }},
-                    {{ $totalResponses }} {{ $totalResponses === 1 ? 'respuesta' : 'respuestas' }} recibidas.
+                    {{ $plural($surveysCount, 'encuesta', 'encuestas') }},
+                    {{ $plural($responsesCount, 'respuesta recibida', 'respuestas recibidas') }} en total.
                 @endif
             </p>
         </div>
@@ -32,215 +41,229 @@
         </div>
     </div>
 
-    {{-- Respuestas va aparte y mas grande: es la unica cifra que se mueve
-         sola. Las otras tres cambian solo cuando el usuario hace algo. --}}
-    <section class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2fr)]">
-        <div class="card entra flex flex-col justify-between">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <p class="label-eyebrow">Respuestas</p>
-                    <p class="mt-2 text-4xl font-semibold tabular-nums tracking-[-0.02em] text-slate-950">{{ $totalResponses }}</p>
-                </div>
-                <span class="icon-chip"><x-icono nombre="resultados" class="h-[18px] w-[18px]" /></span>
+    @if($surveysCount === 0)
+        {{-- Sin encuestas, una grafica vacia y tres ceros no ensenan nada.
+             Lo util es el camino: que se hace primero y que se vera aqui. --}}
+        <section class="card aparece">
+            <p class="label-eyebrow">Primeros pasos</p>
+            <ol class="aparece-lista mt-4 grid gap-4 md:grid-cols-3">
+                @foreach([
+                    ['Crea la encuesta', 'En blanco o desde una plantilla; se arma arrastrando bloques sobre la hoja.'],
+                    ['Publícala y comparte el enlace', 'Solo las publicadas aceptan respuestas. El enlace se copia desde el editor o desde aquí.'],
+                    ['Vuelve a este panel', 'Verás las respuestas día a día, cuánta gente abrió el enlace y cuánta respondió.'],
+                ] as [$paso, $detalle])
+                    <li class="flex gap-3">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slate-300 font-mono text-xs text-slate-700">{{ $loop->iteration }}</span>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-950">{{ $paso }}</p>
+                            <p class="mt-1 text-sm leading-6 text-slate-600">{{ $detalle }}</p>
+                        </div>
+                    </li>
+                @endforeach
+            </ol>
+            <div class="mt-6 flex flex-wrap gap-2">
+                <a href="{{ route('surveys.create') }}" class="btn-primary">Crear primera encuesta</a>
+                <a href="{{ route('templates.index') }}" class="btn-secondary">Ver plantillas</a>
             </div>
+        </section>
+    @else
+        <section class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+            {{-- Respuestas va aparte y mas grande: es la unica cifra que se
+                 mueve sola. Las demas cambian solo cuando el autor hace algo. --}}
+            <div class="card aparece">
+                <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+                    <div>
+                        <p class="label-eyebrow">Respuestas · últimos {{ $dias }} días</p>
+                        <div class="mt-2 flex flex-wrap items-baseline gap-3">
+                            <p class="cuenta font-mono text-4xl font-semibold tabular-nums tracking-[-0.02em] text-slate-950" data-hasta="{{ $periodo }}">{{ $periodo }}</p>
+                            @if($variacion !== null)
+                                <span class="{{ $variacion >= 0 ? 'delta-up' : 'delta-down' }}">
+                                    <span aria-hidden="true">{{ $variacion >= 0 ? '↑' : '↓' }}</span>
+                                    {{ abs($variacion) }}%
+                                    <span class="sr-only">{{ $variacion >= 0 ? 'más' : 'menos' }}</span>
+                                </span>
+                                <span class="text-xs text-slate-500">vs. los {{ $dias }} días anteriores</span>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="sm:text-right">
+                        <p class="label-eyebrow">Aperturas del enlace</p>
+                        <p class="cuenta mt-2 font-mono text-2xl font-semibold tabular-nums text-slate-950" data-hasta="{{ $aperturas }}">{{ $aperturas }}</p>
+                    </div>
+                </div>
 
-            <div class="mt-5 flex flex-wrap items-end justify-between gap-4">
-                <div class="flex items-center gap-2">
-                    @if($variacion !== null)
-                        <span class="{{ $variacion >= 0 ? 'delta-up' : 'delta-down' }}">
-                            <span aria-hidden="true">{{ $variacion >= 0 ? '↑' : '↓' }}</span>
-                            {{ abs($variacion) }}%
-                        </span>
-                        <span class="text-xs text-slate-500">vs. semana anterior</span>
+                <div class="mt-5">
+                    @if($periodo > 0)
+                        <x-sparkline :serie="$serie" titulo="Respuestas por día, últimos {{ $dias }} días" />
                     @else
-                        {{-- Sin semana previa con datos, un porcentaje seria inventado --}}
-                        <span class="text-xs text-slate-500">
-                            {{ array_sum($serie) }} en los últimos 14 días
-                        </span>
+                        {{-- Mismo alto que la grafica: que no salte la tarjeta
+                             el dia que llega la primera respuesta. --}}
+                        <div class="flex h-[134px] flex-col items-start justify-center gap-3 rounded-lg border border-dashed border-slate-300 px-5">
+                            <p class="text-sm text-slate-600">
+                                Ninguna respuesta en los últimos {{ $dias }} días.
+                                @if($publicadaReciente)
+                                    El siguiente paso es que el enlace llegue a alguien.
+                                @elseif($borradorReciente)
+                                    Solo las encuestas publicadas aceptan respuestas.
+                                @endif
+                            </p>
+                            @if($publicadaReciente)
+                                {{-- Enlace para compartir, no para abrirlo el autor:
+                                     va limpio, sin modo de vista previa. --}}
+                                <button type="button" class="btn-secondary" data-copiar="{{ $publicadaReciente['survey']->getPublicUrl() }}">
+                                    Copiar enlace de «{{ Str::limit($publicadaReciente['survey']->title, 40) }}»
+                                </button>
+                            @elseif($borradorReciente)
+                                <a href="{{ route('builder.edit', $borradorReciente['survey']) }}" class="btn-secondary">
+                                    Terminar y publicar «{{ Str::limit($borradorReciente['survey']->title, 40) }}»
+                                </a>
+                            @endif
+                        </div>
                     @endif
                 </div>
-
-                <x-sparkline :serie="$serie" class="h-9 w-28" />
             </div>
-        </div>
 
-        <div class="grid gap-4 sm:grid-cols-3">
-            @foreach([
-                ['Encuestas', $surveysCount, null, 'encuestas'],
-                ['Publicadas', $publishedCount, $surveysCount > 0 ? $publishedPercent.'% del total' : null, 'publicada'],
-                ['Borradores', $draftCount, null, 'borrador'],
-            ] as [$etiqueta, $valor, $pie, $icono])
-                <div class="card entra flex flex-col justify-between" style="--i: {{ $loop->index + 1 }}">
-                    <div class="flex items-start justify-between gap-3">
-                        <p class="label-eyebrow">{{ $etiqueta }}</p>
-                        <span class="icon-chip h-8 w-8"><x-icono :nombre="$icono" class="h-4 w-4" /></span>
-                    </div>
-                    <div class="mt-5">
-                        <p class="text-4xl font-semibold tabular-nums tracking-[-0.02em] text-slate-950">{{ $valor }}</p>
-                        <p class="mt-1.5 h-4 text-xs text-slate-500">{{ $pie }}</p>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </section>
-
-    {{-- El corte estaba en 2xl (1536px): en un portatil de 1280 el lateral
-         caia debajo y dejaba media pantalla vacia. --}}
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
-        <section class="card-flush">
-            <div class="flex flex-col gap-3 border-b border-slate-100 p-6 sm:flex-row sm:items-center sm:justify-between">
+            {{-- En movil la cifra y su desglose van lado a lado: apilados
+                 eran 300px de tarjeta para cinco numeros. --}}
+            <div class="card aparece flex gap-8 lg:block" style="--i: 1">
                 <div>
-                    <p class="label-eyebrow">Trabajo reciente</p>
-                    <h2 class="mt-1 text-base font-semibold text-slate-950">Encuestas en movimiento</h2>
+                    <p class="label-eyebrow">Encuestas</p>
+                    <p class="cuenta mt-2 font-mono text-4xl font-semibold tabular-nums tracking-[-0.02em] text-slate-950" data-hasta="{{ $surveysCount }}">{{ $surveysCount }}</p>
                 </div>
-                <a href="{{ route('surveys.index') }}" class="btn-secondary">Ver todas</a>
-            </div>
-
-            <div class="p-6">
-                @if($recentSurveys->isEmpty())
-                    <div class="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
-                        <div class="icon-chip mx-auto h-14 w-14">
-                            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5h6M9 9h6M9 13h3M7 3h10a2 2 0 012 2v14l-4-2-4 2-4-2-4 2V5a2 2 0 012-2z"/>
-                            </svg>
+                <dl class="min-w-0 flex-1 divide-y divide-slate-100 text-sm lg:mt-4">
+                    @foreach($filasEstado as [$etiqueta, $valor])
+                        <div class="flex items-center justify-between py-2">
+                            <dt class="text-slate-600">{{ $etiqueta }}</dt>
+                            <dd class="font-mono tabular-nums text-slate-950">{{ $valor }}</dd>
                         </div>
-                        <h3 class="mt-4 text-lg font-semibold text-slate-950">Todavía no hay encuestas</h3>
-                        <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
-                            Empieza con una pregunta clara. Luego podrás agregar opciones, publicarla y revisar respuestas aquí.
-                        </p>
-                        <a href="{{ route('surveys.create') }}" class="btn-primary mt-5">
-                            Crear primera encuesta
-                        </a>
-                    </div>
-                @else
-                    <div class="divide-y divide-slate-100">
-                        @foreach($recentSurveys as $survey)
-                            <article class="flex flex-col gap-4 py-4 first:pt-0 last:pb-0 lg:flex-row lg:items-center lg:justify-between">
-                                <div class="min-w-0">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <h3 class="truncate text-base font-semibold text-slate-950">{{ $survey->title }}</h3>
-                                        <x-estado-encuesta :survey="$survey" />
-                                        {{-- Publicada dice si acepta respuestas; esto dice
-                                             si ademas pone nota. Son dos cosas distintas y
-                                             el panel solo contaba la primera. --}}
-                                        @if(\App\Support\QuizGrader::isQuiz($survey->settings_json, $survey->builder_state['blocks'] ?? []))
-                                            <span class="badge-primary">Examen</span>
-                                        @endif
-                                    </div>
-
-                                    <p class="mt-2 text-sm leading-6 text-slate-600">
-                                        {{ $survey->description ? Str::limit($survey->description, 115) : 'Sin descripción. Agrega contexto para que el objetivo de la encuesta sea claro.' }}
-                                    </p>
-
-                                    <div class="mt-3 flex flex-wrap gap-3 text-xs text-slate-500">
-                                        <span>{{ $survey->responses_count }} respuestas</span>
-                                        <span>Actualizada {{ $survey->updated_at?->diffForHumans() }}</span>
-                                    </div>
-                                </div>
-
-                                <div class="flex shrink-0 flex-wrap gap-2">
-                                    <a href="{{ route('builder.edit', $survey) }}" class="btn-secondary">Editar</a>
-                                    @if($survey->status === 'published' && $survey->share_token)
-                                        {{-- ?mode=anonymous porque desde aqui el autor viene a
-                                             mirar su propia encuesta, no a responderla: asi lo
-                                             que entregue cuenta como prueba y no se guarda.
-                                             Sin el parametro, probar el examen propio metia una
-                                             fila real en el promedio y en los aprobados. --}}
-                                        <a href="{{ route('surveys.public.show', $survey->share_token) }}?mode=anonymous" target="_blank" class="btn-primary">
-                                            Abrir
-                                        </a>
-                                    @endif
-                                    <button
-                                        onclick="confirmDelete({{ $survey->id }}, '{{ addslashes($survey->title) }}')"
-                                        class="btn-secondary px-3 py-2 text-accent-700 hover:bg-accent-50"
-                                        aria-label="Eliminar encuesta"
-                                    >
-                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                        </svg>
-                                    </button>
-                                </div>
-                            </article>
-                        @endforeach
-                    </div>
-                @endif
+                    @endforeach
+                </dl>
             </div>
         </section>
 
-        <aside class="space-y-6">
-
-            <section class="card">
-                <p class="label-eyebrow">Acciones rapidas</p>
-                <div class="mt-4 grid gap-2">
-                    <a href="{{ route('surveys.create') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50">
-                        Crear encuesta
-                        <span class="text-slate-500" aria-hidden="true">&rsaquo;</span>
-                    </a>
-                    <a href="{{ route('templates.index') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50">
-                        Usar plantilla
-                        <span class="text-slate-500" aria-hidden="true">&rsaquo;</span>
-                    </a>
-                    <a href="{{ route('results.index') }}" class="flex items-center justify-between rounded-lg border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50">
-                        Ver respuestas
-                        <span class="text-slate-500" aria-hidden="true">&rsaquo;</span>
-                    </a>
+        <section class="card-flush aparece" style="--i: 2" aria-labelledby="actividadTitulo">
+            <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                <div>
+                    <h2 id="actividadTitulo" class="text-base font-semibold text-slate-950">Actividad por encuesta</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">Lo último que pasó primero: una respuesta nueva sube la encuesta arriba.</p>
                 </div>
-            </section>
-        </aside>
-    </div>
-</div>
-
-<div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-2xl">
-        <div class="flex items-start gap-4">
-            <div class="icon-chip h-11 w-11 bg-accent-50 text-accent-700">
-                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5 19h14L12 5 5 19z"/>
-                </svg>
+                <a href="{{ route('surveys.index') }}" class="btn-ghost shrink-0">Ver todas ({{ $surveysCount }})</a>
             </div>
-            <div>
-                <h3 class="text-lg font-semibold text-slate-950">Eliminar encuesta</h3>
-                <p class="mt-2 text-sm leading-6 text-slate-600">
-                    Vas a eliminar "<span id="deleteSurveyTitle" class="font-semibold"></span>". Esta accion no se puede deshacer.
-                </p>
-            </div>
-        </div>
 
-        <div class="mt-6 flex gap-3">
-            <button onclick="closeDeleteModal()" class="btn-secondary flex-1 rounded-lg">Cancelar</button>
-            <form id="deleteForm" method="POST" class="flex-1">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="w-full rounded-md bg-accent-700 px-4 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-accent-800">
-                    Eliminar
-                </button>
-            </form>
-        </div>
-    </div>
+            {{-- Cinco columnas solo desde xl: suman 714px y a 1024 con la barra lateral
+                 quedan unos 638, asi que el titulo se aplastaba a 0px y salia scroll
+                 horizontal. Por debajo va la fila compacta de dos columnas. --}}
+            <div class="hidden grid-cols-[minmax(0,1fr)_100px_200px_150px_200px] gap-4 border-b border-slate-100 bg-slate-50 px-5 py-2 text-xs font-medium text-slate-500 xl:grid">
+                <span>Encuesta</span>
+                <span class="text-right">Respuestas</span>
+                <span>Tasa de respuesta</span>
+                <span>Última actividad</span>
+                <span class="sr-only">Acciones</span>
+            </div>
+
+            <ul class="aparece-lista divide-y divide-slate-100">
+                @foreach($recientes as $f)
+                    @php($s = $f['survey'])
+                    <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3 xl:grid-cols-[minmax(0,1fr)_100px_200px_150px_200px]">
+                        <div class="min-w-0">
+                            <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 xl:flex-nowrap">
+                                <a href="{{ route('builder.edit', $s) }}" class="max-w-full truncate text-sm font-semibold text-slate-950 hover:underline">{{ $s->title }}</a>
+                                <x-estado-encuesta :survey="$s" class="shrink-0" />
+                                {{-- Publicada dice si acepta respuestas; esto dice
+                                     si ademas pone nota. Son dos cosas distintas. --}}
+                                @if($f['examen'])
+                                    <span class="badge-primary shrink-0">Examen</span>
+                                @endif
+                            </div>
+                            {{-- En movil las columnas no existen: la fila lleva su
+                                 resumen en una linea en vez de apilar cinco celdas. --}}
+                            <p class="mt-0.5 text-xs text-slate-500 xl:hidden">
+                                {{ $plural($f['respuestas'], 'respuesta', 'respuestas') }}@if($f['tasa'] !== null) · {{ $f['tasa'] }}% de quien abrió @endif
+                                @if($f['actividad']) · {{ $f['porRespuesta'] ? 'respuesta' : 'editada' }} {{ $f['actividad']->diffForHumans() }} @endif
+                            </p>
+                        </div>
+
+                        <p class="hidden text-right text-sm xl:block">
+                            <span class="font-mono tabular-nums text-slate-950">{{ $f['respuestas'] }}</span>
+                            <span class="sr-only">{{ $f['respuestas'] === 1 ? 'respuesta' : 'respuestas' }}</span>
+                        </p>
+
+                        <div class="hidden min-w-0 text-xs text-slate-500 xl:block">
+                            @if($f['tasa'] !== null)
+                                <div class="flex items-center gap-2">
+                                    <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+                                        <div class="crece-x h-full rounded-full bg-slate-700" style="width: {{ $f['tasa'] }}%"></div>
+                                    </div>
+                                    <span class="w-10 text-right font-mono text-sm tabular-nums text-slate-950">{{ $f['tasa'] }}%</span>
+                                </div>
+                                <p class="mt-0.5">{{ min($f['respuestas'], $f['aperturas']) }} de {{ $plural($f['aperturas'], 'apertura', 'aperturas') }}</p>
+                            @elseif($f['sinDatos'])
+                                {{-- Respondida antes de que se contaran las aperturas:
+                                     un 0% seria un numero roto, no un dato. --}}
+                                <p>Aperturas sin registrar</p>
+                            @elseif($f['estado'] === 'borrador')
+                                <p>Sin publicar</p>
+                            @else
+                                <p>Nadie abrió el enlace aún</p>
+                            @endif
+                        </div>
+
+                        <p class="hidden text-xs text-slate-500 xl:block">
+                            @if($f['actividad'])
+                                {{ $f['porRespuesta'] ? 'Respuesta' : 'Editada' }}
+                                <time datetime="{{ $f['actividad']->toIso8601String() }}" title="{{ $f['actividad']->isoFormat('D [de] MMMM [de] YYYY, HH:mm') }}">{{ $f['actividad']->diffForHumans() }}</time>
+                            @endif
+                        </p>
+
+                        <div class="flex items-center justify-end gap-1">
+                            <a href="{{ route('builder.edit', $s) }}" class="btn-ghost">Editar</a>
+                            <a href="{{ route('results.show', $s) }}" class="btn-ghost hidden sm:inline-flex">Resultados</a>
+                            @if($f['estado'] === 'publicada')
+                                {{-- Icono y no texto: con tres palabras la fila caia a dos lineas. --}}
+                                <button type="button" class="btn-ghost px-2" data-copiar="{{ $s->getPublicUrl() }}" data-copiar-icono title="Copiar enlace para compartir" aria-label="Copiar enlace de {{ $s->title }}">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+                                </button>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    <p class="sr-only" aria-live="polite" id="avisoCopia"></p>
 </div>
 
 <script>
-function confirmDelete(surveyId, surveyTitle) {
-    document.getElementById('deleteSurveyTitle').textContent = surveyTitle;
-    document.getElementById('deleteForm').action = `/surveys/${surveyId}`;
-    document.getElementById('deleteModal').classList.remove('hidden');
-    document.getElementById('deleteModal').classList.add('flex');
-}
+// Copiar el enlace publico sin abrir el editor: es lo que se hace despues de
+// publicar, y hasta ahora obligaba a entrar al builder a buscarlo.
+document.addEventListener('click', async function (e) {
+    const boton = e.target.closest('[data-copiar]');
+    if (!boton) return;
 
-function closeDeleteModal() {
-    document.getElementById('deleteModal').classList.add('hidden');
-    document.getElementById('deleteModal').classList.remove('flex');
-}
-
-document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-        closeDeleteModal();
+    const url = boton.dataset.copiar;
+    let ok = false;
+    try {
+        await navigator.clipboard.writeText(url);
+        ok = true;
+    } catch (_) {
+        // Sin permiso de portapapeles (http, iframe): se deja el enlace a la
+        // vista para copiarlo a mano, que es mejor que fallar en silencio.
+        window.prompt('Copia el enlace:', url);
     }
-});
 
-document.getElementById('deleteModal').addEventListener('click', function(e) {
-    if (e.target === this) {
-        closeDeleteModal();
+    if (ok) {
+        document.getElementById('avisoCopia').textContent = 'Enlace copiado';
+        // El boton de icono cambia su titulo y su color; el de texto, el texto.
+        if (boton.hasAttribute('data-copiar-icono')) {
+            boton.classList.add('text-ok-700');
+            boton.title = 'Copiado';
+            setTimeout(() => { boton.classList.remove('text-ok-700'); boton.title = 'Copiar enlace para compartir'; }, 1800);
+        } else {
+            const antes = boton.textContent;
+            boton.textContent = 'Copiado';
+            setTimeout(() => { boton.textContent = antes; }, 1800);
+        }
     }
 });
 </script>

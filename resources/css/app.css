@@ -39,6 +39,17 @@
     /* Unica sombra del tema claro: lo que flota. Una tarjeta estatica lleva
        borde, no sombra. */
     --sombra-menu: 0 0 0 1px rgb(30 39 41 / 0.08), 0 10px 24px -12px rgb(30 39 41 / 0.28);
+
+    /* Movimiento. Tres duraciones y una curva para todo lo que entra: sin
+       tokens, cada animacion traia su propio .34s o .3s y su propia
+       cubic-bezier, y el producto se movia a cuatro ritmos distintos.
+       La curva es la de salida que ya usaba .entra: arranca rapido y se
+       posa, que es como se deja una hoja sobre la mesa. */
+    --mov-corto: 160ms;
+    --mov-medio: 240ms;
+    --mov-largo: 320ms;
+    --mov-escalon: 40ms;
+    --mov-salida: cubic-bezier(.22, 1, .36, 1);
   }
 
   body {
@@ -290,9 +301,17 @@
 @layer utilities {
   /* Entrada escalonada de una lista o rejilla de tarjetas. El retraso lo
      pone cada elemento con --i, para no escribir una regla por posicion. */
+  /* Relleno 'backwards' y no 'both': con 'both' el transform: none del
+     ultimo fotograma se quedaba aplicado para siempre y, como una animacion
+     gana a cualquier regla normal, .alza:hover no levantaba ninguna tarjeta
+     de plantillas (card alza entra). 'backwards' solo sostiene el estado
+     inicial durante el retraso, que es lo unico que hacia falta.
+
+     El retraso tiene tope: --i es el indice del bucle y en un listado de 40
+     encuestas la ultima tardaba 1,8s en aparecer. */
   .entra {
-    animation: entraArriba .34s cubic-bezier(.22, 1, .36, 1) both;
-    animation-delay: calc(var(--i, 0) * 45ms);
+    animation: entraArriba var(--mov-largo) var(--mov-salida) backwards;
+    animation-delay: calc(min(var(--i, 0), 11) * 45ms);
   }
 
   @keyframes entraArriba {
@@ -349,5 +368,192 @@
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
     @apply rounded-full border-4 border-solid border-transparent bg-slate-300 bg-clip-content hover:bg-slate-400;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Movimiento al hacer scroll: .aparece, .aparece-lista, .crece-x,
+   .crece-y, .cuenta y .pegajoso.
+
+   Va fuera de @layer a proposito. Tailwind poda de sus capas toda regla
+   cuya clase no encuentra en las vistas, y .con-movimiento, .por-ver,
+   .visto y .pegado solo las pone app.js: dentro de una capa, el build las
+   habria borrado sin avisar.
+
+   La regla de oro: nada se oculta por llevar una de estas clases. Lo que
+   esconde es .por-ver, y .por-ver solo lo pone app.js en el mismo instante
+   en que empieza a vigilar el elemento, y solo si antes marco <html> con
+   .con-movimiento (hay IntersectionObserver y nadie pidio menos
+   movimiento). Sin JS, con un navegador viejo o con movimiento reducido,
+   todo esta en su sitio desde el primer pintado. Una lista que Alpine
+   pinta despues tampoco queda en blanco: si el JS no la reclama, no lleva
+   .por-ver y se ve tal cual.
+
+   Relleno 'backwards' en todas: el primer fotograma se sostiene durante el
+   retraso, pero al terminar la animacion suelta el elemento. Con 'both',
+   el ultimo fotograma ganaria para siempre a cualquier transform u opacity
+   del propio elemento (es lo que le pasaba a .entra con .alza).
+   --------------------------------------------------------------- */
+
+/* Esperando a entrar en pantalla: invisible, pero ocupando su sitio, para
+   que la pagina no salte cuando aparece. */
+.con-movimiento .aparece.por-ver,
+.con-movimiento .aparece-lista.por-ver > * {
+  opacity: 0;
+}
+
+.con-movimiento .crece-x.por-ver {
+  transform: scaleX(0);
+}
+
+.con-movimiento .crece-y.por-ver {
+  transform: scaleY(0);
+}
+
+.con-movimiento .aparece.visto,
+.con-movimiento .aparece-lista.visto > * {
+  animation: mbAparece var(--mov-medio) var(--mov-salida) backwards;
+}
+
+/* Escalonado de 40ms con tope en el hijo 12: una tabla de 60 filas
+   terminaria de entrar a los 2,4s, y para entonces ya estas leyendo. Del
+   12 en adelante entran todos juntos, a los 440ms. */
+.con-movimiento .aparece-lista.visto > :nth-child(2)     { animation-delay: calc(1 * var(--mov-escalon)); }
+.con-movimiento .aparece-lista.visto > :nth-child(3)     { animation-delay: calc(2 * var(--mov-escalon)); }
+.con-movimiento .aparece-lista.visto > :nth-child(4)     { animation-delay: calc(3 * var(--mov-escalon)); }
+.con-movimiento .aparece-lista.visto > :nth-child(5)     { animation-delay: calc(4 * var(--mov-escalon)); }
+.con-movimiento .aparece-lista.visto > :nth-child(6)     { animation-delay: calc(5 * var(--mov-escalon)); }
+.con-movimiento .aparece-lista.visto > :nth-child(7)     { animation-delay: calc(6 * var(--mov-escalon)); }
+.con-movimiento .aparece-lista.visto > :nth-child(8)     { animation-delay: calc(7 * var(--mov-escalon)); }
+.con-movimiento .aparece-lista.visto > :nth-child(9)     { animation-delay: calc(8 * var(--mov-escalon)); }
+.con-movimiento .aparece-lista.visto > :nth-child(10)    { animation-delay: calc(9 * var(--mov-escalon)); }
+.con-movimiento .aparece-lista.visto > :nth-child(11)    { animation-delay: calc(10 * var(--mov-escalon)); }
+.con-movimiento .aparece-lista.visto > :nth-child(n+12)  { animation-delay: calc(11 * var(--mov-escalon)); }
+
+/* Las barras crecen desde su linea base: la horizontal desde el inicio de
+   la fila, la columna desde abajo. transform y no width/height: no
+   recalcula el layout en cada fotograma y funciona igual en un <div> que
+   en un <rect> de SVG, donde fill-box pone el origen en la propia barra y
+   no en la esquina del lienzo. */
+.con-movimiento .crece-x,
+.con-movimiento .crece-y {
+  transform-box: fill-box;
+}
+
+.con-movimiento .crece-x {
+  transform-origin: left center;
+}
+
+.con-movimiento[dir="rtl"] .crece-x,
+.con-movimiento [dir="rtl"] .crece-x {
+  transform-origin: right center;
+}
+
+.con-movimiento .crece-y {
+  transform-origin: center bottom;
+}
+
+.con-movimiento .crece-x.visto {
+  animation: mbCreceX var(--mov-largo) var(--mov-salida) backwards;
+}
+
+.con-movimiento .crece-y.visto {
+  animation: mbCreceY var(--mov-largo) var(--mov-salida) backwards;
+}
+
+@keyframes mbAparece {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes mbCreceX {
+  from { transform: scaleX(0); }
+}
+
+@keyframes mbCreceY {
+  from { transform: scaleY(0); }
+}
+
+/* Un numero que cuenta cambia de digitos en cada fotograma; con cifras
+   proporcionales el ancho baila y empuja lo que tiene al lado. */
+.cuenta {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barra que se queda arriba al hacer scroll: filtros, pestanas, la
+   cabecera de una tabla larga.
+
+   Las declaraciones van en :where() para que pesen cero: si una vista
+   necesita otro tope (top-16) u otro fondo, la utilidad de Tailwind gana
+   sin tener que pelear con !important.
+
+   El tope es --cabecera-alto: en movil la cabecera grafito del layout es
+   sticky, y una barra pegada a top: 0 se meteria debajo de ella. app.js
+   mide esa cabecera; en escritorio esta oculta y mide 0.
+
+   El fondo es el de la mesa casi opaco, con desenfoque: lo que pasa por
+   debajo se intuye pero no se lee a traves. Una vista que la pone sobre
+   una tarjeta blanca cambia --pegajoso-fondo. */
+:where(.pegajoso) {
+  position: sticky;
+  top: var(--cabecera-alto, 0px);
+  z-index: 30;
+  background-color: var(--pegajoso-fondo, var(--surface-muted));
+  background-color: color-mix(in srgb, var(--pegajoso-fondo, var(--surface-muted)) 92%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(8px);
+  backdrop-filter: saturate(1.4) blur(8px);
+  border-bottom: 1px solid theme('colors.slate.200');
+  transition: box-shadow var(--mov-corto) ease;
+}
+
+/* La sombra solo mientras esta pegada: en reposo es una barra mas de la
+   pagina; pegada, flota sobre el contenido, y en este sistema la sombra es
+   para lo que flota. .pegado lo pone app.js; sin JS queda el filo, que ya
+   separa la barra de lo que pasa por debajo. */
+.pegajoso.pegado {
+  box-shadow: 0 8px 16px -14px rgb(30 39 41 / 0.45);
+}
+
+/* Quien pidio menos movimiento no ve ninguno, aunque cambie la preferencia
+   con la pagina abierta: app.js ya no anima en ese caso, pero lo que estaba
+   esperando (.por-ver) tiene que aparecer igual y lo que estaba en marcha
+   tiene que pararse. */
+@media (prefers-reduced-motion: reduce) {
+  .aparece,
+  .aparece-lista > *,
+  .crece-x,
+  .crece-y {
+    animation: none !important;
+  }
+
+  .aparece.por-ver,
+  .aparece-lista.por-ver > *,
+  .crece-x.por-ver,
+  .crece-y.por-ver {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .pegajoso {
+    transition: none;
+  }
+}
+
+/* En papel no hay scroll que dispare nada: lo que no se habia visto en
+   pantalla saldria en blanco en la impresion. */
+@media print {
+  .aparece.por-ver,
+  .aparece-lista.por-ver > *,
+  .crece-x.por-ver,
+  .crece-y.por-ver {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .pegajoso {
+    position: static;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

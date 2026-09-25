@@ -22,7 +22,14 @@ class ResponseCsvExporter
 {
     private const LOTE = 500;
 
-    public static function stream(Survey $survey): StreamedResponse
+    /**
+     * El filtro es el mismo objeto que usa la pantalla de resultados. Si el CSV
+     * no lo aplicara, quien filtra "marzo" y pulsa "Descargar CSV filtrado" se
+     * llevaria todas las filas — el boton prometeria una cosa y el archivo
+     * diria otra, que es justo el desacuerdo entre superficies que el filtro
+     * unico existe para evitar.
+     */
+    public static function stream(Survey $survey, ?FiltroRespuestas $filtro = null): StreamedResponse
     {
         $blocks = self::blocks($survey);
         $columnas = self::columnas($blocks);
@@ -35,7 +42,7 @@ class ResponseCsvExporter
 
         $nombre = self::nombreArchivo($survey);
 
-        return response()->streamDownload(function () use ($survey, $columnas, $esExamen, $ajustes) {
+        return response()->streamDownload(function () use ($survey, $columnas, $esExamen, $ajustes, $filtro) {
             $salida = fopen('php://output', 'w');
 
             // BOM: sin esto Excel abre los acentos como mojibake
@@ -47,7 +54,14 @@ class ResponseCsvExporter
                 array_column($columnas, 'titulo')
             ), ';');
 
-            Response::where('survey_id', $survey->id)
+            $consulta = Response::where('responses.survey_id', $survey->id);
+
+            if ($filtro) {
+                $filtro->aplicar($consulta);
+                $filtro->aplicarCorte($consulta, $ajustes);
+            }
+
+            $consulta->select('responses.*')
                 ->with('user')
                 ->orderBy('id')
                 ->chunkById(self::LOTE, function ($respuestas) use ($salida, $columnas, $esExamen, $ajustes) {

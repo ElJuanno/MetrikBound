@@ -4,95 +4,61 @@ namespace App\Http\Controllers;
 
 use App\Models\Response;
 use App\Models\Survey;
-use Illuminate\Support\Carbon;
+use App\Support\ActividadEncuestas;
 
 class DashboardController extends Controller
 {
-    /** Dias que abarca la miniatura de tendencia. */
-    private const DIAS_SERIE = 14;
+    /**
+     * Dias de la grafica del panel.
+     *
+     * Eran catorce en un sparkline sin ejes ni numeros: con una encuesta que
+     * recibe un par de respuestas por semana, dos semanas son casi todo
+     * ceros y la linea no decia nada. Treinta dias caben en la misma
+     * tarjeta y se comparan contra los treinta anteriores.
+     */
+    public const DIAS = 30;
+
+    /** Filas de "actividad por encuesta". Mas que eso ya es el listado. */
+    public const RECIENTES = 6;
 
     public function index()
     {
-        $userId = auth()->id();
+        $base = Survey::where('user_id', auth()->id());
 
-        // Una sola pasada en lugar de tres COUNT independientes
-        $counts = Survey::where('user_id', $userId)
-            ->selectRaw('COUNT(*) as total')
-            ->selectRaw("SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END) as published")
-            ->selectRaw("SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) as draft")
-            ->first();
+        $conteos = ActividadEncuestas::conteosPorEstado($base);
 
-        $surveysCount = (int) ($counts->total ?? 0);
-        $publishedCount = (int) ($counts->published ?? 0);
-        $draftCount = (int) ($counts->draft ?? 0);
+        // Sesenta dias de una vez: los treinta que se dibujan y los treinta
+        // anteriores, que solo sirven para la comparacion.
+        $sesenta = ActividadEncuestas::seriePorDia($base, self::DIAS * 2);
+        $serie = array_slice($sesenta, self::DIAS);
+        $periodo = array_sum(array_column($serie, 'total'));
+        $previo = array_sum(array_column(array_slice($sesenta, 0, self::DIAS), 'total'));
 
-        $misEncuestas = Survey::where('user_id', $userId)->select('id');
-
-        $responsesCount = Response::whereIn('survey_id', $misEncuestas)->count();
-
-        $recentSurveys = Survey::withCount('responses')
-            ->where('user_id', $userId)
-            ->latest()
-            ->take(5)
-            ->get();
-
-        $serie = $this->respuestasPorDia($userId);
-
-        return view('dashboard', compact(
-            'surveysCount',
-            'publishedCount',
-            'draftCount',
-            'responsesCount',
-            'recentSurveys',
-            'serie'
-        ) + [
-            'variacion' => $this->variacionSemanal($serie),
+        return view('dashboard', [
+            'conteos' => $conteos,
+            'surveysCount' => $conteos['todas'],
+            'responsesCount' => Response::whereIn('survey_id', (clone $base)->select('id'))->count(),
+            'serie' => $serie,
+            'periodo' => $periodo,
+            'variacion' => self::variacion($periodo, $previo),
+            'aperturas' => ActividadEncuestas::aperturasEn($base, self::DIAS),
+            'recientes' => ActividadEncuestas::recientes($base, self::RECIENTES),
+            'dias' => self::DIAS,
         ]);
     }
 
     /**
-     * Respuestas por dia de las ultimas dos semanas, sin huecos.
+     * Cambio porcentual del periodo contra el anterior.
      *
-     * Agrupar en SQL devuelve solo los dias con respuestas; la serie necesita
-     * los ceros o la tendencia miente.
-     *
-     * @return array<int, int>
-     */
-    private function respuestasPorDia(int $userId): array
-    {
-        $desde = Carbon::today()->subDays(self::DIAS_SERIE - 1);
-
-        $porFecha = Response::whereIn('survey_id', Survey::where('user_id', $userId)->select('id'))
-            ->where('completed_at', '>=', $desde)
-            ->selectRaw('DATE(completed_at) as dia, COUNT(*) as total')
-            ->groupBy('dia')
-            ->pluck('total', 'dia');
-
-        $serie = [];
-
-        for ($i = 0; $i < self::DIAS_SERIE; $i++) {
-            $fecha = $desde->copy()->addDays($i)->toDateString();
-            $serie[] = (int) ($porFecha[$fecha] ?? 0);
-        }
-
-        return $serie;
-    }
-
-    /**
-     * Cambio porcentual de la ultima semana contra la anterior.
-     *
-     * Devuelve null cuando la semana previa fue cero: un salto de 0 a 3 no es
+     * Devuelve null cuando el anterior fue cero: un salto de 0 a 3 no es
      * "+300%", es simplemente que antes no habia nada con que comparar.
      */
-    private function variacionSemanal(array $serie): ?int
+    public static function variacion(int $actual, int $previo): ?int
     {
-        $previa = array_sum(array_slice($serie, 0, 7));
-        $actual = array_sum(array_slice($serie, 7));
-
-        if ($previa === 0) {
+        if ($previo === 0) {
             return null;
         }
 
-        return (int) round((($actual - $previa) / $previa) * 100);
+        return (int) round((($actual - $previo) / $previo) * 100);
     }
 }
